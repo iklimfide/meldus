@@ -26,6 +26,11 @@
       "source": "/alacak",
       "destination": "/alacak/",
       "permanent": true
+    },
+    {
+      "source": "/pdf",
+      "destination": "/pdf/",
+      "permanent": true
     }
   ]
 }

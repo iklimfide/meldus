@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>İklim PDF Düzenleyici - Etkileşimli İmza Önizleme</title>
+  <link rel="icon" type="image/png" href="/resimler/logo.png" />
+  <style>
+    :root {
+      --bg: #e2e8f0;
+      --toolbar: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #15803d;
+      --primary-hover: #166534;
+      --accent: #0369a1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; }
+    html, body { height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .toolbar {
+      background: var(--toolbar);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      z-index: 10;
+    }
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding-right: 10px;
+      border-right: 1px solid #e2e8f0;
+    }
+    .tool-group:last-child { border-right: none; margin-left: auto; }
+    button {
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
+      border-radius: 6px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.15s;
+    }
+    button:hover { background: #e2e8f0; }
+    button.active, button.is-active {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #166534;
+    }
+    .btn-save { background: var(--primary); border-color: var(--primary); color: #fff; padding: 8px 15px; }
+    .btn-save:hover { background: var(--primary-hover); color: #fff; }
+    .btn-sig { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
+    .btn-sig:hover { background: #bae6fd; }
+    select, input[type="number"], input[type="text"] {
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #fff;
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: 230px 1fr 270px;
+      flex: 1;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .sidebar-left {
+      background: #f8fafc;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      overflow-y: auto;
+    }
+    .panel-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+      letter-spacing: 0.4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-title #page-count {
+      color: var(--primary);
+      background: #dcfce7;
+      border-radius: 999px;
+      padding: 1px 7px;
+      text-transform: none;
+    }
+    .merge-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+    .merge-btns button { justify-content: center; font-size: 11px; padding: 7px 6px; background: #fff; }
+    .page-list, .thumb-list { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .page-thumb, .thumb-card {
+      background: #fff;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .page-thumb.selected, .thumb-card.is-active {
+      border-color: var(--primary);
+      background: #f0fdf4;
+    }
+    .thumb-card { padding: 0; }
+    .thumb-card button.thumb-hit {
+      display: block; width: 100%; border: 0; background: #fff; padding: 8px 8px 4px; cursor: pointer;
+    }
+    .thumb-card canvas {
+      width: 100%; height: auto; display: block; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 4px;
+    }
+    .thumb-preview {
+      height: 95px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 6px;
+    }
+    .thumb-footer, .thumb-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; font-weight: 700; padding: 4px 8px 8px;
+    }
+    .thumb-actions { display: flex; gap: 3px; }
+    .mini-btn, .icon-btn { padding: 2px 6px; font-size: 11px; }
+    .icon-btn.danger { color: #b91c1c; }
+    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .empty-side { font-size: 12px; color: var(--muted); padding: 6px 0; }
+    .status-mini { font-size: 11px; color: var(--muted); margin-top: 10px; line-height: 1.4; }
+
+    .canvas-stage {
+      background: #94a3b8;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 28px;
+      min-width: 0;
+    }
+    .canvas-stage.is-dragover { outline: 3px dashed var(--primary); outline-offset: -8px; }
+    .pdf-page {
+      width: 595px;
+      min-height: 842px;
+      background: #fff;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+      padding: 48px;
+      position: relative;
+      cursor: crosshair;
+      user-select: none;
+    }
+    .doc-header {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 12px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .doc-header h2 { font-size: 17px; color: #0f172a; }
+    .doc-row { margin-bottom: 14px; font-size: 13px; line-height: 1.6; color: #1e293b; }
+    .doc-box {
+      border: 1px solid #cbd5e1; padding: 14px; border-radius: 6px;
+      background: #f8fafc; margin: 18px 0; font-size: 13px;
+    }
+    .page-stack {
+      position: relative;
+      display: inline-block;
+      background: #fff;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+    }
+    #pdf-canvas { display: block; background: #fff; }
+    .overlay-layer { position: absolute; inset: 0; z-index: 2; }
+    .overlay-layer.is-text { cursor: text; }
+    .overlay-layer.is-edit { cursor: text; }
+    .overlay-layer.is-redact, .overlay-layer.is-highlight, .overlay-layer.is-signature { cursor: crosshair; }
+    .pdf-text-hit {
+      position: absolute;
+      cursor: text;
+      border: 1px dashed rgba(37, 99, 235, 0.45);
+      background: rgba(37, 99, 235, 0.06);
+      z-index: 1;
+    }
+    .pdf-text-hit:hover {
+      background: rgba(37, 99, 235, 0.18);
+      border-color: #2563eb;
+    }
+    .ov-text.replaces { background: #ffffff; }
+    .ov-text-body {
+      outline: none;
+      min-height: 1em;
+      cursor: text;
+    }
+    .ov { position: absolute; user-select: none; touch-action: none; }
+    .ov-text {
+      font-family: Arial, Helvetica, sans-serif; line-height: 1.25; white-space: pre-wrap;
+      min-width: 24px; padding: 2px 4px; border: 1px dashed transparent; cursor: move;
+    }
+    .ov-text:hover { border-color: #0284c7; background: rgba(2,132,199,0.06); }
+    .ov-text:focus { outline: 1px solid #0284c7; cursor: text; user-select: text; }
+    .ov-redact { cursor: move; border: 1px dashed #94a3b8; }
+    .ov-highlight { cursor: move; mix-blend-mode: multiply; }
+    .ov-signature { cursor: move; }
+    .ov-signature img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; display: block; }
+    .ov.is-selected { border: 1.5px dashed #0284c7; z-index: 5; }
+    .handle { position: absolute; z-index: 6; box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+    .handle-resize {
+      right: -7px; bottom: -7px; width: 14px; height: 14px;
+      background: #16a34a; border: 2px solid #fff; border-radius: 3px; cursor: nwse-resize;
+    }
+    .handle-rotate {
+      left: 50%; top: -26px; width: 18px; height: 18px; margin-left: -9px;
+      border-radius: 50%; background: #0284c7; color: #fff; font-size: 11px;
+      display: flex; align-items: center; justify-content: center; cursor: grab;
+    }
+    .handle-rotate::after {
+      content: ""; position: absolute; left: 50%; top: 18px; width: 1.5px; height: 8px; background: #0284c7;
+    }
+    .ov-del {
+      position: absolute; right: -8px; top: -8px; width: 18px; height: 18px; border: 0;
+      border-radius: 50%; background: #b91c1c; color: #fff; font-size: 11px; line-height: 18px;
+      text-align: center; cursor: pointer; z-index: 7;
+    }
+
+    .sidebar-right {
+      background: #f8fafc;
+      border-left: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
+    .card h4 { font-size: 12px; font-weight: 800; color: #1e293b; margin-bottom: 8px; text-transform: uppercase; }
+    .sig-box, .sig-preview {
+      border: 2px dashed #94a3b8; border-radius: 6px; height: 84px;
+      display: flex; align-items: center; justify-content: center;
+      background: repeating-conic-gradient(#f1f5f9 0% 25%, #ffffff 0% 50%) 50% / 14px 14px;
+      margin-bottom: 8px; overflow: hidden; position: relative;
+    }
+    .sig-demo-svg { width: 150px; height: 55px; }
+    .sig-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .field { margin-bottom: 8px; }
+    .field label, .field span { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .field input[type="text"] { width: 100%; padding: 7px 9px; font-size: 13px; }
+    .field select, .field input[type="number"] { width: 100%; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-2 button { justify-content: center; }
+    .hint-text {
+      font-size: 11px; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd;
+      border-radius: 6px; padding: 7px 9px; margin-top: 8px; line-height: 1.4;
+    }
+    .btn-ghost { width: 100%; justify-content: center; margin-top: 6px; color: var(--muted); }
+    [hidden] { display: none !important; }
+    .toast {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 14px; border-radius: 8px;
+      font-size: 13px; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .busy {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.28);
+      display: flex; align-items: center; justify-content: center; z-index: 60;
+    }
+    .busy-card { background: #fff; padding: 14px 18px; border-radius: 10px; font-weight: 700; }
+    @media print {
+      .toolbar, .sidebar-left, .sidebar-right, .toast, .busy { display: none !important; }
+      .canvas-stage { background: #fff; overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="tool-group">
+      <button type="button" id="btn-open">📂 PDF Aç</button>
+      <button type="button" id="btn-merge">➕ PDF Ekle (Birleştir)</button>
+      <button type="button" id="btn-photo">🖼️ Fotoğraf Sayfa Ekle</button>
+    </div>
+    <div class="tool-group">
+      <button type="button" id="toolText" class="tool" data-tool="text">𝐓 Metin Yaz</button>
+      <button type="button" id="toolEdit" class="tool" data-tool="edit">✏️ Yazı Düzenle</button>
+      <button type="button" id="toolRedact" class="tool" data-tool="redact">⬜ Üstünü Kapat (Sil)</button>
+      <button type="button" id="toolHighlight" class="tool" data-tool="highlight">🖍️ Fosforlu Çiz</button>
+      <button type="button" id="btn-sig-toolbar" class="btn-sig tool" data-tool="signature">✍️ Şeffaf İmza Ekle</button>
+    </div>
+    <div class="tool-group">
+      <button type="button" id="btn-rotate">↻ Döndür</button>
+      <button type="button" id="btn-undo">↩ Geri Al</button>
+    </div>
+    <div class="tool-group">
+      <button type="button" id="btn-print">🖨️ Yazdır</button>
+      <button type="button" class="btn-save" id="btn-save" title="Açılan PDF dosyasının üzerine yazar">💾 Kaydet</button>
+      <button type="button" id="btn-save-as" title="Yeni kopya olarak indir">Farklı Kaydet</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div class="sidebar-left">
+      <div class="panel-title">Sayfalar &amp; Birleştirme <span id="page-count">0</span></div>
+      <div class="merge-btns">
+        <button type="button" id="btn-merge-side">+ PDF Ekle</button>
+        <button type="button" id="btn-photo-side">+ Foto Ekle</button>
+      </div>
+      <div class="page-list thumb-list" id="thumb-list"></div>
+      <div class="empty-side" id="thumbs-empty">PDF açın veya fotoğraf ekleyin.</div>
+      <div class="status-mini" id="status-text">Belge yok · dosyalar tarayıcınızda kalır</div>
+    </div>
+
+    <div class="canvas-stage" id="canvas-scroll">
+      <div class="pdf-page" id="empty-state">
+        <div class="doc-header">
+          <h2>TARSİM 2026 SERA POLİÇE / BEYAN BELGESİ</h2>
+          <span style="font-size:12px; font-weight:700;">SAYFA <span id="activePageBadge">1</span></span>
+        </div>
+        <div class="doc-row"><strong>İŞLETME ÜNVANI:</strong> ARİF GÜVENÇ TARIM LTD. ŞTİ.</div>
+        <div class="doc-row"><strong>KONUM / PARSEL:</strong> AKSU / ANTALYA — ADA NO: 13478 PARSEL: 19</div>
+        <div class="doc-box">
+          <strong>PDF açmak için</strong> üstteki “PDF Aç” butonunu kullanın veya bu sayfaya bir PDF bırakın.<br /><br />
+          <strong>İmza Kullanımı:</strong> “Şeffaf İmza Ekle” ile imza belgeye yerleşir.<br />
+          • <strong>Taşıma:</strong> İmzanın ortasından tutup sürükleyin.<br />
+          • <strong>Büyütme/Küçültme:</strong> Sağ alt köşesindeki <strong>yeşil kare</strong> tutamacı çekin.<br />
+          • <strong>Döndürme:</strong> Üstündeki <strong>mavi yuvarlak (↻)</strong> tutamacı sağa/sola çevirin.
+        </div>
+        <div style="margin-top: 80px;">
+          <button type="button" class="btn-save" id="btn-open-empty">📂 PDF Aç</button>
+        </div>
+        <div style="margin-top: 220px; display: flex; justify-content: space-between; font-size: 12px; font-weight: 700;">
+          <span>DÜZENLEME TARİHİ: 01.12.2026</span>
+          <span>YETKİLİ İMZA / KAŞE</span>
+        </div>
+      </div>
+      <div class="page-stack" id="page-stack" hidden>
+        <canvas id="pdf-canvas"></canvas>
+        <div id="overlay-layer" class="overlay-layer"></div>
+      </div>
+    </div>
+
+    <div class="sidebar-right">
+      <div class="card">
+        <h4>Kayıtlı Şeffaf İmza (Tek İmza)</h4>
+        <div class="sig-box sig-preview" id="sig-preview" title="Arka planı otomatik şeffaflaştırılmış imza">
+          <span class="sig-placeholder" id="sig-placeholder">
+            <svg class="sig-demo-svg" viewBox="0 0 200 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M18 52C32 22 48 12 52 24C56 36 38 54 46 54C56 54 74 30 82 36C88 41 80 51 90 50C102 49 116 32 126 38C134 43 130 51 144 48C158 45 174 38 186 41" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M24 58C75 53 132 51 182 54" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <img id="sig-image" alt="Şeffaf imza önizleme" hidden />
+        </div>
+        <div class="row-2">
+          <button type="button" id="btn-sig-upload">📁 İmza Değiştir</button>
+          <button type="button" class="btn-sig" id="btn-sig-stamp">✍️ Belgeye Bas</button>
+        </div>
+        <button type="button" class="btn-ghost" id="btn-sig-clear">Kayıtlı İmzayı Sil</button>
+        <div class="hint-text">
+          <strong>Mouse Kontrolü:</strong><br />
+          • Sağ alt <strong>yeşil nokta</strong>: Büyüt / Küçült<br />
+          • Üstteki <strong>mavi nokta</strong>: İstediğin açıda döndür
+        </div>
+      </div>
+      <div class="card">
+        <h4>Metin &amp; Kapatma Ayarları</h4>
+        <div class="field">
+          <label for="text-input">Yazılacak Metin</label>
+          <input type="text" id="text-input" value="ONAYLANMIŞTIR" />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="set-font-size">Punto (Boyut)</label>
+            <input type="number" id="set-font-size" value="13" min="8" max="72" />
+          </div>
+          <div class="field">
+            <label for="set-text-color-select">Yazı Rengi</label>
+            <select id="set-text-color-select">
+              <option value="#000000">Siyah</option>
+              <option value="#1d4ed8">Lacivert</option>
+              <option value="#dc2626">Kırmızı</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="set-redact-color">Kapatma Kutusu Rengi</label>
+          <select id="set-redact-color">
+            <option value="#ffffff">Beyaz (Yazı Silme)</option>
+            <option value="#000000">Siyah (Sansür)</option>
+          </select>
+        </div>
+        <input type="color" id="set-text-color" value="#000000" hidden />
+        <span id="set-font-size-val" hidden>13 px</span>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="file-open" accept="application/pdf,.pdf,application/octet-stream,*/*" hidden />
+  <input type="file" id="file-merge" accept="application/pdf,.pdf,application/octet-stream,*/*" multiple hidden />
+  <input type="file" id="file-photo" accept="image/jpeg,image/png,image/jpg,.jpg,.jpeg,.png" multiple hidden />
+  <input type="file" id="file-sig" accept="image/jpeg,image/png,image/jpg,.jpg,.jpeg,.png" hidden />
+
+  <div id="toast" class="toast" hidden></div>
+  <div id="busy" class="busy" hidden><div class="busy-card">İşleniyor…</div></div>
+
+  <script src="/pdf/app.js"></script>
+</body>
+</html>
