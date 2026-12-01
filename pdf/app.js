@@ -90,9 +90,12 @@
     busyCount: 0,
     textHits: [],
     saveHandle: null,
+    syncingToolbar: false,
+    editSession: null,
   };
 
   let toastTimer = 0;
+  let measureCtx = null;
 
   function $(sel) {
     return document.querySelector(sel);
@@ -113,6 +116,31 @@
       g: parseInt(h.slice(2, 4), 16) / 255,
       b: parseInt(h.slice(4, 6), 16) / 255,
     };
+  }
+
+  function normalizePdfText(s) {
+    return String(s || "")
+      .normalize("NFC")
+      .replace(/\u00A0/g, " ")
+      .replace(/[\u200B-\u200D\uFEFF]/g, "")
+      .replace(/\s+$/g, "");
+  }
+
+  function overlayFontFamily(ov) {
+    if (ov && ov.replacesPdf) {
+      return 'IklimPdfSans, "Segoe UI", Arial, sans-serif';
+    }
+    if (ov && ov.pdfStd === "Times") return '"Times New Roman", Times, serif';
+    if (ov && ov.pdfStd === "Courier") return '"Courier New", Courier, monospace';
+    return (ov && ov.cssFamily) || "Arial, Helvetica, sans-serif";
+  }
+
+  function measureTextWidth(text, px, ov) {
+    if (!measureCtx) measureCtx = document.createElement("canvas").getContext("2d");
+    const weight = ov && ov.bold ? "700" : "400";
+    const style = ov && ov.italic ? "italic" : "normal";
+    measureCtx.font = style + " " + weight + " " + px + "px " + overlayFontFamily(ov);
+    return measureCtx.measureText(text || "").width;
   }
 
   function currentPage() {
@@ -274,6 +302,7 @@
   }
 
   function setTool(tool) {
+    if (tool !== "edit") cancelEditSession(true);
     state.tool = tool;
     document.querySelectorAll("[data-tool]").forEach((btn) => {
       const on = btn.dataset.tool === tool;
@@ -574,15 +603,6 @@
       cssFamily = '"Times New Roman", Times, serif';
       pdfStd = "Times";
     }
-    if (
-      family &&
-      family.length > 2 &&
-      !/^(sans-serif|serif|monospace|cursive|fantasy|system-ui)$/i.test(family) &&
-      !/^g_d\d/i.test(family) &&
-      !/^g_font/i.test(family)
-    ) {
-      cssFamily = '"' + family.replace(/["']/g, "") + '", ' + cssFamily;
-    }
     return { bold, italic, cssFamily, pdfStd, fontName: fontName || family || "" };
   }
 
@@ -591,10 +611,10 @@
       const canvas = els.canvas;
       if (!canvas || canvas.width < 2) return "";
       const ctx = canvas.getContext("2d");
-      let sx = Math.floor(hit.x * canvas.width);
-      let sy = Math.floor(hit.y * canvas.height);
-      let sw = Math.ceil(hit.w * canvas.width);
-      let sh = Math.ceil(hit.h * canvas.height);
+      let sw = Math.max(1, Math.ceil(hit.w * canvas.width * 0.7));
+      let sh = Math.max(1, Math.ceil(hit.h * canvas.height * 0.55));
+      let sx = Math.floor((hit.x + hit.w * 0.15) * canvas.width);
+      let sy = Math.floor((hit.y + hit.h * 0.22) * canvas.height);
       sx = clamp(sx, 0, canvas.width - 1);
       sy = clamp(sy, 0, canvas.height - 1);
       sw = clamp(sw, 1, canvas.width - sx);
@@ -661,7 +681,7 @@
   }
 
   function pickOverlayFont(ov, fonts) {
-    if (needsUnicodeFont(ov.text) || !ov.pdfStd || !fonts[ov.pdfStd]) return fonts.unicode;
+    if (ov.replacesPdf || needsUnicodeFont(ov.text) || !ov.pdfStd || !fonts[ov.pdfStd]) return fonts.unicode;
     const italic = !!ov.italic;
     const bold = !!ov.bold;
     if (ov.pdfStd === "Times") {
@@ -702,17 +722,14 @@
     };
   }
 
-  function focusTextOverlay(id) {
+  function focusTextOverlay(id, selectAll) {
     requestAnimationFrame(() => {
-      const el = els.overlay.querySelector('.ov-text[data-id="' + id + '"] .ov-text-body')
+      const el = els.overlay.querySelector('.ov-text[data-id="' + id + '"] textarea')
+        || els.overlay.querySelector('.ov-text[data-id="' + id + '"] .ov-text-body')
         || els.overlay.querySelector('.ov-text[data-id="' + id + '"]');
       if (!el) return;
       el.focus();
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
+      if (selectAll && typeof el.select === "function") el.select();
     });
   }
 
@@ -725,48 +742,49 @@
       const rot = ((pdfPage.rotate + page.rotation) % 360 + 360) % 360;
       const vp = pdfPage.getViewport({ scale: 1, rotation: rot });
       const content = await pdfPage.getTextContent();
-      const opColors = await extractOpFillColors(pdfPage);
       const Util = window.pdfjsLib.Util;
-      let textIndex = 0;
+      const styles = content.styles || {};
       for (const item of content.items) {
-        const str = String(item.str || "").replace(/\s+$/g, "");
+        const str = normalizePdfText(item.str);
         if (!str) continue;
+        const style = styles[item.fontName] || {};
         const tx = Util.transform(vp.transform, item.transform);
-        const fontH = Math.hypot(tx[2], tx[3]) || 10;
+        const fontH = Math.hypot(tx[2], tx[3]) || item.height || 10;
+        const angle = Math.atan2(tx[1], tx[0]);
+        const ascentFrac = style.ascent || 0.8;
+        const descentFrac = style.descent != null ? Math.abs(style.descent) : Math.max(0.15, 1 - ascentFrac);
+        const fontAscent = fontH * ascentFrac;
+        const left = angle === 0 ? tx[4] : tx[4] + Math.sin(angle) * fontAscent;
+        const top = angle === 0 ? tx[5] - fontAscent : tx[5] - Math.cos(angle) * fontAscent;
         const scaleX = Math.hypot(tx[0], tx[1]) || 1;
-        const srcScale = Math.hypot(item.transform[0], item.transform[1]) || 1;
-        const width = Math.max((item.width || 0) * (scaleX / srcScale), str.length * fontH * 0.32);
-        const left = tx[4];
-        const top = tx[5] - fontH * 0.85;
+        const srcScale = Math.hypot(item.transform[0], item.transform[1]) || fontH || 1;
+        let width = (item.width || 0) * (scaleX / srcScale);
+        if (!width) width = measureTextWidth(str, fontH, { pdfStd: "Helvetica", replacesPdf: true });
+        if (!width) width = str.length * fontH * 0.5;
+        const boxH = fontH * (ascentFrac + descentFrac);
         const x = left / vp.width;
         const y = top / vp.height;
         const w = width / vp.width;
-        const h = (fontH * 1.2) / vp.height;
-        if (w < 0.003 || h < 0.004) continue;
-        const meta = fontMeta(item.fontName, content.styles && content.styles[item.fontName]);
+        const h = boxH / vp.height;
+        if (w < 0.001 || h < 0.002) continue;
+        const meta = fontMeta(item.fontName, style);
         const italicSkew = Math.abs(item.transform[1]) > 0.08 || Math.abs(item.transform[2]) > 0.08;
         const hit = {
           str,
-          x: clamp(x, -0.02, 1),
-          y: clamp(y, -0.02, 1),
-          w: clamp(w, 0.012, 1),
-          h: clamp(h, 0.01, 0.25),
+          x: clamp(x, -0.05, 1),
+          y: clamp(y, -0.05, 1),
+          w: clamp(w, 0.002, 1.05),
+          h: clamp(h, 0.002, 0.4),
           fontRatio: fontH / vp.height,
           fontName: meta.fontName,
           cssFamily: meta.cssFamily,
           pdfStd: meta.pdfStd,
           bold: meta.bold,
           italic: meta.italic || italicSkew,
-          color: opColors[textIndex] || "#000000",
+          color: "#000000",
         };
-        const sampled = sampleHitColor(hit);
-        if (sampled) {
-          const s = hexToRgb(sampled);
-          const sat = Math.abs(s.r - s.g) + Math.abs(s.g - s.b) + Math.abs(s.b - s.r);
-          if (sat > 0.22) hit.color = sampled;
-        }
+        hit.color = sampleHitColor(hit) || "#000000";
         state.textHits.push(hit);
-        textIndex += 1;
       }
     } catch (err) {
       console.warn(err);
@@ -784,9 +802,56 @@
     });
   }
 
-  function beginEditPdfText(hit) {
+  function cancelEditSession(silent) {
+    if (!state.editSession) return;
+    state.editSession = null;
+    if (!silent) renderOverlays();
+  }
+
+  function openEditSession(hit, index) {
+    if (!hit) return;
+    if (state.editSession && state.editSession.index !== index) {
+      const prev = state.editSession;
+      if ((prev.draft || "") !== (prev.hit.str || "")) commitEditSession();
+      else state.editSession = null;
+    }
+    if (state.editSession && state.editSession.index === index) {
+      focusEditPop();
+      return;
+    }
+    state.editSession = { hit, index, draft: hit.str || "" };
+    state.selectedOverlayId = null;
+    renderOverlays();
+    focusEditPop();
+  }
+
+  function focusEditPop() {
+    requestAnimationFrame(() => {
+      const inp = els.overlay && els.overlay.querySelector(".pdf-edit-pop textarea");
+      if (!inp) return;
+      inp.focus();
+      inp.select();
+    });
+  }
+
+  function commitEditSession() {
+    const ses = state.editSession;
+    if (!ses) return;
+    const next = ses.draft == null ? "" : String(ses.draft);
+    const orig = ses.hit.str || "";
+    const hit = ses.hit;
+    state.editSession = null;
+    if (next === orig) {
+      renderOverlays();
+      return;
+    }
+    beginEditPdfText(hit, next);
+  }
+
+  function beginEditPdfText(hit, newText) {
     const page = currentPage();
     if (!page || !hit) return;
+    const text = newText == null ? hit.str : newText;
     pushUndo();
     const ov = {
       id: uid(),
@@ -794,10 +859,10 @@
       replacesPdf: true,
       x: hit.x,
       y: hit.y,
-      w: Math.max(hit.w, 0.04),
-      h: Math.max(hit.h, 0.016),
-      text: hit.str,
-      fontRatio: hit.fontRatio || 0.018,
+      w: Math.max(hit.w, 0.004),
+      h: Math.max(hit.h, 0.006),
+      text,
+      fontRatio: hit.fontRatio,
       color: hit.color || "#000000",
       cssFamily: hit.cssFamily || "Arial, Helvetica, sans-serif",
       pdfStd: hit.pdfStd || "Helvetica",
@@ -808,7 +873,8 @@
     page.overlays.push(ov);
     state.selectedOverlayId = ov.id;
     renderOverlays();
-    focusTextOverlay(ov.id);
+    syncToolbarFromOverlay(ov);
+    focusTextOverlay(ov.id, true);
   }
 
   function startDrawBox(type, at) {
@@ -1041,8 +1107,34 @@
   }
 
   function fontPxFor(ov) {
-    const h = overlayLayerSize().h;
-    return Math.max(8, (ov.fontRatio || 0.02) * h);
+    const layer = overlayLayerSize();
+    const h = Math.max(1, layer.h);
+    const preferred = (ov.fontRatio || 0.02) * h;
+    if (!ov.replacesPdf) return Math.max(8, preferred);
+    const boxH = Math.max(1, ov.h * h);
+    const boxW = Math.max(1, ov.w * layer.w);
+    let px = Math.min(preferred, boxH);
+    const text = String(ov.text || "").replace(/\n/g, " ");
+    const tw = measureTextWidth(text, px, ov);
+    if (tw > boxW && tw > 0.1) px *= boxW / tw;
+    return Math.max(3, px);
+  }
+
+  function syncToolbarFromOverlay(ov) {
+    if (!ov || ov.type !== "text") return;
+    state.syncingToolbar = true;
+    try {
+      const px = Math.round(fontPxFor(ov));
+      if (els.fontSize) els.fontSize.value = String(clamp(px, 8, 72));
+      if (els.fontSizeVal) els.fontSizeVal.textContent = px + " px";
+      if (els.textColor && ov.color) {
+        const opt = Array.from(els.textColor.options || []).some((o) => o.value.toLowerCase() === ov.color.toLowerCase());
+        if (opt) els.textColor.value = ov.color;
+      }
+      if (els.textColorHidden && ov.color) els.textColorHidden.value = ov.color;
+    } finally {
+      state.syncingToolbar = false;
+    }
   }
 
   function renderOverlays() {
@@ -1055,22 +1147,28 @@
       el.dataset.id = ov.id;
       applyOverlayBox(el, ov);
       if (ov.type === "text") {
+        const px = fontPxFor(ov);
         el.spellcheck = false;
         el.style.color = ov.color || "#111827";
-        el.style.fontSize = fontPxFor(ov) + "px";
-        el.style.fontFamily = ov.cssFamily || "Arial, Helvetica, sans-serif";
+        el.style.fontSize = px + "px";
+        el.style.fontFamily = overlayFontFamily(ov);
         el.style.fontWeight = ov.bold ? "700" : "400";
         el.style.fontStyle = ov.italic ? "italic" : "normal";
+        el.style.lineHeight = ov.replacesPdf ? "1" : "1.25";
         if (ov.replacesPdf) el.classList.add("replaces");
-        const body = document.createElement("div");
+        const body = document.createElement("textarea");
         body.className = "ov-text-body";
-        body.contentEditable = "true";
         body.spellcheck = false;
-        body.textContent = ov.text || "";
-        body.style.fontFamily = "inherit";
-        body.style.fontWeight = "inherit";
-        body.style.fontStyle = "inherit";
-        body.style.color = "inherit";
+        body.value = ov.text || "";
+        body.rows = 1;
+        body.setAttribute("aria-label", "Metin");
+        if (ov.replacesPdf) body.setAttribute("wrap", "off");
+        body.style.fontFamily = overlayFontFamily(ov);
+        body.style.fontSize = px + "px";
+        body.style.fontWeight = ov.bold ? "700" : "400";
+        body.style.fontStyle = ov.italic ? "italic" : "normal";
+        body.style.color = ov.color || "#111827";
+        body.style.lineHeight = ov.replacesPdf ? "1" : "1.25";
         el.appendChild(body);
       } else if (ov.type === "redact") {
         el.style.background = ov.fill || "#ffffff";
@@ -1111,14 +1209,63 @@
         if (hitCovered(hit)) return;
         const hitEl = document.createElement("div");
         hitEl.className = "pdf-text-hit";
+        if (state.editSession && state.editSession.index === i) hitEl.classList.add("is-editing");
         hitEl.dataset.hit = String(i);
-        hitEl.title = "Düzenle: " + hit.str;
+        hitEl.title = "Düzenle: " + (hit.str || "");
         hitEl.style.left = hit.x * 100 + "%";
         hitEl.style.top = hit.y * 100 + "%";
         hitEl.style.width = hit.w * 100 + "%";
         hitEl.style.height = hit.h * 100 + "%";
         els.overlay.appendChild(hitEl);
       });
+      if (state.editSession && state.editSession.hit) {
+        const hit = state.editSession.hit;
+        const pop = document.createElement("div");
+        pop.className = "pdf-edit-pop";
+        if (hit.x > 0.52) {
+          pop.style.left = "auto";
+          pop.style.right = Math.max(0, (1 - hit.x - hit.w) * 100) + "%";
+        } else {
+          pop.style.left = Math.max(0, hit.x * 100) + "%";
+        }
+        if (hit.y + hit.h > 0.78) {
+          pop.style.top = "auto";
+          pop.style.bottom = Math.max(0, (1 - hit.y) * 100) + "%";
+        } else {
+          pop.style.top = Math.min(96, (hit.y + hit.h) * 100) + "%";
+        }
+        pop.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+        const lab = document.createElement("div");
+        lab.className = "pdf-edit-pop-label";
+        lab.textContent = "Yazıyı buradan düzeltin. Tıklamak belgeyi değiştirmez.";
+        const ta = document.createElement("textarea");
+        ta.rows = 2;
+        ta.value = state.editSession.draft || "";
+        ta.setAttribute("aria-label", "Düzeltilecek yazı");
+        const actions = document.createElement("div");
+        actions.className = "pdf-edit-pop-actions";
+        const apply = document.createElement("button");
+        apply.type = "button";
+        apply.textContent = "Uygula";
+        apply.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          commitEditSession();
+        });
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "pdf-edit-pop-cancel";
+        cancel.textContent = "Vazgeç";
+        cancel.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          cancelEditSession();
+        });
+        actions.appendChild(apply);
+        actions.appendChild(cancel);
+        pop.appendChild(lab);
+        pop.appendChild(ta);
+        pop.appendChild(actions);
+        els.overlay.appendChild(pop);
+      }
     }
   }
 
@@ -1144,10 +1291,12 @@
     const ovEl = e.target.closest(".ov");
     const at = clientToNorm(e.clientX, e.clientY);
 
+    if (e.target.closest(".pdf-edit-pop")) return;
+
     if (hitEl) {
       e.preventDefault();
-      const hit = state.textHits[Number(hitEl.dataset.hit)];
-      beginEditPdfText(hit);
+      const idx = Number(hitEl.dataset.hit);
+      openEditSession(state.textHits[idx], idx);
       return;
     }
 
@@ -1184,6 +1333,7 @@
       state.selectedOverlayId = id;
       if (ov.type === "text") {
         if (!already) renderOverlays();
+        syncToolbarFromOverlay(ov);
         state.drag = {
           mode: "maybe-text",
           id,
@@ -1205,6 +1355,13 @@
         orig: { x: ov.x, y: ov.y, w: ov.w, h: ov.h, rotation: ov.rotation || 0 },
       };
       if (!already) renderOverlays();
+      return;
+    }
+
+    if (state.editSession) {
+      const ses = state.editSession;
+      if ((ses.draft || "") !== (ses.hit.str || "")) commitEditSession();
+      else cancelEditSession();
       return;
     }
 
@@ -1272,7 +1429,8 @@
     const ov = findOverlay(drag.id);
     state.drag = null;
     if (drag.mode === "maybe-text") {
-      const el = els.overlay.querySelector('.ov-text[data-id="' + drag.id + '"]');
+      const el = els.overlay.querySelector('.ov-text[data-id="' + drag.id + '"] textarea')
+        || els.overlay.querySelector('.ov-text[data-id="' + drag.id + '"]');
       if (el) el.focus();
       return;
     }
@@ -1405,28 +1563,47 @@
       } else if (ov.type === "text") {
         if (ov.replacesPdf) {
           pdfPage.drawRectangle({
-            x: x - 1,
-            y: y - 1,
-            width: w + 2,
-            height: h + 2,
+            x: x - 0.4,
+            y: y - 0.4,
+            width: w + 0.8,
+            height: h + 0.8,
             color: rgb(1, 1, 1),
             borderWidth: 0,
           });
         }
         const usedFont = pickOverlayFont(ov, font);
-        const size = Math.max(5, (ov.fontRatio || 0.02) * pdfH);
         const color = hexToRgb(ov.color || "#111827");
-        const lines = wrapText(usedFont, ov.text || "", size, Math.max(8, w));
-        const lineH = size * (ov.italic ? 1.2 : 1.15);
-        lines.forEach((line, i) => {
+        const raw = ov.text || "";
+        if (ov.replacesPdf) {
+          const line = raw.replace(/\n/g, " ");
+          let size = Math.max(4, (ov.fontRatio || 0.02) * pdfH);
+          size = Math.min(size, Math.max(4, h * 0.98));
+          try {
+            const tw = usedFont.widthOfTextAtSize(line, size);
+            if (tw > w && tw > 0.1) size *= w / tw;
+          } catch (_) {}
+          size = Math.max(3.5, size);
           pdfPage.drawText(line, {
-            x: x + 0.4,
-            y: y + h - size - i * lineH,
+            x,
+            y: y + h - size * 0.8,
             size,
             font: usedFont,
             color: rgb(color.r, color.g, color.b),
           });
-        });
+        } else {
+          const size = Math.max(5, (ov.fontRatio || 0.02) * pdfH);
+          const lines = wrapText(usedFont, raw, size, Math.max(8, w));
+          const lineH = size * (ov.italic ? 1.2 : 1.15);
+          lines.forEach((line, i) => {
+            pdfPage.drawText(line, {
+              x: x + 0.4,
+              y: y + h - size - i * lineH,
+              size,
+              font: usedFont,
+              color: rgb(color.r, color.g, color.b),
+            });
+          });
+        }
       } else if (ov.type === "signature" && (ov.imageDataUrl || state.signatureDataUrl)) {
         const png = await pdfDoc.embedPng(dataUrlToBytes(ov.imageDataUrl || state.signatureDataUrl));
         const cx = (ov.x + ov.w / 2) * pdfW;
@@ -1677,6 +1854,7 @@
     });
 
     const applyFontSize = () => {
+      if (state.syncingToolbar) return;
       state.settings.fontSize = Number(els.fontSize.value) || 16;
       if (els.fontSizeVal) els.fontSizeVal.textContent = state.settings.fontSize + " px";
       const ov = findOverlay(state.selectedOverlayId);
@@ -1689,6 +1867,7 @@
     on(els.fontSize, "input", applyFontSize);
     on(els.fontSize, "change", applyFontSize);
     const applyTextColor = () => {
+      if (state.syncingToolbar) return;
       state.settings.textColor = els.textColor.value;
       if (els.textColorHidden) els.textColorHidden.value = state.settings.textColor;
       const ov = findOverlay(state.selectedOverlayId);
@@ -1717,6 +1896,7 @@
       else if (act === "down") movePage(id, 1);
       else if (act === "del") deletePage(id);
       else if (id !== state.currentPageId) {
+        cancelEditSession(true);
         state.currentPageId = id;
         state.selectedOverlayId = null;
         renderAll();
@@ -1729,17 +1909,40 @@
     window.addEventListener("pointercancel", onPointerUp);
 
     on(els.overlay, "input", (e) => {
-      const body = e.target.closest(".ov-text-body");
+      const popTa = e.target.closest(".pdf-edit-pop textarea");
+      if (popTa && state.editSession) {
+        state.editSession.draft = popTa.value;
+        return;
+      }
+      const body = e.target.closest("textarea.ov-text-body");
       const el = e.target.closest(".ov-text");
-      if (!el) return;
+      if (!el || !body) return;
       const ov = findOverlay(el.dataset.id);
-      const raw = (body || el).innerText.replace(/\u00a0/g, " ").replace(/✕/g, "").trimEnd();
-      if (ov) ov.text = raw;
+      if (!ov) return;
+      ov.text = body.value;
+      if (ov.replacesPdf) {
+        const px = fontPxFor(ov);
+        el.style.fontSize = px + "px";
+        body.style.fontSize = px + "px";
+      }
     });
     on(els.overlay, "keydown", (e) => {
-      if ((e.target.classList.contains("ov-text") || e.target.classList.contains("ov-text-body")) && e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        document.execCommand("insertLineBreak");
+      if (e.target.closest(".pdf-edit-pop")) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          commitEditSession();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          cancelEditSession();
+        }
+        return;
+      }
+      const ta = e.target.closest("textarea.ov-text-body");
+      if (!ta) return;
+      const wrap = ta.closest(".ov-text");
+      const ov = wrap ? findOverlay(wrap.dataset.id) : null;
+      if (e.key === "Enter" && !e.shiftKey) {
+        if (ov && ov.replacesPdf) e.preventDefault();
       }
     });
 
@@ -1760,6 +1963,11 @@
       if (!typing && (e.key === "Delete" || e.key === "Backspace") && state.selectedOverlayId) {
         e.preventDefault();
         deleteOverlay(state.selectedOverlayId);
+      }
+      if (e.key === "Escape" && state.editSession) {
+        e.preventDefault();
+        cancelEditSession();
+        return;
       }
       if (!typing && e.key === "Escape") {
         state.selectedOverlayId = null;
@@ -1832,6 +2040,9 @@
         idle(() => {
           ensurePdfLib().catch(() => {});
           getFontBytes().catch(() => {});
+          if (document.fonts && document.fonts.load) {
+            document.fonts.load('12px IklimPdfSans').catch(() => {});
+          }
         });
       })
       .catch(() => toast("PDF önizleme kütüphanesi yüklenemedi"));
