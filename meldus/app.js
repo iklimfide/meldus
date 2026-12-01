@@ -3474,36 +3474,102 @@
   }
 
   function etiketYaziciAdi() {
-    return valEtiket('etiket-yazici') || 'ZDesigner (80 × 60 mm)';
+    return 'ZEBRA GC420T';
   }
 
   function syncEtiketYaziciBadge() {
     var badge = document.getElementById('etiket-yazici-badge');
-    var name = etiketYaziciAdi();
-    if (badge) badge.textContent = name;
-    try { localStorage.setItem('meldus-etiket-yazici', name); } catch (e) {}
+    if (badge) badge.textContent = etiketYaziciAdi();
   }
 
-  function loadEtiketYazici() {
-    var sel = document.getElementById('etiket-yazici');
-    if (!sel) return;
-    var saved = '';
-    try { saved = localStorage.getItem('meldus-etiket-yazici') || ''; } catch (e) {}
-    if (saved) {
-      var found = false;
-      var i;
-      for (i = 0; i < sel.options.length; i++) {
-        if (sel.options[i].value === saved) { found = true; break; }
+  function etiketPxToMm(px) {
+    var n = parseFloat(px);
+    if (!n) return '';
+    return (n * 80 / 480).toFixed(3) + 'mm';
+  }
+
+  function etiketCloneForPrint(card) {
+    var clone = card.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.style.width = '80mm';
+    clone.style.height = '60mm';
+    clone.style.maxWidth = 'none';
+    clone.style.padding = '2.7mm 3.3mm';
+    clone.style.margin = '0';
+    clone.style.boxShadow = 'none';
+    clone.style.border = '0';
+    clone.style.borderRadius = '0';
+    clone.style.transform = 'none';
+    clone.style.zoom = '1';
+    var nodes = [clone].concat(Array.prototype.slice.call(clone.querySelectorAll('*')));
+    var i;
+    for (i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.getAttribute && el.getAttribute('id')) el.removeAttribute('id');
+      if (el.style && el.style.fontSize && /px$/i.test(el.style.fontSize)) {
+        el.style.fontSize = etiketPxToMm(el.style.fontSize);
       }
-      if (!found) {
-        var opt = document.createElement('option');
-        opt.value = saved;
-        opt.textContent = saved;
-        sel.appendChild(opt);
-      }
-      sel.value = saved;
     }
-    syncEtiketYaziciBadge();
+    return clone;
+  }
+
+  function etiketPrintSheet() {
+    return [
+      '@page { size: 80mm 60mm; margin: 0; }',
+      '* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }',
+      'html, body { margin: 0; padding: 0; width: 80mm; height: 60mm; overflow: hidden; background: #facc15; }',
+      '.p { width: 80mm; height: 60mm; margin: 0; padding: 0; overflow: hidden; page-break-after: always; break-after: page; page-break-inside: avoid; }',
+      '.p:last-child { page-break-after: auto; break-after: auto; }',
+      '.etiket-label { width: 80mm !important; height: 60mm !important; max-width: none !important; margin: 0 !important; background: #facc15; color: #000; padding: 2.7mm 3.3mm; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; font-family: Arial, Helvetica, sans-serif; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; transform: none !important; zoom: 1 !important; }',
+      '.lbl-top { display: flex; justify-content: flex-start; }',
+      '.lbl-top-left { font-weight: 800; line-height: 1.4; letter-spacing: 0.2px; }',
+      '.lbl-center { margin: auto 0; padding: 0.7mm 0; width: 100%; }',
+      '.lbl-bayi { font-weight: 900; line-height: 1.08; letter-spacing: -0.5px; margin-bottom: 0.8mm; text-transform: uppercase; white-space: nowrap; display: inline-block; }',
+      '.lbl-ciftci { font-weight: 800; line-height: 1.15; margin-bottom: 1mm; text-transform: uppercase; white-space: nowrap; }',
+      '.lbl-cesit { font-weight: 900; line-height: 1.08; letter-spacing: -0.5px; text-transform: uppercase; white-space: nowrap; display: inline-block; }',
+      '.lbl-not { font-weight: 800; line-height: 1.15; margin-top: 1mm; text-transform: uppercase; white-space: nowrap; }',
+      '.lbl-bottom { display: flex; justify-content: space-between; align-items: flex-end; }',
+      '.lbl-bot-left { font-weight: 800; line-height: 1.4; }',
+      '.lbl-firma { font-weight: 900; margin-top: 0.3mm; }',
+      '.lbl-bot-right { text-align: right; line-height: 1.15; }',
+      '.lbl-viyol-sayi { font-weight: 900; margin-bottom: 0.5mm; }',
+      '.lbl-viyol-adet { font-weight: 900; }'
+    ].join('');
+  }
+
+  function printEtiketDoc(html) {
+    var w = window.open('', 'etiket_print_gc420t');
+    if (w) {
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+      setTimeout(function () {
+        try { w.print(); } catch (e1) {}
+      }, 300);
+      w.onafterprint = function () {
+        try { w.close(); } catch (e2) {}
+      };
+      return;
+    }
+    var old = document.getElementById('etiket-print-frame');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var iframe = document.createElement('iframe');
+    iframe.id = 'etiket-print-frame';
+    iframe.setAttribute('title', 'Etiket yazdır');
+    iframe.style.cssText = 'position:fixed;left:0;top:0;width:80mm;height:60mm;border:0;opacity:0;pointer-events:none;';
+    document.body.appendChild(iframe);
+    var doc = iframe.contentDocument;
+    if (!doc) return;
+    doc.open();
+    doc.write(html);
+    doc.close();
+    setTimeout(function () {
+      try {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      } catch (e3) {}
+    }, 300);
   }
 
   function printEtiket() {
@@ -3513,28 +3579,17 @@
     if (isNaN(qty) || qty < 1) qty = 1;
     if (qty > 200) qty = 200;
     var card = document.getElementById('etiket-card');
-    var stack = document.getElementById('etiket-print-stack');
-    if (!card || !stack) return;
+    if (!card) return;
     applyEtiketFonts();
-    stack.innerHTML = '';
+    var clone = etiketCloneForPrint(card);
+    var pages = '';
     var i;
-    for (i = 0; i < qty; i++) {
-      var page = document.createElement('div');
-      page.className = 'etiket-print-page';
-      page.appendChild(card.cloneNode(true));
-      stack.appendChild(page);
-    }
-    var ps = document.getElementById('etiket-print-page-style');
-    if (!ps) {
-      ps = document.createElement('style');
-      ps.id = 'etiket-print-page-style';
-      document.head.appendChild(ps);
-    }
-    ps.textContent = '@page { size: 80mm 60mm; margin: 0; } @media print { @page { size: 80mm 60mm; margin: 0; } }';
-    document.documentElement.classList.add('print-etiket');
-    etiketPrintTitle = document.title;
-    document.title = 'Etiket 80×60 mm · ' + etiketYaziciAdi();
-    window.print();
+    for (i = 0; i < qty; i++) pages += '<div class="p">' + clone.outerHTML + '</div>';
+    printEtiketDoc(
+      '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Etiket 80×60 mm · ' +
+      etiketYaziciAdi().replace(/</g, '') +
+      '</title><style>' + etiketPrintSheet() + '</style></head><body>' + pages + '</body></html>'
+    );
   }
 
   (function bindEtiketFields() {
@@ -3552,9 +3607,7 @@
     document.querySelectorAll('[data-modal-close="etiket"]').forEach(function (btn) {
       btn.addEventListener('click', closeModalEtiket);
     });
-    var yaziciSel = document.getElementById('etiket-yazici');
-    if (yaziciSel) yaziciSel.addEventListener('change', syncEtiketYaziciBadge);
-    loadEtiketYazici();
+    syncEtiketYaziciBadge();
     var btnYazdir = document.getElementById('btn-etiket-yazdir');
     if (btnYazdir) btnYazdir.addEventListener('click', printEtiket);
     document.querySelectorAll('#modal-etiket .btn-pt').forEach(function (btn) {

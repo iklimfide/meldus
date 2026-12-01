@@ -1672,6 +1672,15 @@
     .etiket-label .lbl-viyol-sayi { font-weight: 900; margin-bottom: 3px; }
     .etiket-label .lbl-viyol-adet { font-weight: 900; }
     #etiket-print-stack { display: none; }
+    #modal-etiket .etiket-yazici-fixed {
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+    }
     #modal-etiket .etiket-yazici-hint {
       margin: 6px 0 0;
       font-size: 11px;
@@ -2448,7 +2457,7 @@
       <button type="button" class="sr-only" data-modal-close="etiket">Kapat</button>
       <div class="etiket-head">
         <div class="etiket-brand">İKLİM FİDE • Zebra 80×60 mm Etiket Sistemi</div>
-        <div class="etiket-printer-badge"><span class="dot"></span> Yazıcı Hazır: <span id="etiket-yazici-badge">ZDesigner (80 × 60 mm)</span></div>
+        <div class="etiket-printer-badge"><span class="dot"></span> Yazıcı Hazır: <span id="etiket-yazici-badge">ZEBRA GC420T</span></div>
       </div>
       <div class="etiket-main">
         <div class="etiket-panel">
@@ -2576,17 +2585,9 @@
                 </div>
               </div>
               <div class="etiket-field">
-                <label for="etiket-yazici">Yazıcı</label>
-                <select id="etiket-yazici">
-                  <option value="ZDesigner (80 × 60 mm)">ZDesigner (80 × 60 mm)</option>
-                  <option value="ZDesigner">ZDesigner</option>
-                  <option value="Zebra ZD420">Zebra ZD420</option>
-                  <option value="Zebra ZD421">Zebra ZD421</option>
-                  <option value="Zebra ZD220">Zebra ZD220</option>
-                  <option value="Windows varsayılan yazıcı">Windows varsayılan yazıcı</option>
-                  <option value="Microsoft Print to PDF">PDF olarak kaydet</option>
-                </select>
-                <p class="etiket-yazici-hint">Yazdır penceresinden aynı yazıcıyı seçin.</p>
+                <label>Yazıcı</label>
+                <div class="etiket-yazici-fixed">ZEBRA GC420T · 80 × 60 mm</div>
+                <p class="etiket-yazici-hint">Yazdır önizlemesinde kağıt <b>80 × 60 mm</b> olmalı. A4 seçiliyse kenarda boşluk kalır. Kenar boşluğu Yok, ölçek %100.</p>
               </div>
             </div>
           </div>
