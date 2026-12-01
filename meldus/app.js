@@ -3126,6 +3126,553 @@
     });
   }
 
+  var ETIKET_PRESETS = {
+    'COSPİRİNA': { cesit: 'COSPİRİNA MARUL FİDESİ', lot: '20169115', ilac: 'CAPTAN', birim: '300 ADET.VİYOL', ada: 'ADA NO:13478 P:19 AKSU ANTALYA' },
+    'KANARYOLE': { cesit: 'KANARYOLE MARUL FİDESİ', lot: '20169120', ilac: 'CAPTAN', birim: '300 ADET.VİYOL', ada: 'ADA NO:13478 P:19 AKSU ANTALYA' },
+    'VERNELİA': { cesit: 'VERNELİA MARUL FİDESİ', lot: '20169122', ilac: 'CAPTAN', birim: '300 ADET.VİYOL', ada: 'ADA NO:13478 P:19 AKSU ANTALYA' },
+    'PRESIDENTIAL': { cesit: 'PRESIDENTIAL MARUL FİDESİ', lot: '20169125', ilac: 'CAPTAN', birim: '300 ADET.VİYOL', ada: 'ADA NO:13478 P:19 AKSU ANTALYA' }
+  };
+  var ETIKET_LEGAL_DEFAULT = {
+    bp: 'TR-07-02-1-3-0031',
+    ada: 'ADA NO:13478 P:19 AKSU ANTALYA',
+    firma: 'ARİF GÜVENÇ TARIM LTD.ŞTİ.',
+    ilac: 'CAPTAN',
+    birim: '300 ADET.VİYOL'
+  };
+  var etiketFonts = { bayi: 20, cesit: 18, viyol: 19, sub: 10 };
+  try {
+    var storedFonts = JSON.parse(localStorage.getItem('meldus-etiket-fonts') || 'null');
+    if (storedFonts && typeof storedFonts === 'object') {
+      var oldMain = Number(storedFonts.main);
+      if (!isNaN(oldMain) && storedFonts.bayi == null) storedFonts.bayi = oldMain;
+      if (!isNaN(oldMain) && storedFonts.cesit == null) storedFonts.cesit = Math.max(12, oldMain - 2);
+      etiketFonts = {
+        bayi: Number(storedFonts.bayi) || etiketFonts.bayi,
+        cesit: Number(storedFonts.cesit) || etiketFonts.cesit,
+        viyol: Number(storedFonts.viyol) || etiketFonts.viyol,
+        sub: Number(storedFonts.sub) || etiketFonts.sub
+      };
+    }
+  } catch (eF) {}
+  var etiketPrintTitle = null;
+
+  function etiketUpper(s) {
+    return String(s == null ? '' : s).toLocaleUpperCase('tr-TR');
+  }
+
+  function etiketLegal() {
+    try {
+      var stored = JSON.parse(localStorage.getItem('meldus-etiket-yasal') || 'null');
+      if (stored && typeof stored === 'object') {
+        return {
+          bp: stored.bp || ETIKET_LEGAL_DEFAULT.bp,
+          ada: stored.ada || ETIKET_LEGAL_DEFAULT.ada,
+          firma: stored.firma || ETIKET_LEGAL_DEFAULT.firma,
+          ilac: stored.ilac || ETIKET_LEGAL_DEFAULT.ilac,
+          birim: stored.birim || ETIKET_LEGAL_DEFAULT.birim
+        };
+      }
+    } catch (e) {}
+    return ETIKET_LEGAL_DEFAULT;
+  }
+
+  function saveEtiketLegal() {
+    try {
+      localStorage.setItem('meldus-etiket-yasal', JSON.stringify({
+        bp: (document.getElementById('etiket-bp') || {}).value || '',
+        ada: (document.getElementById('etiket-ada') || {}).value || '',
+        firma: (document.getElementById('etiket-firma') || {}).value || '',
+        ilac: (document.getElementById('etiket-ilac') || {}).value || '',
+        birim: (document.getElementById('etiket-birim') || {}).value || ''
+      }));
+    } catch (e) {}
+  }
+
+  function getEtiketPresets() {
+    try {
+      var stored = JSON.parse(localStorage.getItem('meldus-etiket-presets') || 'null');
+      if (stored && typeof stored === 'object') return stored;
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(ETIKET_PRESETS));
+  }
+
+  function saveEtiketPresets(presets) {
+    try { localStorage.setItem('meldus-etiket-presets', JSON.stringify(presets)); } catch (e) {}
+  }
+
+  function getEtiketPresetOrder(presets) {
+    presets = presets || getEtiketPresets();
+    var keys = Object.keys(presets);
+    var order = [];
+    try {
+      var stored = JSON.parse(localStorage.getItem('meldus-etiket-preset-order') || 'null');
+      if (Array.isArray(stored)) order = stored;
+    } catch (e) {}
+    var seen = {};
+    var out = [];
+    order.forEach(function (k) {
+      if (presets[k] && !seen[k]) {
+        out.push(k);
+        seen[k] = 1;
+      }
+    });
+    keys.forEach(function (k) {
+      if (!seen[k]) out.push(k);
+    });
+    return out;
+  }
+
+  function saveEtiketPresetOrder(order) {
+    try { localStorage.setItem('meldus-etiket-preset-order', JSON.stringify(order)); } catch (e) {}
+  }
+
+  function matchEtiketPresetKey(cesit) {
+    var name = foldSearchText(cesit);
+    var presets = getEtiketPresets();
+    var keys = Object.keys(presets);
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      if (name.indexOf(foldSearchText(keys[i])) !== -1) return keys[i];
+    }
+    return keys[0] || '';
+  }
+
+  function matchEtiketPreset(cesit) {
+    var key = matchEtiketPresetKey(cesit);
+    var presets = getEtiketPresets();
+    return presets[key] || { cesit: etiketUpper(cesit), lot: '', ilac: ETIKET_LEGAL_DEFAULT.ilac, birim: ETIKET_LEGAL_DEFAULT.birim, ada: ETIKET_LEGAL_DEFAULT.ada };
+  }
+
+  function etiketCesitAdi(cesit) {
+    var raw = etiketUpper(String(cesit || '').trim());
+    if (!raw) return '';
+    if (/FİDE|FIDE/.test(raw)) return raw;
+    var preset = matchEtiketPreset(raw);
+    return preset.cesit || (raw + ' MARUL FİDESİ');
+  }
+
+  function setEtiketTplOpen(open) {
+    var dd = document.getElementById('etiket-tpl-dd');
+    var tog = document.getElementById('etiket-tpl-toggle');
+    if (!dd) return;
+    if (open) dd.classList.add('open');
+    else dd.classList.remove('open');
+    if (tog) tog.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function renderEtiketTplSelect(selected) {
+    var list = document.getElementById('etiket-tpl-list');
+    var hid = document.getElementById('etiket-tpl');
+    var nameEl = document.getElementById('etiket-tpl-toggle-name');
+    if (!list) return;
+    var presets = getEtiketPresets();
+    var keys = getEtiketPresetOrder(presets);
+    if (!selected || !presets[selected]) selected = keys[0] || '';
+    if (hid) hid.value = selected || '';
+    if (nameEl) nameEl.textContent = selected ? etiketUpper(selected) : 'Şablon seç';
+    list.innerHTML = keys.map(function (key) {
+      var active = key === selected ? ' active' : '';
+      return '<div class="etiket-tpl-item' + active + '" data-key="' + escHtml(key) + '">' +
+        '<span class="etiket-tpl-grip" draggable="true" title="Sıralamak için sürükle"><span></span><span></span><span></span></span>' +
+        '<span class="etiket-tpl-name">' + escHtml(etiketUpper(key)) + '</span></div>';
+    }).join('');
+  }
+
+  function saveEtiketOrderFromList() {
+    var list = document.getElementById('etiket-tpl-list');
+    if (!list) return;
+    var order = [];
+    list.querySelectorAll('.etiket-tpl-item').forEach(function (el) {
+      var k = el.getAttribute('data-key');
+      if (k) order.push(k);
+    });
+    saveEtiketPresetOrder(order);
+  }
+
+  function applyEtiketTemplate(key) {
+    var item = getEtiketPresets()[key];
+    if (!item) return;
+    setEtiket('etiket-cesit', item.cesit || '');
+    setEtiket('etiket-lot', item.lot || '');
+    setEtiket('etiket-ilac', item.ilac || '');
+    setEtiket('etiket-birim', item.birim || '');
+    if (item.ada) setEtiket('etiket-ada', item.ada);
+    updateEtiketPreview();
+  }
+
+  function changeEtiketFont(type, delta) {
+    var limits = { bayi: [12, 72], cesit: [12, 72], viyol: [12, 48], sub: [7, 24] };
+    if (!limits[type]) return;
+    var next = etiketFonts[type] + delta;
+    if (next >= limits[type][0] && next <= limits[type][1]) {
+      etiketFonts[type] = next;
+      try { localStorage.setItem('meldus-etiket-fonts', JSON.stringify(etiketFonts)); } catch (e) {}
+      applyEtiketFonts();
+    }
+  }
+
+  function etiketViyolFromAdet(adet) {
+    var n = Number(adet);
+    if (isNaN(n) || n < 1) return 1;
+    if (n >= 150) return Math.max(1, Math.round(n / 300));
+    return Math.max(1, Math.round(n));
+  }
+
+  function etiketFitWidth(el, maxW) {
+    if (!el) return;
+    el.style.transform = 'scaleX(1)';
+    var w = el.offsetWidth;
+    if (w > maxW && w > 0) {
+      el.style.transformOrigin = 'left center';
+      el.style.transform = 'scaleX(' + (maxW / w).toFixed(3) + ')';
+    }
+  }
+
+  function applyEtiketFonts() {
+    var elBayi = document.getElementById('etiket-val-bayi');
+    var elCesit = document.getElementById('etiket-val-cesit');
+    var elViyol = document.getElementById('etiket-val-viyol');
+    var elSub = document.getElementById('etiket-val-sub');
+    if (elBayi) elBayi.textContent = etiketFonts.bayi + ' pt';
+    if (elCesit) elCesit.textContent = etiketFonts.cesit + ' pt';
+    if (elViyol) elViyol.textContent = etiketFonts.viyol + ' pt';
+    if (elSub) elSub.textContent = etiketFonts.sub + ' pt';
+    var bayiPx = Math.round(etiketFonts.bayi * 1.45);
+    var cesitPx = Math.round(etiketFonts.cesit * 1.42);
+    var ciftciPx = Math.round((etiketFonts.bayi - 7) * 1.35);
+    var notPx = Math.round((etiketFonts.bayi - 8) * 1.32);
+    var viyolPx = Math.round(etiketFonts.viyol * 1.32);
+    var birimPx = Math.round((etiketFonts.viyol - 6) * 1.28);
+    var subPx = Math.round(etiketFonts.sub * 1.34);
+    var bayiEl = document.getElementById('etiket-out-bayi');
+    var cesitEl = document.getElementById('etiket-out-cesit');
+    if (bayiEl) bayiEl.style.fontSize = bayiPx + 'px';
+    if (cesitEl) cesitEl.style.fontSize = cesitPx + 'px';
+    var ciftciEl = document.getElementById('etiket-out-ciftci');
+    var notEl = document.getElementById('etiket-out-not');
+    if (ciftciEl) ciftciEl.style.fontSize = ciftciPx + 'px';
+    if (notEl) notEl.style.fontSize = notPx + 'px';
+    var viyolWrap = document.getElementById('etiket-out-viyol-wrap');
+    var birimEl = document.getElementById('etiket-out-birim');
+    if (viyolWrap) viyolWrap.style.fontSize = viyolPx + 'px';
+    if (birimEl) birimEl.style.fontSize = birimPx + 'px';
+    var topEl = document.getElementById('etiket-top');
+    var botEl = document.getElementById('etiket-bot');
+    var firmaEl = document.getElementById('etiket-out-firma');
+    if (topEl) topEl.style.fontSize = subPx + 'px';
+    if (botEl) botEl.style.fontSize = subPx + 'px';
+    if (firmaEl) firmaEl.style.fontSize = (subPx + 1) + 'px';
+    etiketFitWidth(bayiEl, 430);
+    etiketFitWidth(cesitEl, 430);
+  }
+
+  function valEtiket(id) {
+    var el = document.getElementById(id);
+    return el ? String(el.value || '') : '';
+  }
+
+  function setEtiket(id, v) {
+    var el = document.getElementById(id);
+    if (el) el.value = v == null ? '' : String(v);
+  }
+
+  function updateEtiketPreview() {
+    function setTxt(id, v) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = v;
+    }
+    setTxt('etiket-out-tarih', valEtiket('etiket-tarih'));
+    setTxt('etiket-out-bp', etiketUpper(valEtiket('etiket-bp')));
+    setTxt('etiket-out-ada', etiketUpper(valEtiket('etiket-ada')));
+    setTxt('etiket-out-bayi', etiketUpper(valEtiket('etiket-bayi')));
+    var ciftciVal = valEtiket('etiket-ciftci').trim();
+    var ciftciEl = document.getElementById('etiket-out-ciftci');
+    if (ciftciEl) {
+      if (ciftciVal) {
+        ciftciEl.style.display = 'block';
+        ciftciEl.textContent = 'ÇİFTÇİ: ' + etiketUpper(ciftciVal);
+      } else {
+        ciftciEl.style.display = 'none';
+        ciftciEl.textContent = '';
+      }
+    }
+    var notVal = valEtiket('etiket-not').trim();
+    var notEl = document.getElementById('etiket-out-not');
+    if (notEl) {
+      if (notVal) {
+        notEl.style.display = 'block';
+        notEl.textContent = etiketUpper(notVal);
+      } else {
+        notEl.style.display = 'none';
+        notEl.textContent = '';
+      }
+    }
+    setTxt('etiket-out-cesit', etiketUpper(valEtiket('etiket-cesit')));
+    setTxt('etiket-out-ilac', etiketUpper(valEtiket('etiket-ilac')));
+    setTxt('etiket-out-lot', valEtiket('etiket-lot'));
+    setTxt('etiket-out-firma', etiketUpper(valEtiket('etiket-firma')));
+    setTxt('etiket-out-viyol', valEtiket('etiket-viyol') || '0');
+    setTxt('etiket-out-birim', etiketUpper(valEtiket('etiket-birim')));
+    applyEtiketFonts();
+  }
+
+  function openModalEtiket(data) {
+    data = data || {};
+    var legal = etiketLegal();
+    var cesit = String(data.cesit || '').trim();
+    var preset = matchEtiketPreset(cesit);
+    var today = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    var tarih = p(today.getDate()) + '.' + p(today.getMonth() + 1) + '.' + today.getFullYear();
+    var viyol = etiketViyolFromAdet(data.adet);
+    setEtiket('etiket-tarih', tarih);
+    setEtiket('etiket-lot', preset.lot || '');
+    setEtiket('etiket-cesit', etiketCesitAdi(cesit));
+    setEtiket('etiket-bayi', data.musteri || '');
+    setEtiket('etiket-ciftci', '');
+    setEtiket('etiket-not', '');
+    setEtiket('etiket-viyol', viyol);
+    setEtiket('etiket-adet', viyol);
+    setEtiket('etiket-ilac', preset.ilac || legal.ilac);
+    setEtiket('etiket-birim', preset.birim || legal.birim);
+    setEtiket('etiket-bp', legal.bp);
+    setEtiket('etiket-ada', legal.ada);
+    setEtiket('etiket-firma', legal.firma);
+    renderEtiketTplSelect(matchEtiketPresetKey(cesit));
+    var modal = document.getElementById('modal-etiket');
+    if (modal) {
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+    updateEtiketPreview();
+  }
+
+  function openModalEtiketFromBtn(btn) {
+    if (!btn) return;
+    var sid = (btn.getAttribute('data-satis-id') || '').trim();
+    var row = null;
+    if (sid) {
+      teslimDisplayRows.forEach(function (r) {
+        if (!row && String(r.satisId) === sid) row = r;
+      });
+    }
+    openModalEtiket({
+      cesit: row ? row.cesitStr : (btn.getAttribute('data-cesit') || ''),
+      musteri: row ? row.musteri : (btn.getAttribute('data-musteri') || ''),
+      notStr: row ? (row.notStr === '—' ? '' : row.notStr) : (btn.getAttribute('data-not') || ''),
+      adet: row ? row.miktarRaw : Number(btn.getAttribute('data-adet') || 0)
+    });
+  }
+
+  function closeModalEtiket() {
+    saveEtiketLegal();
+    var modal = document.getElementById('modal-etiket');
+    if (modal) {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function etiketYaziciAdi() {
+    return valEtiket('etiket-yazici') || 'ZDesigner (80 × 60 mm)';
+  }
+
+  function syncEtiketYaziciBadge() {
+    var badge = document.getElementById('etiket-yazici-badge');
+    var name = etiketYaziciAdi();
+    if (badge) badge.textContent = name;
+    try { localStorage.setItem('meldus-etiket-yazici', name); } catch (e) {}
+  }
+
+  function loadEtiketYazici() {
+    var sel = document.getElementById('etiket-yazici');
+    if (!sel) return;
+    var saved = '';
+    try { saved = localStorage.getItem('meldus-etiket-yazici') || ''; } catch (e) {}
+    if (saved) {
+      var found = false;
+      var i;
+      for (i = 0; i < sel.options.length; i++) {
+        if (sel.options[i].value === saved) { found = true; break; }
+      }
+      if (!found) {
+        var opt = document.createElement('option');
+        opt.value = saved;
+        opt.textContent = saved;
+        sel.appendChild(opt);
+      }
+      sel.value = saved;
+    }
+    syncEtiketYaziciBadge();
+  }
+
+  function printEtiket() {
+    saveEtiketLegal();
+    syncEtiketYaziciBadge();
+    var qty = parseInt(valEtiket('etiket-adet'), 10);
+    if (isNaN(qty) || qty < 1) qty = 1;
+    if (qty > 200) qty = 200;
+    var card = document.getElementById('etiket-card');
+    var stack = document.getElementById('etiket-print-stack');
+    if (!card || !stack) return;
+    stack.innerHTML = '';
+    var i;
+    for (i = 0; i < qty; i++) {
+      stack.appendChild(card.cloneNode(true));
+    }
+    var ps = document.getElementById('etiket-print-page-style');
+    if (!ps) {
+      ps = document.createElement('style');
+      ps.id = 'etiket-print-page-style';
+      document.head.appendChild(ps);
+    }
+    ps.textContent = '@media print { @page { size: 80mm 60mm; margin: 0; } }';
+    document.documentElement.classList.add('print-etiket');
+    etiketPrintTitle = document.title;
+    document.title = 'Etiket 80×60 mm · ' + etiketYaziciAdi();
+    window.print();
+  }
+
+  (function bindEtiketFields() {
+    ['etiket-tarih', 'etiket-lot', 'etiket-cesit', 'etiket-bayi', 'etiket-ciftci', 'etiket-not', 'etiket-viyol', 'etiket-adet', 'etiket-ilac', 'etiket-birim', 'etiket-bp', 'etiket-ada', 'etiket-firma'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', function () {
+        if (id === 'etiket-viyol') {
+          var v = document.getElementById('etiket-adet');
+          if (v && el.value) v.value = el.value;
+        }
+        updateEtiketPreview();
+      });
+    });
+    document.querySelectorAll('[data-modal-close="etiket"]').forEach(function (btn) {
+      btn.addEventListener('click', closeModalEtiket);
+    });
+    var yaziciSel = document.getElementById('etiket-yazici');
+    if (yaziciSel) yaziciSel.addEventListener('change', syncEtiketYaziciBadge);
+    loadEtiketYazici();
+    var btnYazdir = document.getElementById('btn-etiket-yazdir');
+    if (btnYazdir) btnYazdir.addEventListener('click', printEtiket);
+    document.querySelectorAll('#modal-etiket .btn-pt').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        changeEtiketFont(btn.getAttribute('data-etiket-font'), Number(btn.getAttribute('data-delta')));
+      });
+    });
+    var tplDd = document.getElementById('etiket-tpl-dd');
+    var tplToggle = document.getElementById('etiket-tpl-toggle');
+    var tplList = document.getElementById('etiket-tpl-list');
+    if (tplToggle && tplDd) {
+      tplToggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setEtiketTplOpen(!tplDd.classList.contains('open'));
+      });
+      document.addEventListener('click', function (e) {
+        if (!tplDd.contains(e.target)) setEtiketTplOpen(false);
+      });
+    }
+    if (tplList) {
+      var dragEl = null;
+      tplList.addEventListener('click', function (e) {
+        if (e.target.closest('.etiket-tpl-grip')) return;
+        var item = e.target.closest('.etiket-tpl-item');
+        if (!item) return;
+        var key = item.getAttribute('data-key');
+        if (!key) return;
+        renderEtiketTplSelect(key);
+        applyEtiketTemplate(key);
+        setEtiketTplOpen(false);
+      });
+      tplList.addEventListener('dragstart', function (e) {
+        var grip = e.target.closest('.etiket-tpl-grip');
+        if (!grip) { e.preventDefault(); return; }
+        dragEl = grip.closest('.etiket-tpl-item');
+        if (!dragEl) return;
+        dragEl.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', dragEl.getAttribute('data-key') || ''); } catch (err) {}
+      });
+      tplList.addEventListener('dragend', function () {
+        if (dragEl) dragEl.classList.remove('dragging');
+        dragEl = null;
+        saveEtiketOrderFromList();
+      });
+      tplList.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        if (!dragEl) return;
+        var over = e.target.closest('.etiket-tpl-item');
+        if (!over || over === dragEl) return;
+        var rect = over.getBoundingClientRect();
+        var before = (e.clientY - rect.top) < rect.height / 2;
+        tplList.insertBefore(dragEl, before ? over : over.nextSibling);
+      });
+    }
+    var btnTplNew = document.getElementById('btn-etiket-tpl-new');
+    if (btnTplNew) {
+      btnTplNew.addEventListener('click', function () {
+        var raw = window.prompt('YENİ ÇEŞİT ŞABLON ADI (Örn: VERNELİA):');
+        if (!raw || !raw.trim()) return;
+        var key = etiketUpper(raw.trim());
+        var presets = getEtiketPresets();
+        presets[key] = {
+          cesit: etiketUpper(valEtiket('etiket-cesit')),
+          lot: valEtiket('etiket-lot'),
+          ilac: etiketUpper(valEtiket('etiket-ilac')),
+          birim: etiketUpper(valEtiket('etiket-birim')),
+          ada: etiketUpper(valEtiket('etiket-ada'))
+        };
+        saveEtiketPresets(presets);
+        var order = getEtiketPresetOrder(presets);
+        if (order.indexOf(key) < 0) order.push(key);
+        saveEtiketPresetOrder(order);
+        renderEtiketTplSelect(key);
+      });
+    }
+    var btnTplUpd = document.getElementById('btn-etiket-tpl-upd');
+    if (btnTplUpd) {
+      btnTplUpd.addEventListener('click', function () {
+        var oldKey = valEtiket('etiket-tpl');
+        var raw = window.prompt('ŞABLON ADINI DÜZENLEYEBİLİRSİNİZ:', oldKey);
+        if (!raw || !raw.trim()) return;
+        var newKey = etiketUpper(raw.trim());
+        var presets = getEtiketPresets();
+        var updated = {
+          cesit: etiketUpper(valEtiket('etiket-cesit')),
+          lot: valEtiket('etiket-lot'),
+          ilac: etiketUpper(valEtiket('etiket-ilac')),
+          birim: etiketUpper(valEtiket('etiket-birim')),
+          ada: etiketUpper(valEtiket('etiket-ada'))
+        };
+        if (newKey !== oldKey) delete presets[oldKey];
+        presets[newKey] = updated;
+        saveEtiketPresets(presets);
+        var order = getEtiketPresetOrder(presets);
+        var oi = order.indexOf(oldKey);
+        if (oi >= 0) order[oi] = newKey;
+        else if (order.indexOf(newKey) < 0) order.push(newKey);
+        saveEtiketPresetOrder(order);
+        renderEtiketTplSelect(newKey);
+      });
+    }
+    var btnTplDel = document.getElementById('btn-etiket-tpl-del');
+    if (btnTplDel) {
+      btnTplDel.addEventListener('click', function () {
+        var key = valEtiket('etiket-tpl');
+        var presets = getEtiketPresets();
+        if (Object.keys(presets).length <= 1) {
+          openModalUyari('En az bir çeşit şablonu kalmalıdır.');
+          return;
+        }
+        if (!window.confirm('«' + key + '» şablonunu silmek istediğinize emin misiniz?')) return;
+        delete presets[key];
+        saveEtiketPresets(presets);
+        saveEtiketPresetOrder(getEtiketPresetOrder(presets).filter(function (k) { return k !== key; }));
+        renderEtiketTplSelect();
+        var hid = document.getElementById('etiket-tpl');
+        if (hid && hid.value) applyEtiketTemplate(hid.value);
+      });
+    }
+  })();
+
   function downloadTeslimExcel() {
     var rows = getTeslimFilteredRows();
     if (!rows.length) {
@@ -3473,7 +4020,7 @@
       var kapatBtn = (r.already > 0)
         ? '<button type="button" class="btn-siparis-kapandi" data-satis-id="' + sid + '">Sipariş kapandı</button>'
         : '';
-      return '<tr data-satis-id="' + sid + '"><td class="px-4 py-2">' + esc(r.cesitStr || '—') + '</td><td class="px-4 py-2">' + esc(r.musteri) + '</td><td class="px-4 py-2">' + esc(r.teslim) + '</td><td class="px-4 py-2">' + esc(r.miktarNum) + '</td><td class="px-4 py-2">' + esc(r.notStr || '—') + '</td><td class="px-4 py-2"><button type="button" class="btn-teslim-et" data-satis-id="' + sid + '">Teslim et</button><button type="button" class="btn-teslim-kismi" data-satis-id="' + sid + '">Kısmen teslim et</button><button type="button" class="btn-satis-degistir" data-satis-id="' + sid + '">Değiştir</button><button type="button" class="btn-hareket-satis-iptal" data-satis-id="' + sid + '">Satış iptal</button>' + kapatBtn + '</td><td class="px-4 py-2">' + esc(r.ekimStr) + '</td><td class="px-4 py-2">' + kargoCell + '</td></tr>';
+      return '<tr data-satis-id="' + sid + '"><td class="px-4 py-2">' + esc(r.cesitStr || '—') + '</td><td class="px-4 py-2">' + esc(r.musteri) + '</td><td class="px-4 py-2">' + esc(r.teslim) + '</td><td class="px-4 py-2">' + esc(r.miktarNum) + '</td><td class="px-4 py-2">' + esc(r.notStr || '—') + '</td><td class="px-4 py-2"><button type="button" class="btn-teslim-et" data-satis-id="' + sid + '">Teslim et</button><button type="button" class="btn-etiket" data-satis-id="' + sid + '" data-cesit="' + esc(r.cesitStr || '') + '" data-musteri="' + esc(r.musteri || '') + '" data-not="' + esc(r.notStr === '—' ? '' : (r.notStr || '')) + '" data-adet="' + esc(String(r.miktarRaw || 0)) + '">Etiket</button><button type="button" class="btn-teslim-kismi" data-satis-id="' + sid + '">Kısmen teslim et</button><button type="button" class="btn-satis-degistir" data-satis-id="' + sid + '">Değiştir</button><button type="button" class="btn-hareket-satis-iptal" data-satis-id="' + sid + '">Satış iptal</button>' + kapatBtn + '</td><td class="px-4 py-2">' + esc(r.ekimStr) + '</td><td class="px-4 py-2">' + kargoCell + '</td></tr>';
     });
     if (modalTeslimTbody) modalTeslimTbody.innerHTML = rows.join('');
     var toplam = filtered.reduce(function (sum, r) { return sum + (r.miktarRaw || 0); }, 0);
@@ -3545,7 +4092,7 @@
         var remaining = total - del;
         if (remaining < 0) remaining = 0;
         var teslimBtn = remaining > 0
-          ? '<button type="button" class="btn-teslim-et" data-satis-id="' + sid + '" data-kalan="' + formatNum(remaining) + '">Teslim et</button> '
+          ? '<button type="button" class="btn-teslim-et" data-satis-id="' + sid + '" data-kalan="' + formatNum(remaining) + '">Teslim et</button> <button type="button" class="btn-etiket" data-satis-id="' + sid + '" data-cesit="' + (r ? String(r.cesit || '').replace(/"/g, '&quot;') : '') + '" data-musteri="' + String(s.musteri_adi || '').replace(/"/g, '&quot;') + '" data-not="' + String(s.notlar || '').replace(/"/g, '&quot;') + '" data-adet="' + remaining + '">Etiket</button> '
           : '<button type="button" class="btn-t-edildi" disabled>T. Edildi</button> ';
         var rowCls = remaining > 0 ? '' : ' class="row-teslim-edildi"';
         var delivered = del > 0 || !!s.teslim_edildi_tarihi;
@@ -3858,6 +4405,13 @@
         if (kapatSid) kapatSiparisById(kapatSid);
         return;
       }
+      var etiketBtn = e.target.closest('.btn-etiket');
+      if (etiketBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        openModalEtiketFromBtn(etiketBtn);
+        return;
+      }
       var btnEt = e.target.closest('.btn-teslim-et');
       var btnKismi = e.target.closest('.btn-teslim-kismi');
       var btn = btnEt || btnKismi;
@@ -3966,10 +4520,22 @@
   }
   window.addEventListener('afterprint', function () {
     document.body.classList.remove('print-teslim');
+    document.documentElement.classList.remove('print-etiket');
+    var stack = document.getElementById('etiket-print-stack');
+    if (stack) stack.innerHTML = '';
+    var ps = document.getElementById('etiket-print-page-style');
+    if (ps) ps.textContent = '';
+    if (etiketPrintTitle != null) {
+      document.title = etiketPrintTitle;
+      etiketPrintTitle = null;
+    }
   });
   if (window.matchMedia) {
     window.matchMedia('print').addEventListener('change', function (mq) {
-      if (!mq.matches) document.body.classList.remove('print-teslim');
+      if (!mq.matches) {
+        document.body.classList.remove('print-teslim');
+        document.documentElement.classList.remove('print-etiket');
+      }
     });
   }
   var btnTeslimJpg = document.getElementById('btn-teslim-jpg');
@@ -4017,6 +4583,13 @@
   });
   if (modalKimeSatildiBody) {
     modalKimeSatildiBody.addEventListener('click', function (e) {
+      var etiketBtn = e.target.closest('.btn-etiket');
+      if (etiketBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        openModalEtiketFromBtn(etiketBtn);
+        return;
+      }
       var teslimBtn = e.target.closest('.btn-teslim-et');
       if (teslimBtn) {
         e.preventDefault();
