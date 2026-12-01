@@ -2097,6 +2097,11 @@
         background: #fff !important;
         border: 1px solid #000 !important;
       }
+      html.print-etiket, html.print-etiket body {
+        width: 80mm !important;
+        min-height: 0 !important;
+        background: #fff !important;
+      }
       html.print-etiket body .panel-topbar,
       html.print-etiket body .panel-card,
       html.print-etiket body .modal-backdrop,
@@ -2106,15 +2111,34 @@
       }
       html.print-etiket #etiket-print-stack {
         display: block !important;
-      }
-      html.print-etiket #etiket-print-stack .etiket-label {
+        position: static !important;
         width: 80mm !important;
-        height: 60mm !important;
-        max-width: 80mm !important;
-        box-shadow: none !important;
-        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+      }
+      html.print-etiket #etiket-print-stack .etiket-print-page {
+        width: 80mm;
+        height: 60mm;
+        overflow: hidden;
         page-break-after: always;
         break-after: page;
+        page-break-inside: avoid;
+      }
+      html.print-etiket #etiket-print-stack .etiket-print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      html.print-etiket #etiket-print-stack .etiket-label {
+        width: 480px !important;
+        height: 360px !important;
+        max-width: none !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        transform: scale(0.62992126);
+        transform: scale(calc(80mm / 480px));
+        transform-origin: top left;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }

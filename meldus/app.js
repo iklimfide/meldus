@@ -3515,10 +3515,14 @@
     var card = document.getElementById('etiket-card');
     var stack = document.getElementById('etiket-print-stack');
     if (!card || !stack) return;
+    applyEtiketFonts();
     stack.innerHTML = '';
     var i;
     for (i = 0; i < qty; i++) {
-      stack.appendChild(card.cloneNode(true));
+      var page = document.createElement('div');
+      page.className = 'etiket-print-page';
+      page.appendChild(card.cloneNode(true));
+      stack.appendChild(page);
     }
     var ps = document.getElementById('etiket-print-page-style');
     if (!ps) {
@@ -3526,7 +3530,7 @@
       ps.id = 'etiket-print-page-style';
       document.head.appendChild(ps);
     }
-    ps.textContent = '@media print { @page { size: 80mm 60mm; margin: 0; } }';
+    ps.textContent = '@page { size: 80mm 60mm; margin: 0; } @media print { @page { size: 80mm 60mm; margin: 0; } }';
     document.documentElement.classList.add('print-etiket');
     etiketPrintTitle = document.title;
     document.title = 'Etiket 80×60 mm · ' + etiketYaziciAdi();
