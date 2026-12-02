@@ -23,6 +23,10 @@
       .replace(/"/g, '&quot;');
   }
 
+  function up(s) {
+    return String(s == null ? '' : s).toLocaleUpperCase('tr-TR');
+  }
+
   function parseOzetSatir(part) {
     var m = {};
     String(part || '').split(';').forEach(function (bit) {
@@ -46,12 +50,12 @@
   }
 
   function okHtml(eski, yeni) {
-    return '<span class="log-eski">' + esc(eski) + '</span> → <span class="log-yeni">' + esc(yeni) + '</span>';
+    return '<span class="log-eski">' + esc(up(eski)) + '</span> → <span class="log-yeni">' + esc(up(yeni)) + '</span>';
   }
 
   function okParcaHtml(p) {
     var m = String(p || '').match(/^(.*?)\s→\s(.*)$/);
-    if (!m) return esc(p);
+    if (!m) return esc(up(p));
     return okHtml(m[1], m[2]);
   }
 
@@ -67,7 +71,7 @@
     keys.forEach(function (k) {
       var a = alanBos(k, onceMap && onceMap[k]);
       var b = alanBos(k, sonraMap && sonraMap[k]);
-      if (a !== b || k === 'Extra') lines.push(esc(k) + ': ' + okHtml(a, b));
+      if (a !== b || k === 'Extra') lines.push(esc(up(k)) + ': ' + okHtml(a, b));
     });
     return lines.length ? lines.join('\n') : okHtml('0', '0');
   }
@@ -111,7 +115,7 @@
         var onceMap = parseOzetSatir(m[1]);
         var sonraMap = parseOzetSatir(m[2]);
         return {
-          satir: satirKimligi(onceMap, sonraMap, prefix),
+          satir: up(satirKimligi(onceMap, sonraMap, prefix)),
           degisim: alanFarklari(onceMap, sonraMap)
         };
       }
@@ -125,11 +129,11 @@
     });
     if (degisim.length) {
       return {
-        satir: satir.filter(Boolean).join(' · ') || '—',
+        satir: up(satir.filter(Boolean).join(' · ') || '—'),
         degisim: degisim.map(okParcaHtml).join('\n')
       };
     }
-    return { satir: s, degisim: '—' };
+    return { satir: up(s), degisim: '—' };
   }
 
   function formatDateTime(iso) {
@@ -291,6 +295,98 @@
 
   reloadUsers();
 
+  var logRows = [];
+
+  function logTarihKey(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function logTarihLabel(key) {
+    var m = String(key || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return key || '—';
+    return m[3] + '.' + m[2] + '.' + m[1];
+  }
+
+  function logFold(s) {
+    return String(s == null ? '' : s).toLocaleLowerCase('tr-TR');
+  }
+
+  function logPlain(html) {
+    return String(html == null ? '' : html).replace(/<[^>]+>/g, ' ');
+  }
+
+  function fillLogFilterSelects() {
+    function setOptions(id, values, labels) {
+      var sel = document.getElementById(id);
+      if (!sel) return;
+      var prev = sel.value;
+      sel.innerHTML = '<option value="">TÜMÜ</option>';
+      values.forEach(function (v, i) {
+        var opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = labels && labels[i] != null ? labels[i] : v;
+        sel.appendChild(opt);
+      });
+      if (prev && Array.prototype.some.call(sel.options, function (o) { return o.value === prev; })) sel.value = prev;
+    }
+    var tarihMap = {};
+    var kullaniciMap = {};
+    var modalMap = {};
+    logRows.forEach(function (r) {
+      if (r.tarihKey) tarihMap[r.tarihKey] = true;
+      kullaniciMap[r.kullanici || '—'] = true;
+      modalMap[r.modal || '—'] = true;
+    });
+    var tarihler = Object.keys(tarihMap).sort().reverse();
+    var kullanicilar = Object.keys(kullaniciMap).sort(function (a, b) { return a.localeCompare(b, 'tr'); });
+    var modallar = Object.keys(modalMap).sort(function (a, b) { return a.localeCompare(b, 'tr'); });
+    setOptions('log-filter-tarih', tarihler, tarihler.map(logTarihLabel));
+    setOptions('log-filter-kullanici', kullanicilar);
+    setOptions('log-filter-modal', modallar);
+  }
+
+  function getFilteredLogRows() {
+    var fTarih = (document.getElementById('log-filter-tarih') || {}).value || '';
+    var fUser = (document.getElementById('log-filter-kullanici') || {}).value || '';
+    var fModal = (document.getElementById('log-filter-modal') || {}).value || '';
+    var f1 = logFold((document.getElementById('log-filter-detay1') || {}).value || '');
+    var f2 = logFold((document.getElementById('log-filter-detay2') || {}).value || '');
+    return logRows.filter(function (r) {
+      if (fTarih && r.tarihKey !== fTarih) return false;
+      if (fUser && (r.kullanici || '—') !== fUser) return false;
+      if (fModal && (r.modal || '—') !== fModal) return false;
+      if (f1 && logFold(r.satir).indexOf(f1) === -1) return false;
+      if (f2 && logFold(logPlain(r.degisim)).indexOf(f2) === -1) return false;
+      return true;
+    });
+  }
+
+  function renderLogsTable() {
+    if (!logsTbody) return;
+    var rows = getFilteredLogRows();
+    if (!logRows.length) {
+      logsTbody.innerHTML = '<tr><td colspan="5" class="empty">HENÜZ İŞLEM KAYDI YOK.</td></tr>';
+      return;
+    }
+    if (!rows.length) {
+      logsTbody.innerHTML = '<tr><td colspan="5" class="empty">FİLTREYE UYAN KAYIT YOK.</td></tr>';
+      return;
+    }
+    logsTbody.innerHTML = rows.map(function (r) {
+      return '<tr>' +
+        '<td>' + esc(r.zaman) + '</td>' +
+        '<td>' + esc(r.kullanici) + '</td>' +
+        '<td>' + esc(r.modal) + '</td>' +
+        '<td>' + esc(r.satir) + '</td>' +
+        '<td>' + (r.degisim || '—') + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+
   function loadLogs() {
     if (!logsTbody) return;
     var supabase = null;
@@ -306,23 +402,30 @@
         logsTbody.innerHTML = '<tr><td colspan="5" class="empty">Log yüklenemedi. <code>meldus_islem_log</code> tablosunu oluşturduğunuzdan emin olun.</td></tr>';
         return;
       }
-      var rows = res.data || [];
-      if (!rows.length) {
-        logsTbody.innerHTML = '<tr><td colspan="5" class="empty">Henüz işlem kaydı yok.</td></tr>';
-        return;
-      }
-      logsTbody.innerHTML = rows.map(function (r) {
+      logRows = (res.data || []).map(function (r) {
         var split = splitLogDetay(r.detay);
-        return '<tr>' +
-          '<td>' + esc(formatDateTime(r.created_at)) + '</td>' +
-          '<td>' + esc(r.kullanici || '—') + '</td>' +
-          '<td>' + esc(modalAdi(r.islem)) + '</td>' +
-          '<td>' + esc(split.satir) + '</td>' +
-          '<td>' + (split.degisim || '—') + '</td>' +
-          '</tr>';
-      }).join('');
+        return {
+          zaman: formatDateTime(r.created_at),
+          tarihKey: logTarihKey(r.created_at),
+          kullanici: up(r.kullanici || '—'),
+          modal: up(modalAdi(r.islem)),
+          satir: up(split.satir),
+          degisim: split.degisim || '—'
+        };
+      });
+      fillLogFilterSelects();
+      renderLogsTable();
     });
   }
+
+  ['log-filter-tarih', 'log-filter-kullanici', 'log-filter-modal'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('change', renderLogsTable);
+  });
+  ['log-filter-detay1', 'log-filter-detay2'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', renderLogsTable);
+  });
 
   loadLogs();
 })();

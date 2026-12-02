@@ -96,6 +96,11 @@
     th { background: #f3f4f6; font-weight: 700; }
     tr:nth-child(even) td { background: #f9fafb; }
     .table-wrap { overflow-x: auto; }
+    .logs-table,
+    .logs-table select,
+    .logs-table input {
+      text-transform: uppercase;
+    }
     .logs-table th:nth-child(1),
     .logs-table td:nth-child(1) {
       white-space: nowrap;
@@ -171,6 +176,22 @@
       font-weight: 800;
     }
     .empty { color: #6b7280; padding: 0.75rem 0; }
+    .logs-table .filter-row td {
+      padding: 0.3rem;
+      background: #f9fafb;
+      vertical-align: middle;
+    }
+    .logs-table .filter-row select,
+    .logs-table .filter-row input {
+      width: 100%;
+      max-width: 100%;
+      padding: 0.35rem 0.45rem;
+      font-size: 0.85rem;
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
+      box-sizing: border-box;
+      font-family: inherit;
+    }
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -294,11 +315,18 @@
           <table class="logs-table">
             <thead>
               <tr>
-                <th>Zaman</th>
-                <th>Kullanıcı</th>
-                <th>Modal</th>
-                <th>Detay 1</th>
-                <th>Detay 2</th>
+                <th>ZAMAN</th>
+                <th>KULLANICI</th>
+                <th>MODAL</th>
+                <th>DETAY 1</th>
+                <th>DETAY 2</th>
+              </tr>
+              <tr class="filter-row">
+                <td><select id="log-filter-tarih" aria-label="Tarih filtresi"><option value="">TÜMÜ</option></select></td>
+                <td><select id="log-filter-kullanici" aria-label="Kullanıcı filtresi"><option value="">TÜMÜ</option></select></td>
+                <td><select id="log-filter-modal" aria-label="Modal filtresi"><option value="">TÜMÜ</option></select></td>
+                <td><input type="search" id="log-filter-detay1" aria-label="Detay 1 filtresi" placeholder="ARA" /></td>
+                <td><input type="search" id="log-filter-detay2" aria-label="Detay 2 filtresi" placeholder="ARA" /></td>
               </tr>
             </thead>
             <tbody id="arif-logs-tbody">
