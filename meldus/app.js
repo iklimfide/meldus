@@ -226,11 +226,11 @@
   } catch (e) {}
 
   function ekimTarihiIso(r) {
-    return (r && r.ekim_tarihi) ? String(r.ekim_tarihi).trim().slice(0, 10) : '';
+    return toSortableIsoDate(r && r.ekim_tarihi);
   }
 
   function teslimTarihiIso(r) {
-    return (r && r.teslim_tarihi) ? String(r.teslim_tarihi).trim().slice(0, 10) : '';
+    return toSortableIsoDate(r && r.teslim_tarihi);
   }
 
   function dateFilterMatches(iso, filterVals) {
@@ -295,8 +295,8 @@
         vb = (vb || '').trim();
         cmp = stokSortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
       } else if (key === 'ekim_tarihi' || key === 'teslim_tarihi') {
-        va = (va || '').toString().slice(0, 10);
-        vb = (vb || '').toString().slice(0, 10);
+        va = toSortableIsoDate(va) || '9999-99-99';
+        vb = toSortableIsoDate(vb) || '9999-99-99';
         cmp = stokSortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
       } else if (key === 'adres') {
         va = String(va || '').trim().toUpperCase();
@@ -533,11 +533,79 @@
     return vals;
   }
 
+  function listMultiFilterLabel(vals, kind) {
+    if (!vals || !vals.length) return 'Tümü';
+    if (vals.length === 1) return vals[0];
+    return vals.length + (kind === 'musteri' ? ' müşteri' : ' tarih');
+  }
+
+  function multiFilterIncludes(selected, value) {
+    return !selected || !selected.length || selected.indexOf(value) !== -1;
+  }
+
+  function fillListMultiFilter(host, values, currentArr, kind) {
+    if (!host) return currentArr || [];
+    var panel = host.querySelector('.date-multi-panel');
+    var btn = host.querySelector('.date-multi-btn');
+    if (!panel || !btn) return currentArr || [];
+    var valid = {};
+    values.forEach(function (v) { valid[String(v)] = true; });
+    var next = (currentArr || []).filter(function (v) { return valid[String(v)]; });
+    var keySig = values.join('\u0001');
+    if (host.getAttribute('data-keys') !== keySig) {
+      host.setAttribute('data-keys', keySig);
+      var html = dateMultiAllHtml(next.length === 0);
+      values.forEach(function (v) {
+        var sv = String(v);
+        html += '<label class="date-multi-option"><input type="checkbox" value="' + sv.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"' +
+          (next.indexOf(sv) !== -1 ? ' checked' : '') + '> ' + sv.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</label>';
+      });
+      if (!values.length) html += '<p class="date-multi-empty">Yok</p>';
+      panel.innerHTML = html;
+    } else {
+      syncDateMultiChecks(panel, next);
+    }
+    var label = listMultiFilterLabel(next, kind);
+    btn.textContent = label;
+    btn.classList.toggle('filter-active', next.length > 0);
+    btn.setAttribute('aria-label', (kind === 'musteri' ? 'Müşteri filtresi' : 'Tarih filtresi') + ', ' + label);
+    return next;
+  }
+
   function formatDate(iso) {
     if (!iso) return '—';
     var s = String(iso).trim().slice(0, 10);
     if (s.length !== 10) return '—';
     return s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4);
+  }
+
+  function displayDateSortKey(display) {
+    var s = String(display == null ? '' : display).trim();
+    if (!s || s === '—') return '9999-99-99';
+    var dmy = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+    if (dmy) {
+      var dd = dmy[1].length === 1 ? '0' + dmy[1] : dmy[1];
+      var mm = dmy[2].length === 1 ? '0' + dmy[2] : dmy[2];
+      return dmy[3] + '-' + mm + '-' + dd;
+    }
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    return s;
+  }
+
+  function toSortableIsoDate(val) {
+    if (val == null || val === '') return '';
+    var key = displayDateSortKey(val);
+    return key === '9999-99-99' ? '' : key;
+  }
+
+  function uniqSorted(arr, dateLike) {
+    var s = {};
+    arr.forEach(function (v) { s[v] = true; });
+    var keys = Object.keys(s);
+    if (!dateLike) return keys.sort();
+    return keys.sort(function (a, b) {
+      return displayDateSortKey(a).localeCompare(displayDateSortKey(b));
+    });
   }
 
   function parseEkimNo(str) {
@@ -1496,7 +1564,7 @@
               ? '<button type="button" class="btn-hareket-satis-iptal" disabled title="Önce teslimi geri alın">Satış iptal</button>'
               : '<button type="button" class="btn-hareket-satis-iptal" data-satis-id="' + sid + '">Satış iptal</button>';
             var kapatBtn = (remaining > 0 && del > 0)
-              ? ' <button type="button" class="btn-siparis-kapandi" data-satis-id="' + sid + '">Sipariş kapandı</button>'
+              ? ' <button type="button" class="btn-siparis-kapandi" data-satis-id="' + sid + '">Kapandı</button>'
               : '';
             parts.push('<tr><td class="px-4 py-2">' + tarih + '</td><td class="px-4 py-2">' + musteri + '</td><td class="px-4 py-2">' + formatNum(x.miktar) + '</td><td class="px-4 py-2">' + notStr + '</td><td class="px-4 py-2">' + iptalBtn + kapatBtn + '</td></tr>');
           });
@@ -3058,14 +3126,18 @@
   var modalTeslimEdilenlerTbody = document.getElementById('modal-teslim-edilenler-tbody');
   var teslimDisplayRows = [];
   var teslimEdilenlerDisplayRows = [];
+  var teslimFilterMusteri = [];
+  var teslimFilterTeslim = [];
+  var teslimEdilenlerFilterTarih = [];
+  var teslimEdilenlerFilterMusteri = [];
+  var teslimEdilenlerFilterTeslim = [];
 
   function fillTeslimFilterSelects() {
-    var uniq = function (arr) { var s = {}; arr.forEach(function (v) { s[v] = true; }); return Object.keys(s).sort(); };
-    var cesit = uniq(teslimDisplayRows.map(function (r) { return r.cesitStr; }));
-    var musteri = uniq(teslimDisplayRows.map(function (r) { return r.musteri; }));
-    var ekim = uniq(teslimDisplayRows.map(function (r) { return r.ekimStr; }));
-    var teslim = uniq(teslimDisplayRows.map(function (r) { return r.teslim; }));
-    var adet = uniq(teslimDisplayRows.map(function (r) { return r.miktarNum; }));
+    var cesit = uniqSorted(teslimDisplayRows.map(function (r) { return r.cesitStr; }));
+    var musteri = uniqSorted(teslimDisplayRows.map(function (r) { return r.musteri; }));
+    var ekim = uniqSorted(teslimDisplayRows.map(function (r) { return r.ekimStr; }), true);
+    var teslim = uniqSorted(teslimDisplayRows.map(function (r) { return r.teslim; }), true);
+    var adet = uniqSorted(teslimDisplayRows.map(function (r) { return r.miktarNum; }));
     function setOptions(id, values) {
       var sel = document.getElementById(id);
       if (!sel) return;
@@ -3080,23 +3152,23 @@
       if (prev && Array.prototype.some.call(sel.options, function (o) { return o.value === prev; })) sel.value = prev;
     }
     setOptions('teslim-filter-cesit', cesit);
-    setOptions('teslim-filter-musteri', musteri);
     setOptions('teslim-filter-ekim', ekim);
-    setOptions('teslim-filter-teslim', teslim);
     setOptions('teslim-filter-adet', adet);
+    teslimFilterMusteri = fillListMultiFilter(document.getElementById('teslim-filter-musteri-wrap'), musteri, teslimFilterMusteri, 'musteri');
+    teslimFilterTeslim = fillListMultiFilter(document.getElementById('teslim-filter-teslim-wrap'), teslim, teslimFilterTeslim, 'tarih');
   }
 
   function fillTeslimEdilenlerFilterSelects() {
-    var uniq = function (arr) { var s = {}; arr.forEach(function (v) { s[v] = true; }); return Object.keys(s).sort(); };
-    var tarih = uniq(teslimEdilenlerDisplayRows.map(function (r) { return r.tarih; }));
-    var cesit = uniq(teslimEdilenlerDisplayRows.map(function (r) { return r.cesitStr; }));
-    var musteri = uniq(teslimEdilenlerDisplayRows.map(function (r) { return r.musteri; }));
-    var ekim = uniq(teslimEdilenlerDisplayRows.map(function (r) { return r.ekimStr; }));
-    var teslim = uniq(teslimEdilenlerDisplayRows.map(function (r) { return r.teslim; }));
-    var adet = uniq(teslimEdilenlerDisplayRows.map(function (r) { return r.miktarNum; }));
+    var tarih = uniqSorted(teslimEdilenlerDisplayRows.map(function (r) { return r.tarih; }), true);
+    var cesit = uniqSorted(teslimEdilenlerDisplayRows.map(function (r) { return r.cesitStr; }));
+    var musteri = uniqSorted(teslimEdilenlerDisplayRows.map(function (r) { return r.musteri; }));
+    var ekim = uniqSorted(teslimEdilenlerDisplayRows.map(function (r) { return r.ekimStr; }), true);
+    var teslim = uniqSorted(teslimEdilenlerDisplayRows.map(function (r) { return r.teslim; }), true);
+    var adet = uniqSorted(teslimEdilenlerDisplayRows.map(function (r) { return r.miktarNum; }));
     function setOptions(id, values) {
       var sel = document.getElementById(id);
       if (!sel) return;
+      var prev = sel.value;
       sel.innerHTML = '<option value="">Tümü</option>';
       values.forEach(function (v) {
         var opt = document.createElement('option');
@@ -3104,25 +3176,28 @@
         opt.textContent = v;
         sel.appendChild(opt);
       });
+      if (prev && Array.prototype.some.call(sel.options, function (o) { return o.value === prev; })) sel.value = prev;
     }
-    setOptions('teslim-edilenler-filter-tarih', tarih);
     setOptions('teslim-edilenler-filter-cesit', cesit);
-    setOptions('teslim-edilenler-filter-musteri', musteri);
     setOptions('teslim-edilenler-filter-ekim', ekim);
-    setOptions('teslim-edilenler-filter-teslim', teslim);
     setOptions('teslim-edilenler-filter-adet', adet);
+    teslimEdilenlerFilterTarih = fillListMultiFilter(document.getElementById('teslim-edilenler-filter-tarih-wrap'), tarih, teslimEdilenlerFilterTarih, 'tarih');
+    teslimEdilenlerFilterMusteri = fillListMultiFilter(document.getElementById('teslim-edilenler-filter-musteri-wrap'), musteri, teslimEdilenlerFilterMusteri, 'musteri');
+    teslimEdilenlerFilterTeslim = fillListMultiFilter(document.getElementById('teslim-edilenler-filter-teslim-wrap'), teslim, teslimEdilenlerFilterTeslim, 'tarih');
   }
 
   function getTeslimFilteredRows() {
     var fKargo = (document.getElementById('teslim-filter-kargo') || {}).value || '';
     var fCesit = (document.getElementById('teslim-filter-cesit') || {}).value || '';
-    var fMusteri = (document.getElementById('teslim-filter-musteri') || {}).value || '';
     var fEkim = (document.getElementById('teslim-filter-ekim') || {}).value || '';
-    var fTeslim = (document.getElementById('teslim-filter-teslim') || {}).value || '';
     var fAdet = (document.getElementById('teslim-filter-adet') || {}).value || '';
     return teslimDisplayRows.filter(function (r) {
       var kargoOk = fKargo === '' || (fKargo === '1' && r.kargo) || (fKargo === '0' && !r.kargo);
-      return kargoOk && (fCesit === '' || r.cesitStr === fCesit) && (fMusteri === '' || r.musteri === fMusteri) && (fEkim === '' || r.ekimStr === fEkim) && (fTeslim === '' || r.teslim === fTeslim) && (fAdet === '' || r.miktarNum === fAdet);
+      return kargoOk && (fCesit === '' || r.cesitStr === fCesit) && multiFilterIncludes(teslimFilterMusteri, r.musteri) && (fEkim === '' || r.ekimStr === fEkim) && multiFilterIncludes(teslimFilterTeslim, r.teslim) && (fAdet === '' || r.miktarNum === fAdet);
+    }).sort(function (a, b) {
+      var cmp = displayDateSortKey(a.teslim).localeCompare(displayDateSortKey(b.teslim));
+      if (cmp) return cmp;
+      return displayDateSortKey(a.ekimStr).localeCompare(displayDateSortKey(b.ekimStr));
     });
   }
 
@@ -3149,7 +3224,7 @@
     var toJsDate = function (str) {
       var s = displayText(str);
       if (!s || s === '—') return null;
-      var dmy = s.match(/^(\d{2})[./](\d{2})[./](\d{4})$/);
+      var dmy = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
       if (dmy) return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
       var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
       if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
@@ -3471,9 +3546,9 @@
       var sid = (r.satisId || '');
       var kargoCell = r.kargo ? '<span class="kargo-badge">Evet</span>' : '—';
       var kapatBtn = (r.already > 0)
-        ? '<button type="button" class="btn-siparis-kapandi" data-satis-id="' + sid + '">Sipariş kapandı</button>'
+        ? '<button type="button" class="btn-siparis-kapandi" data-satis-id="' + sid + '">Kapandı</button>'
         : '';
-      return '<tr data-satis-id="' + sid + '"><td class="px-4 py-2">' + esc(r.cesitStr || '—') + '</td><td class="px-4 py-2">' + esc(r.musteri) + '</td><td class="px-4 py-2">' + esc(r.teslim) + '</td><td class="px-4 py-2">' + esc(r.miktarNum) + '</td><td class="px-4 py-2">' + esc(r.notStr || '—') + '</td><td class="px-4 py-2"><button type="button" class="btn-teslim-et" data-satis-id="' + sid + '">Teslim et</button><button type="button" class="btn-teslim-kismi" data-satis-id="' + sid + '">Kısmen teslim et</button><button type="button" class="btn-satis-degistir" data-satis-id="' + sid + '">Değiştir</button><button type="button" class="btn-hareket-satis-iptal" data-satis-id="' + sid + '">Satış iptal</button>' + kapatBtn + '</td><td class="px-4 py-2">' + esc(r.ekimStr) + '</td><td class="px-4 py-2">' + kargoCell + '</td></tr>';
+      return '<tr data-satis-id="' + sid + '"><td class="px-4 py-2">' + esc(r.cesitStr || '—') + '</td><td class="px-4 py-2">' + esc(r.musteri) + '</td><td class="px-4 py-2">' + esc(r.teslim) + '</td><td class="px-4 py-2">' + esc(r.miktarNum) + '</td><td class="px-4 py-2">' + esc(r.notStr || '—') + '</td><td class="px-4 py-2"><button type="button" class="btn-teslim-et" data-satis-id="' + sid + '">Teslim et</button><button type="button" class="btn-teslim-kismi" data-satis-id="' + sid + '">Kısmen Teslim</button><button type="button" class="btn-satis-degistir" data-satis-id="' + sid + '">Değiştir</button><button type="button" class="btn-hareket-satis-iptal" data-satis-id="' + sid + '">Satış iptal</button>' + kapatBtn + '</td><td class="px-4 py-2">' + esc(r.ekimStr) + '</td><td class="px-4 py-2">' + kargoCell + '</td></tr>';
     });
     if (modalTeslimTbody) modalTeslimTbody.innerHTML = rows.join('');
     var toplam = filtered.reduce(function (sum, r) { return sum + (r.miktarRaw || 0); }, 0);
@@ -3482,14 +3557,11 @@
   }
 
   function renderTeslimEdilenlerTable() {
-    var fTarih = (document.getElementById('teslim-edilenler-filter-tarih') || {}).value || '';
     var fCesit = (document.getElementById('teslim-edilenler-filter-cesit') || {}).value || '';
-    var fMusteri = (document.getElementById('teslim-edilenler-filter-musteri') || {}).value || '';
     var fEkim = (document.getElementById('teslim-edilenler-filter-ekim') || {}).value || '';
-    var fTeslim = (document.getElementById('teslim-edilenler-filter-teslim') || {}).value || '';
     var fAdet = (document.getElementById('teslim-edilenler-filter-adet') || {}).value || '';
     var filtered = teslimEdilenlerDisplayRows.filter(function (r) {
-      return (fTarih === '' || r.tarih === fTarih) && (fCesit === '' || r.cesitStr === fCesit) && (fMusteri === '' || r.musteri === fMusteri) && (fEkim === '' || r.ekimStr === fEkim) && (fTeslim === '' || r.teslim === fTeslim) && (fAdet === '' || r.miktarNum === fAdet);
+      return multiFilterIncludes(teslimEdilenlerFilterTarih, r.tarih) && (fCesit === '' || r.cesitStr === fCesit) && multiFilterIncludes(teslimEdilenlerFilterMusteri, r.musteri) && (fEkim === '' || r.ekimStr === fEkim) && multiFilterIncludes(teslimEdilenlerFilterTeslim, r.teslim) && (fAdet === '' || r.miktarNum === fAdet);
     });
     filtered.sort(function (a, b) { return (b.tarihTs || 0) - (a.tarihTs || 0); });
     var esc = function (s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
@@ -3553,7 +3625,7 @@
           ? '<button type="button" class="btn-hareket-satis-iptal" disabled title="Önce teslimi geri alın">Satış iptal</button>'
           : '<button type="button" class="btn-hareket-satis-iptal" data-satis-id="' + sid + '">Satış iptal</button>';
         var kapatBtn = (remaining > 0 && del > 0)
-          ? ' <button type="button" class="btn-siparis-kapandi" data-satis-id="' + sid + '">Sipariş kapandı</button>'
+          ? ' <button type="button" class="btn-siparis-kapandi" data-satis-id="' + sid + '">Kapandı</button>'
           : '';
         return '<tr data-satis-id="' + sid + '"' + rowCls + '><td class="px-4 py-2">' + tarih + '</td><td class="px-4 py-2">' + musteri + kargoBadgeHtml(s) + '</td><td class="px-4 py-2">' + ekimStr + '</td><td class="px-4 py-2">' + teslim + '</td><td class="px-4 py-2">' + formatNum(displayMiktar) + '</td><td class="px-4 py-2">' + notStr + '</td><td class="px-4 py-2">' + teslimBtn + '<button type="button" class="btn-satis-degistir" data-satis-id="' + sid + '">Değiştir</button> <button type="button" class="btn-satis-aktar" data-satis-id="' + sid + '">Satışı aktar</button> ' + iptalBtn + kapatBtn + '</td></tr>';
       });
@@ -3647,6 +3719,11 @@
           var cesitStr = stokRow && stokRow.cesit ? stokRow.cesit : '—';
           return { tarih: tarih, cesitStr: cesitStr, musteri: musteri, ekimStr: ekimStr, teslim: teslim, miktarNum: formatNum(remaining), miktarRaw: remaining, already: del, satisId: s.id || '', notStr: notStr, kargo: isKargo(s) };
         });
+        teslimDisplayRows.sort(function (a, b) {
+          var cmp = displayDateSortKey(a.teslim).localeCompare(displayDateSortKey(b.teslim));
+          if (cmp) return cmp;
+          return displayDateSortKey(a.ekimStr).localeCompare(displayDateSortKey(b.ekimStr));
+        });
         fillTeslimFilterSelects();
         renderTeslimTable();
       }
@@ -3664,11 +3741,33 @@
     });
   }
 
+  function resetListMultiWrap(id) {
+    var wrap = document.getElementById(id);
+    if (wrap) wrap.removeAttribute('data-keys');
+  }
+
   function resetTeslimFilters() {
-    ['teslim-filter-kargo', 'teslim-filter-cesit', 'teslim-filter-musteri', 'teslim-filter-ekim', 'teslim-filter-teslim', 'teslim-filter-adet'].forEach(function (id) {
+    teslimFilterMusteri = [];
+    teslimFilterTeslim = [];
+    ['teslim-filter-kargo', 'teslim-filter-cesit', 'teslim-filter-ekim', 'teslim-filter-adet'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.value = '';
     });
+    resetListMultiWrap('teslim-filter-musteri-wrap');
+    resetListMultiWrap('teslim-filter-teslim-wrap');
+  }
+
+  function resetTeslimEdilenlerFilters() {
+    teslimEdilenlerFilterTarih = [];
+    teslimEdilenlerFilterMusteri = [];
+    teslimEdilenlerFilterTeslim = [];
+    ['teslim-edilenler-filter-cesit', 'teslim-edilenler-filter-ekim', 'teslim-edilenler-filter-adet'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    resetListMultiWrap('teslim-edilenler-filter-tarih-wrap');
+    resetListMultiWrap('teslim-edilenler-filter-musteri-wrap');
+    resetListMultiWrap('teslim-edilenler-filter-teslim-wrap');
   }
 
   function closeModalTeslim() {
@@ -3774,6 +3873,7 @@
   }
 
   function closeModalTeslimEdilenler() {
+    resetTeslimEdilenlerFilters();
     if (modalTeslimEdilenler) {
       modalTeslimEdilenler.classList.remove('open');
       modalTeslimEdilenler.setAttribute('aria-hidden', 'true');
@@ -4005,13 +4105,58 @@
   document.querySelectorAll('[data-modal-close="teslim-edilenler"]').forEach(function (btn) {
     btn.addEventListener('click', closeModalTeslimEdilenler);
   });
-  ['teslim-filter-kargo', 'teslim-filter-cesit', 'teslim-filter-musteri', 'teslim-filter-ekim', 'teslim-filter-teslim', 'teslim-filter-adet'].forEach(function (id) {
+  ['teslim-filter-kargo', 'teslim-filter-cesit', 'teslim-filter-ekim', 'teslim-filter-adet'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('change', renderTeslimTable);
   });
-  ['teslim-edilenler-filter-tarih', 'teslim-edilenler-filter-cesit', 'teslim-edilenler-filter-musteri', 'teslim-edilenler-filter-ekim', 'teslim-edilenler-filter-teslim', 'teslim-edilenler-filter-adet'].forEach(function (id) {
+  ['teslim-edilenler-filter-cesit', 'teslim-edilenler-filter-ekim', 'teslim-edilenler-filter-adet'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('change', renderTeslimEdilenlerTable);
+  });
+  function bindTeslimListMulti(root, onField) {
+    if (!root) return;
+    root.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('.date-multi-btn');
+      if (!btn || !root.contains(btn)) return;
+      ev.preventDefault();
+      toggleDateMulti(btn.closest('.date-multi'));
+    });
+    root.addEventListener('change', function (ev) {
+      var input = ev.target;
+      if (!input || !input.matches || !input.matches('.date-multi-option input')) return;
+      var wrap = input.closest('.date-multi');
+      if (!wrap || !root.contains(wrap)) return;
+      onField(wrap, applyDateMultiChange(wrap, input));
+    });
+  }
+  bindTeslimListMulti(modalTeslim, function (wrap, vals) {
+    var field = wrap.getAttribute('data-teslim-multi');
+    if (field === 'musteri') teslimFilterMusteri = vals;
+    else if (field === 'teslim') teslimFilterTeslim = vals;
+    var btn = wrap.querySelector('.date-multi-btn');
+    if (btn) {
+      var kind = field === 'musteri' ? 'musteri' : 'tarih';
+      var label = listMultiFilterLabel(vals, kind);
+      btn.textContent = label;
+      btn.classList.toggle('filter-active', vals.length > 0);
+      btn.setAttribute('aria-label', (kind === 'musteri' ? 'Müşteri filtresi' : 'Tarih filtresi') + ', ' + label);
+    }
+    renderTeslimTable();
+  });
+  bindTeslimListMulti(modalTeslimEdilenler, function (wrap, vals) {
+    var field = wrap.getAttribute('data-teslim-edilenler-multi');
+    if (field === 'tarih') teslimEdilenlerFilterTarih = vals;
+    else if (field === 'musteri') teslimEdilenlerFilterMusteri = vals;
+    else if (field === 'teslim') teslimEdilenlerFilterTeslim = vals;
+    var btn = wrap.querySelector('.date-multi-btn');
+    if (btn) {
+      var kind = field === 'musteri' ? 'musteri' : 'tarih';
+      var label = listMultiFilterLabel(vals, kind);
+      btn.textContent = label;
+      btn.classList.toggle('filter-active', vals.length > 0);
+      btn.setAttribute('aria-label', (kind === 'musteri' ? 'Müşteri filtresi' : 'Tarih filtresi') + ', ' + label);
+    }
+    renderTeslimEdilenlerTable();
   });
 
   document.querySelectorAll('[data-modal-close="kime-satildi"]').forEach(function (btn) {
