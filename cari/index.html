@@ -1,0 +1,3903 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Cari – İklim Fide</title>
+<script>
+  try {
+    if (localStorage.getItem('meldus-local-session')) {
+      document.documentElement.classList.add('meldus-has-session');
+    }
+  } catch (e) {}
+</script>
+<link rel="icon" href="/meldus/logo.png" type="image/png" />
+<style>
+  :root {
+    --bg-app: #eef1f5;
+    --bg-panel: #ffffff;
+    --border-color: #d6dde6;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --green-primary: #15803d;
+    --green-hover: #166534;
+    --green-soft: #eaf6ed;
+    --green-box: #d3eed9;
+    --blue-soft: #e0ecff;
+    --blue-text: #1d4ed8;
+    --red-accent: #dc2626;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-app);
+    color: var(--text-main);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ÜST BAR */
+  .topbar {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    height: 46px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: #0f172a;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .btn-records {
+    background: #e2e8f0;
+    border: 1px solid #cbd5e1;
+    color: #1e293b;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 14px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+
+  .btn-records:hover {
+    background: #cbd5e1;
+  }
+  #inpSira[readonly] {
+    background: #e2e8f0;
+    color: #334155;
+    cursor: not-allowed;
+  }
+  label.btn-records {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: #1e293b;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .printer-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #334155;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+  }
+
+  .printer-select {
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #ffffff;
+    color: #0f172a;
+  }
+
+  /* SEKMELER */
+  .tabs-bar {
+    background: #e2e8f0;
+    padding: 6px 14px 0 14px;
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+
+  .tab {
+    padding: 7px 18px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    background: #edf2f7;
+    border: 1px solid #cbd5e1;
+    border-bottom: none;
+    border-radius: 5px 5px 0 0;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .tab.active {
+    background: #ffffff;
+    color: #15803d;
+    font-weight: 700;
+    position: relative;
+    top: 1px;
+    border-bottom: 1px solid #ffffff;
+  }
+
+  /* ANA 3 EŞİT KOLONLU ALAN */
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 12px;
+    overflow: hidden;
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    min-width: 0;
+  }
+
+  .section-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 9px;
+  }
+
+  .section-box:last-child {
+    margin-bottom: 0;
+  }
+
+  .section-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 7px;
+  }
+
+  .section-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #475569;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .cari-status-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: #e2e8f0;
+    color: #475569;
+  }
+
+  .cari-status-badge.registered {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  .cari-status-badge.manual {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  .btn-add-cari-top {
+    background: #15803d;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-add-cari-top:hover {
+    background: #166534;
+  }
+
+  .btn-update-cari {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-update-cari:hover,
+  .btn-update-cari.active {
+    background: #f59e0b;
+    color: #ffffff;
+    border-color: #d97706;
+  }
+
+  .cari-extra-fields {
+    display: none;
+  }
+
+  .cari-extra-fields.visible {
+    display: block;
+  }
+
+  .form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .form-group {
+    margin-bottom: 6px;
+  }
+
+  .form-group:last-child {
+    margin-bottom: 0;
+  }
+
+  label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 2px;
+  }
+
+  .req-star {
+    color: var(--red-accent);
+    font-weight: 800;
+  }
+
+  input[type="text"],
+  input[type="tel"],
+  input[type="number"],
+  select,
+  textarea {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 12px;
+    color: #0f172a;
+    background: #ffffff;
+    outline: none;
+    transition: border-color 0.15s;
+    text-align: left;
+  }
+
+  .phone-input-large {
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.4px;
+    padding: 4px 8px !important;
+    height: 31px;
+  }
+
+  input.input-error {
+    border-color: var(--red-accent) !important;
+    background-color: #fef2f2 !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.14) !important;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: #15803d;
+    box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.12);
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 40px;
+  }
+
+  /* CARİ INPUT + ANLIK ALTTA AÇILAN LİSTE */
+  .cari-autocomplete-wrap {
+    position: relative;
+  }
+
+  .cari-input-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btn-save-cari {
+    background: #e0ecff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    border-radius: 5px;
+    padding: 0 10px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .btn-save-cari:hover {
+    background: #dbeafe;
+  }
+
+  .cari-dropdown {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 60;
+    display: none;
+  }
+
+  .cari-dropdown.open {
+    display: block;
+  }
+
+  .cari-dropdown-item {
+    padding: 7px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .cari-dropdown-item:last-child {
+    border-bottom: none;
+  }
+
+  .cari-dropdown-item:hover,
+  .cari-dropdown-item.active {
+    background: #eaf6ed;
+  }
+
+  .cari-dd-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .cari-dd-sub {
+    font-size: 10.5px;
+    color: #475569;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ORTA PANEL - VİYOL GİRİŞİ */
+  .viyol-card {
+    background: var(--green-soft);
+    border: 1px solid #cbe7d2;
+    border-radius: 7px;
+    padding: 13px;
+    margin-bottom: 10px;
+  }
+
+  .variety-cols-head {
+    display: grid;
+    grid-template-columns: 1fr 70px 76px 22px;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #cbe7d2;
+    font-size: 10px;
+    font-weight: 800;
+    color: #166534;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .variety-cols-head span:nth-child(2),
+  .variety-cols-head span:nth-child(3) {
+    text-align: center;
+  }
+
+  .variety-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    border-radius: 6px;
+    padding: 2px;
+  }
+  .variety-list.input-error {
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.35);
+    background: #fef2f2;
+  }
+
+  .variety-row {
+    display: grid;
+    grid-template-columns: 1fr 70px 76px 22px;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .variety-label-box {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .variety-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e293b;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .variety-type-tag {
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+    flex-shrink: 0;
+  }
+
+  .tray-size-fixed {
+    height: 30px;
+  }
+
+  .tray-size-select {
+    height: 30px;
+    padding: 3px 4px !important;
+    font-size: 11.5px !important;
+    font-weight: 700;
+    color: #166534;
+    background: #ffffff;
+    border: 1px solid #86efac;
+    text-align: center !important;
+    cursor: pointer;
+  }
+
+  .variety-input {
+    width: 100%;
+    max-width: 76px;
+    min-width: 0;
+    box-sizing: border-box;
+    justify-self: center;
+    text-align: center !important;
+    font-weight: 700;
+    font-size: 13px !important;
+    height: 30px;
+    padding: 4px 5px !important;
+  }
+
+  .btn-del-variety {
+    width: 22px;
+    height: 22px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-del-variety:hover {
+    background: #fee2e2;
+    color: #dc2626;
+  }
+
+  .total-box {
+    background: var(--green-box);
+    border: 1px solid #b5dfbe;
+    border-radius: 6px;
+    padding: 11px 10px;
+    text-align: center;
+    margin-top: 10px;
+  }
+
+  .total-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: #166534;
+    letter-spacing: 0.4px;
+  }
+
+  .total-value {
+    font-size: 32px;
+    font-weight: 800;
+    color: #15803d;
+    line-height: 1.15;
+    margin: 2px 0;
+  }
+
+  .total-unit {
+    font-size: 11.5px;
+    color: #374151;
+    font-weight: 600;
+  }
+
+  .total-fide {
+    font-size: 11px;
+    color: #166534;
+    margin-top: 3px;
+  }
+
+  .add-variety-trigger-row {
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px dashed #b5dfbe;
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .btn-open-add-variety {
+    background: #ffffff;
+    color: #15803d;
+    border: 1px solid #86efac;
+    border-radius: 5px;
+    padding: 5px 11px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-open-add-variety:hover {
+    background: #dcfce7;
+  }
+
+  .add-variety-box {
+    display: none;
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px dashed #b5dfbe;
+  }
+
+  .add-variety-box.open {
+    display: block;
+  }
+
+  .add-variety-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #166534;
+    margin-bottom: 5px;
+  }
+
+  .add-variety-grid {
+    display: grid;
+    grid-template-columns: 1fr 96px 66px auto auto;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .bedelsiz-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #166534;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .bedelsiz-check input {
+    width: 15px;
+    height: 15px;
+    accent-color: #15803d;
+    cursor: pointer;
+  }
+
+  .bedelsiz-row-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #b45309;
+    flex-shrink: 0;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .bedelsiz-row-tag input {
+    width: 13px;
+    height: 13px;
+    accent-color: #d97706;
+    cursor: pointer;
+  }
+
+  .add-variety-grid input,
+  .add-variety-grid select {
+    height: 30px;
+    font-size: 11.5px;
+    padding: 4px 6px;
+  }
+
+  .btn-add-variety {
+    background: #15803d;
+    color: #ffffff;
+    border: 1px solid #15803d;
+    border-radius: 5px;
+    padding: 0 10px;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    height: 30px;
+  }
+
+  .btn-add-variety:hover {
+    background: #166534;
+  }
+
+  .delivery-people-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 9px 11px;
+    margin-bottom: 10px;
+  }
+
+  .delivery-people-box .form-row-2 {
+    margin-bottom: 0;
+  }
+  .delivery-people-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: visible;
+  }
+  .plaka-duo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .teslim-ac-wrap {
+    position: relative;
+  }
+  .teslim-ac-dd {
+    right: 0;
+    max-height: 180px;
+    z-index: 70;
+  }
+
+  .btn-print {
+    width: 100%;
+    background: var(--green-primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 11px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: background 0.15s;
+  }
+
+  .btn-print:hover {
+    background: var(--green-hover);
+  }
+
+  .action-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .btn-secondary {
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-secondary:hover {
+    background: #cbd5e1;
+  }
+
+  .btn-pdf {
+    background: var(--blue-soft);
+    color: var(--blue-text);
+    border: 1px solid #bfdbfe;
+    border-radius: 5px;
+    padding: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-pdf:hover {
+    background: #dbeafe;
+  }
+
+  /* SAĞ PANEL - A4 ÖNİZLEME ALANI */
+  .preview-wrapper {
+    background-color: #cbd5e1;
+    background-image: radial-gradient(#94a3b8 1px, transparent 1px);
+    background-size: 14px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    position: relative;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px 14px 24px 14px;
+    min-width: 0;
+  }
+
+  /* A4 KAĞIT */
+  .a4-sheet {
+    width: 100%;
+    max-width: 540px;
+    min-height: 764px;
+    background: #ffffff;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #111827;
+    flex-shrink: 0;
+  }
+
+  .slip-copy {
+    min-height: 364px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 3px;
+  }
+
+  .cut-divider {
+    border-top: 1px dashed #64748b;
+    margin: 4px 0;
+    height: 1px;
+    flex-shrink: 0;
+  }
+
+  /* ÜST 3 SÜTUN: müşteri | başlık | firma (örnek irsaliye yerleşimi) */
+  .slip-top-band {
+    display: grid;
+    grid-template-columns: 1.5fr 0.7fr 1.1fr;
+    align-items: stretch;
+    gap: 6px;
+    flex-shrink: 0;
+    margin-bottom: 4px;
+  }
+
+  .slip-top-left {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  .slip-slot {
+    min-height: 8.4px;
+    line-height: 1.22;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .slip-top-contact {
+    font-size: 8px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .slip-center-title-block {
+    text-align: center;
+    min-width: 0;
+    padding-top: 10px;
+  }
+
+  .slip-doc-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    color: #0f172a;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .slip-seri-inline {
+    font-size: 10px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.15;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+
+  .slip-right-company {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+  }
+
+  .slip-right-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 3px;
+  }
+
+  .company-info-text {
+    text-align: left;
+    font-size: 5.8px;
+    line-height: 1.14;
+    color: #0f172a;
+  }
+
+  .company-info-text strong {
+    display: block;
+    font-size: 6.3px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 1px;
+  }
+
+  .company-logo-box {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .company-logo-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .slip-sayin {
+    font-weight: 800;
+    font-size: 8px;
+    text-transform: uppercase;
+    margin-top: 5px;
+  }
+
+  .slip-customer-name {
+    font-weight: 800;
+    font-size: 8px;
+    text-transform: uppercase;
+  }
+
+  .slip-customer-line {
+    font-size: 7.2px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .slip-passport {
+    font-size: 7.2px;
+    font-weight: 700;
+    text-align: left;
+    margin-top: 3px;
+    white-space: normal;
+  }
+
+  .slip-datetime {
+    text-align: right;
+    line-height: 1.18;
+    flex-shrink: 0;
+    font-size: 7.2px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-top: 4px;
+  }
+
+  /* TABLO: satırlar sık; kalan boşluk TOPLAM’ın üstünde, satır aralarında değil */
+  .slip-table-box {
+    border: 1.2px solid #000000;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1 1 auto;
+    min-height: 168px;
+  }
+
+  .slip-table {
+    width: 100%;
+    height: auto;
+    border-collapse: collapse;
+    table-layout: fixed;
+    flex: 0 0 auto;
+  }
+
+  .slip-table thead tr {
+    border-bottom: 1.2px solid #000000;
+  }
+
+  .slip-table th,
+  .slip-table td,
+  .slip-total-table td {
+    box-sizing: border-box;
+    vertical-align: middle;
+    padding: 2px 4px;
+  }
+
+  .slip-table th {
+    font-size: 7.2px;
+    font-weight: 800;
+    color: #000000;
+    border: none;
+    height: 14px;
+  }
+
+  .slip-table td {
+    font-size: 7.4px;
+    font-weight: 600;
+    line-height: 1.15;
+    color: #000000;
+    border: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    height: auto;
+  }
+
+  .slip-empty-row td {
+    color: transparent !important;
+    user-select: none;
+  }
+
+  .col-cinsi { width: 50%; }
+  .col-miktar { width: 16%; }
+  .col-birim { width: 14%; }
+  .col-viyol { width: 20%; }
+
+  .slip-table th,
+  .slip-table td,
+  .slip-total-table td {
+    text-align: center;
+  }
+  .slip-table td.col-cinsi,
+  .slip-total-table td.col-cinsi {
+    text-align: left;
+  }
+
+  .slip-table-bottom {
+    border-top: 1px solid #000000;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .slip-total-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .slip-total-table td {
+    font-size: 7.5px;
+    font-weight: 800;
+    padding: 1.5px 4px;
+    line-height: 1.12;
+    color: #000000;
+    border: none;
+  }
+
+  .slip-note-row {
+    font-size: 6.9px;
+    color: #000000;
+    padding: 1px 4px;
+    line-height: 1.12;
+    font-style: italic;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ALT YASAL METİN VE İMZALAR — kopyanın alt kenarına yaslı */
+  .slip-footer {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    flex-shrink: 0;
+    margin-top: auto;
+    padding-top: 6px;
+    padding-bottom: 2px;
+  }
+
+  .legal-text {
+    font-size: 6.2px;
+    line-height: 1.16;
+    color: #000000;
+  }
+
+  .legal-clause {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .legal-bullet {
+    flex-shrink: 0;
+    font-weight: 800;
+  }
+
+  .signatures-area {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 0 28px;
+  }
+
+  .sig-col {
+    text-align: center;
+    min-width: 115px;
+    min-height: 42px;
+  }
+
+  .sig-title {
+    font-size: 7.4px;
+    font-weight: 700;
+    color: #000000;
+    line-height: 1.12;
+  }
+
+  .sig-person {
+    font-size: 7.4px;
+    font-weight: 700;
+    color: #000000;
+    margin-top: 1px;
+    line-height: 1.12;
+  }
+
+  .sig-extra {
+    font-size: 6.6px;
+    font-weight: 700;
+    color: #000000;
+    margin-top: 1px;
+    line-height: 1.12;
+  }
+
+  /* CARİ EKLE / KAYDET MODALI */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-card {
+    background: #ffffff;
+    border-radius: 8px;
+    width: 100%;
+    max-width: 440px;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25);
+    border: 1px solid #cbd5e1;
+    overflow: hidden;
+  }
+
+  .modal-header {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    font-size: 18px;
+    font-weight: 700;
+    color: #64748b;
+    cursor: pointer;
+    line-height: 1;
+  }
+
+  .modal-close:hover {
+    color: #0f172a;
+  }
+
+  .modal-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .modal-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .modal-footer {
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 10px 16px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .btn-modal-cancel {
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-modal-save {
+    background: #15803d;
+    color: #ffffff;
+    border: none;
+    border-radius: 5px;
+    padding: 7px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-modal-save:hover {
+    background: #166534;
+  }
+
+  .modal-card.kayitlar-card {
+    max-width: 920px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .kayitlar-toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .kayitlar-toolbar input {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .kayitlar-count {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    white-space: nowrap;
+  }
+  .kayitlar-table-wrap {
+    overflow: auto;
+    max-height: calc(88vh - 140px);
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+  }
+  .kayitlar-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .kayitlar-table th {
+    position: sticky;
+    top: 0;
+    background: #f1f5f9;
+    text-align: left;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: #475569;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .kayitlar-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: top;
+  }
+  .kayitlar-table tr:hover td {
+    background: #f8fafc;
+  }
+  .kayitlar-empty {
+    text-align: center;
+    color: #64748b;
+    padding: 28px 12px;
+    font-size: 13px;
+  }
+  .kayitlar-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .kayitlar-actions button {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .kayitlar-actions button:hover {
+    background: #e2e8f0;
+  }
+  .kayitlar-meta {
+    color: #64748b;
+    font-size: 11px;
+  }
+
+  /* TOAST BİLDİRİMİ */
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 999;
+  }
+
+  .toast.show {
+    opacity: 1;
+  }
+
+  /* YAZDIRMA MODU: GÜVENLİ SOL/SAĞ KENAR BOŞLUĞU, 9PT YAZI, TEK SAYFA A4, SİYAH-BEYAZ */
+  @page {
+    size: A4 portrait;
+    margin: 7mm 8mm;
+  }
+
+  @media print {
+    html,
+    body {
+      background: #ffffff !important;
+      color: #000000 !important;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .topbar,
+    .tabs-bar,
+    .panel,
+    .toast,
+    .modal-backdrop,
+    #meldus-auth-gate {
+      display: none !important;
+    }
+    .workspace {
+      display: block !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      height: auto !important;
+      overflow: hidden !important;
+    }
+    .preview-wrapper {
+      display: block !important;
+      background: #ffffff !important;
+      background-image: none !important;
+      border: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      overflow: hidden !important;
+      height: auto !important;
+    }
+    .a4-sheet {
+      box-shadow: none !important;
+      max-width: none !important;
+      width: 192mm !important;
+      min-height: 0 !important;
+      height: 281mm !important;
+      max-height: 281mm !important;
+      padding: 0 1mm !important;
+      margin: 0 auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+      overflow: hidden !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+      page-break-after: avoid !important;
+      break-after: avoid !important;
+    }
+    .slip-copy {
+      min-height: 0 !important;
+      height: 138mm !important;
+      max-height: 138mm !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: flex-start !important;
+      gap: 1mm !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+    .cut-divider {
+      margin: 0 !important;
+      height: 1px !important;
+      border-top: 1px dashed #000000 !important;
+    }
+    .slip-top-band {
+      grid-template-columns: 1.5fr 0.7fr 1.1fr !important;
+      gap: 2px !important;
+    }
+    .slip-slot {
+      min-height: 0 !important;
+      white-space: normal !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+    }
+    .slip-sayin {
+      margin-top: 1.4mm !important;
+    }
+    .company-info-text {
+      line-height: 1.04 !important;
+    }
+    .company-logo-box {
+      width: 40px !important;
+      height: 40px !important;
+    }
+    .company-logo-box img {
+      filter: grayscale(100%) contrast(150%) !important;
+    }
+    .slip-table-box {
+      border-color: #000000 !important;
+      border-radius: 1.6mm !important;
+      overflow: hidden !important;
+      flex: 1 1 auto !important;
+      min-height: 52mm !important;
+      justify-content: space-between !important;
+    }
+    .slip-table {
+      height: auto !important;
+      flex: 0 0 auto !important;
+    }
+    .slip-table thead tr {
+      border-bottom-color: #000000 !important;
+    }
+    .slip-table th,
+    .slip-table td {
+      padding: 1px 3px !important;
+      height: auto !important;
+    }
+    .slip-footer {
+      margin-top: auto !important;
+      padding-top: 2mm !important;
+      padding-bottom: 0.5mm !important;
+    }
+    .slip-table-bottom {
+      border-top-color: #000000 !important;
+    }
+    .slip-total-table td,
+    .slip-note-row {
+      padding: 1px 3px !important;
+    }
+    .signatures-area {
+      margin-top: 2px !important;
+      padding: 0 20px !important;
+    }
+
+    .a4-sheet,
+    .a4-sheet *,
+    .slip-doc-title,
+    .slip-seri-inline,
+    .slip-top-contact,
+    .slip-customer-name,
+    .slip-customer-line,
+    .company-info-text,
+    .company-info-text strong,
+    .slip-passport,
+    .slip-datetime,
+    .slip-table th,
+    .slip-table td,
+    .slip-total-table td,
+    .slip-note-row,
+    .legal-text,
+    .legal-clause,
+    .sig-title,
+    .sig-person,
+    .sig-extra {
+      font-size: 9pt !important;
+      line-height: 1.06 !important;
+      color: #000000 !important;
+      background: transparent !important;
+    }
+
+    .slip-top-contact,
+    .slip-customer-name,
+    .slip-customer-line,
+    .slip-table td,
+    .slip-total-table td,
+    .slip-note-row,
+    .sig-person {
+      text-transform: uppercase !important;
+    }
+  }
+
+  .topbar-nav-link {
+    color: #15803d;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    border: 1px solid #86efac;
+  }
+  .topbar-nav-link:hover { background: #eaf6ed; }
+  .meldus-auth-userbar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .meldus-auth-userbar #meldus-auth-user {
+    font-size: 12px;
+    font-weight: 700;
+    max-width: 8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #btn-meldus-logout {
+    padding: 4px 10px;
+    border-radius: 9999px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #btn-meldus-logout:hover { background: #e2e8f0; }
+
+  body.meldus-locked .topbar,
+  body.meldus-locked .tabs-bar,
+  body.meldus-locked .workspace { display: none !important; }
+  html.meldus-has-session #meldus-auth-gate { display: none !important; }
+  html.meldus-has-session body.meldus-locked .topbar { display: flex !important; }
+  html.meldus-has-session body.meldus-locked .tabs-bar { display: flex !important; }
+  html.meldus-has-session body.meldus-locked .workspace { display: grid !important; }
+  #meldus-auth-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: linear-gradient(160deg, rgba(21, 128, 61, 0.92) 0%, rgba(15, 23, 42, 0.94) 100%), #0f172a;
+  }
+  #meldus-auth-gate[hidden] { display: none !important; }
+  .meldus-auth-card {
+    width: 100%;
+    max-width: 24rem;
+    background: #fff;
+    border-radius: 1rem;
+    padding: 1.75rem 1.5rem;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+  }
+  .meldus-auth-card h2 { margin: 0 0 0.35rem; font-size: 1.5rem; color: #15803d; }
+  .meldus-auth-card .auth-sub { margin: 0 0 1.25rem; font-size: 0.9rem; color: #6b7280; }
+  .meldus-auth-card label { display: block; margin: 0.75rem 0 0.35rem; font-size: 0.9rem; font-weight: 600; }
+  .meldus-auth-card input {
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+  }
+  .meldus-auth-actions { display: flex; flex-direction: column; gap: 0.65rem; margin-top: 1.25rem; }
+  .meldus-auth-actions button[type="button"].auth-primary {
+    width: 100%;
+    padding: 0.7rem 1rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: #15803d;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .meldus-auth-switch { text-align: center; font-size: 0.9rem; color: #6b7280; }
+  .meldus-auth-switch button { border: none; background: none; color: #15803d; font-weight: 700; cursor: pointer; padding: 0; font-size: inherit; }
+  .meldus-auth-error { margin: 0.75rem 0 0; padding: 0.55rem 0.7rem; border-radius: 0.4rem; background: #fef2f2; color: #b91c1c; font-size: 0.9rem; }
+</style>
+</head>
+<body class="meldus-locked">
+
+  <div id="meldus-auth-gate" aria-hidden="false" role="dialog" aria-modal="true" aria-labelledby="meldus-auth-title">
+    <div class="meldus-auth-card">
+      <div id="meldus-auth-login">
+        <h2 id="meldus-auth-title">Cari</h2>
+        <p class="auth-sub">Bu sayfa yalnızca kayıtlı kullanıcılar içindir.</p>
+        <label for="meldus-login-user">Kullanıcı adı</label>
+        <input type="text" id="meldus-login-user" autocomplete="username" />
+        <label for="meldus-login-pass">Şifre</label>
+        <input type="password" id="meldus-login-pass" autocomplete="current-password" />
+        <p id="meldus-login-error" class="meldus-auth-error" hidden></p>
+        <div class="meldus-auth-actions">
+          <button type="button" class="auth-primary" id="btn-meldus-login">Giriş yap</button>
+          <p class="meldus-auth-switch">Hesabın yok mu? <button type="button" data-auth-show="register">Kayıt ol</button></p>
+        </div>
+      </div>
+      <div id="meldus-auth-register" hidden>
+        <h2>Kayıt ol</h2>
+        <p class="auth-sub">Kayıt kodunu ekibinizden alın.</p>
+        <label for="meldus-reg-user">Kullanıcı adı</label>
+        <input type="text" id="meldus-reg-user" autocomplete="username" />
+        <label for="meldus-reg-pass">Şifre</label>
+        <input type="password" id="meldus-reg-pass" autocomplete="new-password" />
+        <label for="meldus-reg-pass2">Şifre (tekrar)</label>
+        <input type="password" id="meldus-reg-pass2" autocomplete="new-password" />
+        <label for="meldus-reg-code">Kayıt kodu</label>
+        <input type="password" id="meldus-reg-code" autocomplete="off" />
+        <p id="meldus-reg-error" class="meldus-auth-error" hidden></p>
+        <div class="meldus-auth-actions">
+          <button type="button" class="auth-primary" id="btn-meldus-register">Hesap oluştur</button>
+          <p class="meldus-auth-switch">Zaten hesabın var mı? <button type="button" data-auth-show="login">Giriş yap</button></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÜST BAR -->
+  <header class="topbar">
+    <div class="brand-title">İKLİM FİDE</div>
+    <div class="topbar-right">
+      <a class="topbar-nav-link" href="/meldus/">Meldus</a>
+      <a class="topbar-nav-link" href="/alacak/">Alacak</a>
+      <div class="meldus-auth-userbar">
+        <span id="meldus-auth-user"></span>
+        <button type="button" id="btn-meldus-logout" hidden>Çıkış</button>
+      </div>
+      <button class="btn-records" type="button" onclick="openKayitlarModal()">KAYITLAR</button>
+      <label class="btn-records" for="cariExcelFile" id="cariExcelLabel" title="Logo/Mikro cari Excel (.xls / .xlsx)">Excel’den aktar</label>
+      <input type="file" id="cariExcelFile" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+      <div class="printer-status">
+        <span class="status-dot"></span>
+        <span>Yazıcı</span>
+        <select class="printer-select" aria-label="Yazıcı Seçimi">
+          <option>CANON MFC651</option>
+          <option>Microsoft Print to PDF</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- SEKMELER -->
+  <nav class="tabs-bar">
+    <div class="tab">İrsaliye</div>
+    <div class="tab active">Mal Teslim</div>
+    <div class="tab">Tahsilat Makbuzu</div>
+    <div class="tab">Tediye Makbuzu</div>
+  </nav>
+
+  <!-- ANA ÇALIŞMA ALANI -->
+  <main class="workspace">
+
+    <!-- 1. SÜTUN (SOL PANEL): BELGE & TESLİM / CARİ -->
+    <section class="panel">
+      <div class="section-box">
+        <div class="section-header-row">
+          <div class="section-title">BELGE</div>
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label for="inpSira">Seri / Sıra No</label>
+            <input type="text" id="inpSira" value="20000" inputmode="numeric" readonly oninput="handleSiraInput()" />
+          </div>
+          <div>
+            <label for="inpTarih">Teslim Tarihi</label>
+            <input type="text" id="inpTarih" value="10/12/2026" oninput="updatePreview()" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label for="inpSaat">Fiili Sevk Saati</label>
+            <input type="text" id="inpSaat" value="15:30" oninput="updatePreview()" />
+          </div>
+          <div>
+            <label for="inpPasaport">Bitki Pasaport Kayıt No</label>
+            <input type="text" id="inpPasaport" value="TR-07-02-1-3-0031" oninput="updatePreview()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <div class="section-header-row">
+          <div class="section-title">TESLİM / CARİ</div>
+          <div class="section-header-actions">
+            <span class="cari-status-badge" id="cariBadge">Seçim / Manuel</span>
+            <button type="button" class="btn-update-cari" id="btnCariGuncelle" onclick="toggleCariExtraFields()">Güncelle</button>
+            <button type="button" class="btn-add-cari-top" onclick="openCariModal(true)">+ Cari Ekle</button>
+          </div>
+        </div>
+
+        <div class="form-group cari-autocomplete-wrap" id="cariAutocompleteWrap" onmouseleave="handleCustomerMouseLeave()">
+          <label for="inpMusteri">Müşteri / Cari Adı (Unvanı) <span class="req-star">*</span></label>
+          <div class="cari-input-row">
+            <input type="text" id="inpMusteri" autocomplete="off"
+                   placeholder="Mouse ile dokunun veya yazmaya başlayın..."
+                   onmouseenter="handleCustomerMouseEnter()"
+                   onfocus="handleCustomerInput(true)"
+                   onclick="handleCustomerInput(true)"
+                   oninput="handleCustomerInput(false)"
+                   onkeydown="handleCariKeydown(event)" />
+            <button type="button" class="btn-save-cari" onclick="openCariModal(false)">+ Cari Kaydet</button>
+          </div>
+          <div class="cari-dropdown" id="cariDropdown"></div>
+        </div>
+
+        <div class="form-row-2">
+          <div>
+            <label for="inpTel">Cari Tel (Telefon Numaraları1)</label>
+            <input type="tel" id="inpTel" class="phone-input-large" maxlength="12" placeholder="5XX XXX XXXX"
+                   onfocus="focusPhoneStart(this)"
+                   onclick="focusPhoneStart(this)"
+                   oninput="formatPhoneInput(this); updatePreview();" />
+          </div>
+          <div>
+            <label for="inpCiftci">Çiftçi Adı</label>
+            <input type="text" id="inpCiftci" placeholder="Çiftçi Adı Soyadı" oninput="updatePreview()" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div>
+            <label for="inpIlgiliKisi">İlgili Kişi (İsim)</label>
+            <input type="text" id="inpIlgiliKisi" placeholder="Ad Soyad" oninput="handleIlgiliKisiChange()" />
+          </div>
+          <div>
+            <label for="inpIlgiliTel">İlgili Kişi Tel <span class="req-star" id="ilgiliTelReqStar" style="display:none;">*</span></label>
+            <input type="tel" id="inpIlgiliTel" class="phone-input-large" maxlength="12" placeholder="5XX XXX XXXX"
+                   onfocus="focusPhoneStart(this)"
+                   onclick="focusPhoneStart(this)"
+                   oninput="formatPhoneInput(this); handleIlgiliKisiChange();" />
+          </div>
+        </div>
+
+        <div class="cari-extra-fields" id="cariExtraFields">
+          <div class="form-group">
+            <label for="inpAdres">Adres</label>
+            <input type="text" id="inpAdres" placeholder="Mahalle / Sokak / No" oninput="updatePreview()" />
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label for="inpIlce">İlçe</label>
+              <input type="text" id="inpIlce" placeholder="Örn: AKSU" oninput="updatePreview()" />
+            </div>
+            <div>
+              <label for="inpIl">İl</label>
+              <input type="text" id="inpIl" placeholder="Örn: ANTALYA" oninput="updatePreview()" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label for="inpVd">Vergi Dairesi</label>
+              <input type="text" id="inpVd" placeholder="Örn: Aksu V.D." oninput="updatePreview()" />
+            </div>
+            <div>
+              <label for="inpVkn">VKN / TC (Vergi No)</label>
+              <input type="text" id="inpVkn" maxlength="11" placeholder="10 veya 11 hane"
+                     oninput="this.value=this.value.replace(/\D/g,'').slice(0,11); updatePreview();" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="inpAciklama">Açıklama</label>
+          <textarea id="inpAciklama" placeholder="İsteğe bağlı teslimat notu..." oninput="updatePreview()"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SÜTUN (ORTA PANEL): ÇEŞİT LİSTESİ -> VİYOL TOPLAMI -> + ÇEŞİT EKLE -> TESLİM EDEN/ALAN -> YAZDIR -->
+    <section class="panel">
+      <div class="viyol-card">
+        <div class="variety-cols-head">
+          <span>Çeşit <span class="req-star">*</span></span>
+          <span>Göz</span>
+          <span>Viyol</span>
+          <span></span>
+        </div>
+
+        <div class="variety-list" id="varietyListContainer"></div>
+
+        <div class="total-box">
+          <div class="total-label">VİYOL TOPLAMI</div>
+          <div class="total-value" id="totalViyolDisplay">0</div>
+          <div class="total-unit">adet viyol</div>
+          <div class="total-fide" id="totalFideDisplay">Toplam: 0 fide</div>
+        </div>
+
+        <div class="add-variety-trigger-row">
+          <button type="button" class="btn-open-add-variety" id="btnOpenAddVariety" onclick="toggleAddVarietyBox()">+ Çeşit Ekle</button>
+        </div>
+
+        <div class="add-variety-box" id="addVarietyBox">
+          <div class="add-variety-title">Çeşit Ekle (Marul harici çeşitlere otomatik F1 eklenir · Maks. 8 satır · mevcut çeşit tekrar eklenebilir)</div>
+          <div class="add-variety-grid">
+            <input type="text" id="inpNewVarietyName" placeholder="Çeşit ismi (Örn: KANARYOLE)"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault(); addNewVariety();}" />
+            <select id="inpNewVarietyType" aria-label="Fide Türü" onchange="syncDefaultTrayForType()">
+              <option value="MARUL">Marul</option>
+              <option value="DOMATES">Domates</option>
+              <option value="BİBER">Biber</option>
+              <option value="HIYAR">Hıyar</option>
+              <option value="PATLICAN">Patlıcan</option>
+              <option value="KABAK">Kabak</option>
+              <option value="KARPUZ">Karpuz</option>
+              <option value="KAVUN">Kavun</option>
+            </select>
+            <select id="inpNewVarietyTraySize" aria-label="Viyol Gözü">
+              <option value="300">300</option>
+              <option value="171">171</option>
+              <option value="128">128</option>
+              <option value="210">210</option>
+            </select>
+            <label class="bedelsiz-check" title="Fişte (BEDELSİZ) yazılır">
+              <input type="checkbox" id="inpNewVarietyBedelsiz" />
+              Bedelsiz
+            </label>
+            <button type="button" class="btn-add-variety" onclick="addNewVariety()">Kaydet</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="delivery-people-box">
+        <div class="form-row-2">
+          <div>
+            <label for="inpTeslimEden">Teslim Eden</label>
+            <input type="text" id="inpTeslimEden" value="RASİH ÇELİK" placeholder="Ad Soyad" oninput="handleTeslimEdenInput()" />
+          </div>
+          <div class="teslim-ac-wrap">
+            <label for="inpTeslimAlan">Teslim Alan <span class="req-star">*</span></label>
+            <input type="text" id="inpTeslimAlan" placeholder="Ad Soyad" autocomplete="off"
+                   oninput="this.classList.remove('input-error'); handleTeslimAlanSuggest('name');"
+                   onfocus="handleTeslimAlanSuggest('name')"
+                   onkeydown="handleTeslimAlanKey(event, 'name')"
+                   onblur="maybeRememberTeslimAlan()" />
+            <div class="cari-dropdown teslim-ac-dd" id="teslimAlanDdName"></div>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="teslim-ac-wrap">
+            <label for="inpTeslimAlanTel">Teslim Alan Tel <span style="font-weight:600;color:#64748b;font-size:10px;">(tercihen)</span></label>
+            <input type="tel" id="inpTeslimAlanTel" class="phone-input-large" maxlength="12" placeholder="5XX XXX XXXX" autocomplete="off"
+                   onfocus="focusPhoneStart(this); handleTeslimAlanSuggest('tel');"
+                   onclick="focusPhoneStart(this); handleTeslimAlanSuggest('tel');"
+                   oninput="formatPhoneInput(this); handleTeslimAlanSuggest('tel');"
+                   onkeydown="handleTeslimAlanKey(event, 'tel')"
+                   onblur="maybeRememberTeslimAlan()" />
+            <div class="cari-dropdown teslim-ac-dd" id="teslimAlanDdTel"></div>
+          </div>
+          <div>
+            <label>Plaka <span style="font-weight:600;color:#64748b;font-size:10px;">(tercihen · dorse için çift)</span></label>
+            <div class="plaka-duo">
+              <div class="teslim-ac-wrap">
+                <input type="text" id="inpTeslimAlanPlaka" maxlength="12" placeholder="Çekici 07 ABC 123" autocomplete="off"
+                       oninput="formatPlakaInput(this); handleTeslimAlanSuggest('plaka');"
+                       onfocus="handleTeslimAlanSuggest('plaka')"
+                       onkeydown="handleTeslimAlanKey(event, 'plaka')"
+                       onblur="maybeRememberTeslimAlan()" />
+                <div class="cari-dropdown teslim-ac-dd" id="teslimAlanDdPlaka"></div>
+              </div>
+              <div class="teslim-ac-wrap">
+                <input type="text" id="inpTeslimAlanPlaka2" maxlength="12" placeholder="Dorse 07 XYZ 456" autocomplete="off"
+                       oninput="formatPlakaInput(this); handleTeslimAlanSuggest('plaka2');"
+                       onfocus="handleTeslimAlanSuggest('plaka2')"
+                       onkeydown="handleTeslimAlanKey(event, 'plaka2')"
+                       onblur="maybeRememberTeslimAlan()" />
+                <div class="cari-dropdown teslim-ac-dd" id="teslimAlanDdPlaka2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-print" onclick="handlePrintAction()">YAZDIR</button>
+      <div class="action-row-2">
+        <button type="button" class="btn-secondary" onclick="resetForm()">YENİ (F5)</button>
+        <button type="button" class="btn-pdf" onclick="handlePrintAction()">PDF AÇ</button>
+      </div>
+    </section>
+
+    <!-- 3. SÜTUN (SAĞ PANEL): CANLI ÖNİZLEME -->
+    <section class="preview-wrapper">
+      <div class="a4-sheet" id="a4Sheet">
+        <div class="slip-copy" id="copyAsil"></div>
+        <div class="cut-divider"></div>
+        <div class="slip-copy" id="copySuret"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- CARİ EKLE / KAYDET MODALI -->
+  <div class="modal-backdrop" id="cariModalBackdrop" onclick="if(event.target===this) closeCariModal()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cariModalTitle">
+      <div class="modal-header">
+        <div class="modal-title" id="cariModalTitle">Yeni Cari Ekle</div>
+        <button type="button" class="modal-close" onclick="closeCariModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label for="modalCariName">Unvanı (Müşteri / Cari Adı) *</label>
+          <input type="text" id="modalCariName" placeholder="Örn: KAMİL AYDIN TARIM TİC.LTD.ŞTİ" />
+        </div>
+        <div class="modal-row-2">
+          <div>
+            <label for="modalCariVkn">Vergi No (VKN / TC)</label>
+            <input type="text" id="modalCariVkn" maxlength="11" placeholder="10 veya 11 hane"
+                   oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)" />
+          </div>
+          <div>
+            <label for="modalCariVd">Vergi Dairesi</label>
+            <input type="text" id="modalCariVd" placeholder="Örn: KURUMLAR" />
+          </div>
+        </div>
+        <div>
+          <label for="modalCariAdres">Adresi</label>
+          <input type="text" id="modalCariAdres" placeholder="Örn: ŞELALE MAH.ŞELALE CD.NO:89" />
+        </div>
+        <div class="modal-row-2">
+          <div>
+            <label for="modalCariIlce">Ilce</label>
+            <input type="text" id="modalCariIlce" placeholder="Örn: KEPEZ" />
+          </div>
+          <div>
+            <label for="modalCariIl">Il</label>
+            <input type="text" id="modalCariIl" placeholder="Örn: ANTALYA" />
+          </div>
+        </div>
+        <div>
+          <label for="modalCariTel">Telefon Numaraları1</label>
+          <input type="tel" id="modalCariTel" class="phone-input-large" maxlength="12" placeholder="5XX XXX XXXX"
+                 onfocus="focusPhoneStart(this)"
+                 onclick="focusPhoneStart(this)"
+                 oninput="formatPhoneInput(this)" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-modal-cancel" onclick="closeCariModal()">Vazgeç</button>
+        <button type="button" class="btn-modal-save" onclick="submitCariModal()">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="kayitlarModalBackdrop" onclick="if(event.target===this) closeKayitlarModal()">
+    <div class="modal-card kayitlar-card" role="dialog" aria-modal="true" aria-labelledby="kayitlarModalTitle">
+      <div class="modal-header">
+        <div class="modal-title" id="kayitlarModalTitle">Mal Teslim Kayıtları</div>
+        <button type="button" class="modal-close" onclick="closeKayitlarModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="kayitlar-toolbar">
+          <input type="search" id="kayitlarSearch" placeholder="Seri no, müşteri, tarih ara..." oninput="renderKayitlarList()" />
+          <span class="kayitlar-count" id="kayitlarCount">0 kayıt</span>
+        </div>
+        <div class="kayitlar-table-wrap" id="kayitlarTableWrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="requiredErrorBackdrop" onclick="if(event.target===this) closeRequiredErrorModal()">
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="requiredErrorTitle" aria-describedby="requiredErrorList">
+      <div class="modal-header">
+        <div class="modal-title" id="requiredErrorTitle">Zorunlu alanlar eksik</div>
+        <button type="button" class="modal-close" onclick="closeRequiredErrorModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;font-size:13px;color:#334155;">Aşağıdaki alanlar doldurulmadan yazdırılamaz / kaydedilemez:</p>
+        <ul id="requiredErrorList" style="margin:8px 0 0;padding-left:18px;font-size:13px;font-weight:700;color:#b91c1c;line-height:1.55;"></ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-modal-save" onclick="closeRequiredErrorModal()">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/meldus/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="/meldus/auth.js"></script>
+<script>
+  const LOCAL_LOGO_URL = "/meldus/logo.png";
+  const TRAY_OPTIONS = [300, 171, 128, 210];
+  const MIN_TABLE_ROWS = 6;
+  const MAX_TABLE_ROWS = 8;
+
+  const excelCariler = [
+    {"name":"MÜHENDİSLER TİC.KOLL.ŞİR.","tel":"332 351 3128","vd":"MEVLANA","vkn":"6260041936","adres":"SAHİPATA CAD.NO:38/1 KONYA"},
+    {"name":"SELÇUKLU TARIM TİC.LTD.ŞTİ.","tel":"","vd":"KARESİ","vkn":"","adres":"EGE MAH. KAVAKLI SOKAK NO:3/B MERKEZ / BALIKESİR"},
+    {"name":"İKLİM FİDE","tel":"","vd":"","vkn":"","adres":""},
+    {"name":"KAMİL AYDIN TARIM TİC.LTD.ŞTİ","tel":"533 651 9117","vd":"KURUMLAR","vkn":"4940513924","adres":"ŞELALE MAH.ŞELALE CD.NO:89 KEPEZ / ANTALYA"},
+    {"name":"ÇÖZÜM TARIM NAZIM KÜÇÜKEKİZ VE ORTAĞI","tel":"549 503 8193","vd":"DÜDEN","vkn":"5010763630","adres":"BARBAROS MAH.PERGE CAD.OSMAN AĞA APT.NO:24/3-4 AKSU / ANTALYA"}
+  ];
+
+  let cariler = (function () {
+    try {
+      var raw = JSON.parse(localStorage.getItem("iklim_cariler_excel_v1") || "null");
+      if (Array.isArray(raw) && raw.length) return raw;
+    } catch (e) {}
+    return excelCariler.slice();
+  })();
+  let activeDropdownIndex = -1;
+  let currentFilteredCariler = [];
+  let cariSupabase = null;
+
+  function getCariClient() {
+    if (cariSupabase) return cariSupabase;
+    if (typeof window.SUPABASE_URL === "undefined" || typeof window.SUPABASE_ANON_KEY === "undefined" || !window.supabase) {
+      return null;
+    }
+    cariSupabase = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+    return cariSupabase;
+  }
+
+  function rowToCari(row) {
+    const parts = splitAddressParts(row.adres || "");
+    const ilce = String(row.ilce || parts.ilce || "").trim();
+    const il = String(row.il || parts.il || "").trim();
+    const adres = String(row.adres || parts.adres || "").trim();
+    return {
+      name: String(row.unvan || row.name || "").trim(),
+      tel: formatPhoneString(row.tel || ""),
+      vd: String(row.vd || "").trim(),
+      vkn: String(row.vkn || "").replace(/\D/g, "").slice(0, 11),
+      adres: buildCombinedAddress(adres, ilce, il)
+    };
+  }
+
+  function cariToRow(record) {
+    const parts = splitAddressParts(record.adres || "");
+    const unvan = String(record.name || "").trim();
+    return {
+      unvan: unvan,
+      unvan_norm: normalizeTR(unvan),
+      tel: formatPhoneString(record.tel || ""),
+      vd: String(record.vd || "").trim(),
+      vkn: String(record.vkn || "").replace(/\D/g, "").slice(0, 11),
+      adres: parts.adres || String(record.adres || "").trim(),
+      ilce: parts.ilce || "",
+      il: parts.il || "",
+      hesap_kodu: record.hesap_kodu || null
+    };
+  }
+
+  function cacheCarilerLocal() {
+    try {
+      localStorage.setItem("iklim_cariler_excel_v1", JSON.stringify(cariler));
+    } catch (err) {}
+  }
+
+  async function fetchAllCariRows(client) {
+    const all = [];
+    const size = 1000;
+    let from = 0;
+    while (true) {
+      const { data, error } = await client
+        .from("cariler")
+        .select("unvan,tel,vd,vkn,adres,ilce,il,hesap_kodu")
+        .order("unvan")
+        .range(from, from + size - 1);
+      if (error) return { error: error, data: all };
+      const chunk = data || [];
+      all.push.apply(all, chunk);
+      if (chunk.length < size) break;
+      from += size;
+      if (from > 20000) break;
+    }
+    return { data: all };
+  }
+
+  async function loadCarilerFromDb() {
+    const client = getCariClient();
+    if (!client) return;
+    const res = await fetchAllCariRows(client);
+    if (res.error) {
+      const msg = res.error.message || "";
+      if (/relation.*cariler|could not find the table/i.test(msg)) {
+        showToast("cariler tablosu yok. Supabase SQL Editor’da meldus/sql/cariler.sql dosyasını çalıştırın.");
+      } else {
+        showToast("Cariler okunamadı: " + msg);
+      }
+      return;
+    }
+    const mapped = (res.data || []).map(rowToCari).filter(function (c) { return c.name; });
+    if (!mapped.length) return;
+    cariler = mapped;
+    cacheCarilerLocal();
+  }
+
+  async function saveCariToDb(record) {
+    const client = getCariClient();
+    if (!client) return { ok: false, skipped: true };
+    const row = cariToRow(record);
+    if (!row.unvan_norm) return { ok: false, error: "Unvan boş" };
+    const { error } = await client.from("cariler").upsert(row, { onConflict: "unvan_norm" });
+    if (error) return { ok: false, error: error.message || "Kayıt hatası" };
+    return { ok: true };
+  }
+
+  async function saveCarilerBatchToDb(list) {
+    const client = getCariClient();
+    if (!client) return { ok: false, skipped: true, count: 0 };
+    const rows = [];
+    const seen = {};
+    list.forEach(function (rec) {
+      const row = cariToRow(rec);
+      if (!row.unvan_norm || seen[row.unvan_norm]) return;
+      seen[row.unvan_norm] = true;
+      rows.push(row);
+    });
+    const chunk = 200;
+    let saved = 0;
+    for (let i = 0; i < rows.length; i += chunk) {
+      const part = rows.slice(i, i + chunk);
+      const { error } = await client.from("cariler").upsert(part, { onConflict: "unvan_norm" });
+      if (error) {
+        if (/no unique or exclusion constraint matching the ON CONFLICT/i.test(error.message || "")) {
+          const ins = await client.from("cariler").insert(part);
+          if (ins.error) return { ok: false, error: ins.error.message || "Aktarım hatası", count: saved };
+          saved += part.length;
+          continue;
+        }
+        return { ok: false, error: error.message || "Aktarım hatası", count: saved };
+      }
+      saved += part.length;
+    }
+    return { ok: true, count: saved };
+  }
+
+  function headerKey(h) {
+    return normalizeTR(h)
+      .replace(/İ/g, "I")
+      .replace(/Ş/g, "S")
+      .replace(/Ğ/g, "G")
+      .replace(/Ü/g, "U")
+      .replace(/Ö/g, "O")
+      .replace(/Ç/g, "C")
+      .replace(/[^A-Z0-9]/g, "");
+  }
+
+  function pickCol(map, names) {
+    for (let i = 0; i < names.length; i++) {
+      const k = headerKey(names[i]);
+      if (map[k] != null && String(map[k]).trim()) return String(map[k]).trim();
+    }
+    return "";
+  }
+
+  function pickCariName(map) {
+    const name = pickCol(map, [
+      "UNVANI", "UNVAN", "CARIUNVANI", "CARIADI", "MUSTERIADI", "MUSTERI",
+      "HESAPADI", "HESAPUNVANI", "UNVANSOYADI", "FIRMAADI", "CARIHESAPUNVANI",
+      "CARIHESAPADI", "UNVANSOYAD"
+    ]);
+    if (name) return name;
+    var keys = Object.keys(map);
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i].indexOf("UNVAN") !== -1 || keys[i].indexOf("HESAPAD") !== -1) {
+        var v = String(map[keys[i]] || "").trim();
+        if (v) return v;
+      }
+    }
+    return "";
+  }
+
+  function parseCariExcelSheet(sheet) {
+    const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: "" });
+    let headerIdx = 0;
+    let bestScore = -1;
+    for (let r = 0; r < Math.min(aoa.length, 40); r++) {
+      const keys = (aoa[r] || []).map(headerKey);
+      let score = 0;
+      keys.forEach(function (k) {
+        if (!k) return;
+        if (k.indexOf("UNVAN") !== -1 || k.indexOf("HESAPAD") !== -1) score += 3;
+        if (k.indexOf("TELEFON") !== -1 || k === "TEL" || k === "GSM") score += 1;
+        if (k === "ADRES" || k === "ADRESI" || k.indexOf("ADRES") !== -1) score += 1;
+        if (k.indexOf("VERGI") !== -1 || k === "VKN") score += 1;
+        if (k === "ILCE" || k === "IL") score += 1;
+      });
+      if (score > bestScore) {
+        bestScore = score;
+        headerIdx = r;
+      }
+    }
+    if (bestScore < 1) return [];
+    const headers = (aoa[headerIdx] || []).map(function (h, i) { return { i: i, k: headerKey(h) }; });
+    const list = [];
+    for (let r = headerIdx + 1; r < aoa.length; r++) {
+      const row = aoa[r] || [];
+      const map = {};
+      headers.forEach(function (h) {
+        if (!h.k) return;
+        if (map[h.k] == null || !String(map[h.k]).trim()) map[h.k] = row[h.i];
+      });
+      const name = pickCariName(map);
+      if (!name) continue;
+      const upperName = normalizeTR(name);
+      if (upperName === "TOPLAM" || upperName === "UNVAN" || upperName === "UNVANI" || upperName.indexOf("GENEL TOPLAM") !== -1) continue;
+      const ilce = pickCol(map, ["ILCE"]);
+      const il = pickCol(map, ["IL", "SEHIR"]);
+      const adresRaw = pickCol(map, ["ADRESI", "ADRES", "ADRES1", "ADRES2"]);
+      const tel = pickCol(map, ["TELEFONNUMARALARI1", "TELEFON1", "TELEFON", "TEL", "CEP", "GSM", "CEPTELEFONU", "TELEFONNO"]);
+      list.push({
+        name: upperName,
+        tel: formatPhoneString(tel),
+        vd: pickCol(map, ["VERGIDAIRESI", "VD"]),
+        vkn: pickCol(map, ["VERGINO", "VKN", "TCKIMLIKNO", "VERGINUMARASI"]).replace(/\D/g, "").slice(0, 11),
+        adres: buildCombinedAddress(adresRaw, ilce, il),
+        hesap_kodu: pickCol(map, ["HESAPKODU", "CARIKODU", "KOD"]) || null
+      });
+    }
+    return list;
+  }
+
+  function parseCariExcelRows(workbook) {
+    const list = [];
+    const seen = {};
+    (workbook.SheetNames || []).forEach(function (sheetName) {
+      parseCariExcelSheet(workbook.Sheets[sheetName]).forEach(function (c) {
+        if (!c.name || seen[c.name]) return;
+        seen[c.name] = true;
+        list.push(c);
+      });
+    });
+    return list;
+  }
+
+  async function handleCariExcelFile(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!file) return;
+    if (typeof XLSX === "undefined") {
+      showToast("Excel kütüphanesi yüklenemedi. Sayfayı yenileyin.");
+      return;
+    }
+    showToast("Excel okunuyor…");
+    try {
+      const buf = await file.arrayBuffer();
+      const workbook = XLSX.read(buf, { type: "array" });
+      const imported = parseCariExcelRows(workbook);
+      if (!imported.length) {
+        showToast("Excel’de cari satırı bulunamadı. Başlık satırında Unvan / Adres / Telefon olmalı.");
+        return;
+      }
+      const byName = {};
+      cariler.forEach(function (c) { byName[normalizeTR(c.name)] = c; });
+      imported.forEach(function (c) { byName[normalizeTR(c.name)] = c; });
+      cariler = Object.keys(byName).sort(function (a, b) { return a.localeCompare(b, "tr"); }).map(function (k) { return byName[k]; });
+      cacheCarilerLocal();
+      const db = await saveCarilerBatchToDb(imported);
+      if (db.skipped) {
+        showToast(imported.length + " cari tarayıcıya alındı. Veritabanı için meldus/sql/cariler.sql çalıştırın.");
+      } else if (!db.ok) {
+        showToast("Excel " + imported.length + " satır; kayıt " + (db.count || 0) + ". Hata: " + (db.error || ""));
+      } else {
+        showToast(db.count + " cari veritabanına kaydedildi. Liste yenileniyor…");
+        await loadCarilerFromDb();
+        showToast(cariler.length + " cari listede.");
+      }
+    } catch (err) {
+      showToast("Excel okunamadı. Dosyayı Excel’de .xlsx olarak kaydedip tekrar deneyin.");
+    }
+  }
+
+  let varieties = [
+    { id: "v1", name: "KANARYOLE", type: "MARUL", traySize: 300, viyol: "", custom: false },
+    { id: "v2", name: "PRESİDENTİAL", type: "MARUL", traySize: 300, viyol: "", custom: false },
+    { id: "v3", name: "COSPİRİNA", type: "MARUL", traySize: 300, viyol: "", custom: false },
+    { id: "v4", name: "VERNELİA", type: "MARUL", traySize: 300, viyol: "", custom: false }
+  ];
+
+  function showToast(msg) {
+    const t = document.getElementById("toastBox");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove("show"), 5000);
+  }
+
+  function normalizeTR(str) {
+    return String(str || "").trim().toLocaleUpperCase("tr-TR");
+  }
+
+  function upperTR(str) {
+    return String(str || "").toLocaleUpperCase("tr-TR");
+  }
+
+  function splitAddressParts(rawAddress) {
+    const clean = String(rawAddress || "").trim();
+    if (!clean) {
+      return { adres: "", ilce: "", il: "" };
+    }
+    const slashMatch = clean.match(/^(.*?)\s+([^\s/]+)\s*\/\s*([^\s/]+)$/);
+    if (slashMatch) {
+      return {
+        adres: slashMatch[1].trim(),
+        ilce: slashMatch[2].trim(),
+        il: slashMatch[3].trim()
+      };
+    }
+    const singleSlashMatch = clean.match(/^(.*?)\s*\/\s*([^\s/]+)$/);
+    if (singleSlashMatch) {
+      return {
+        adres: singleSlashMatch[1].trim(),
+        ilce: "",
+        il: singleSlashMatch[2].trim()
+      };
+    }
+    return { adres: clean, ilce: "", il: "" };
+  }
+
+  function getFullAddressFromFields() {
+    const adres = String(document.getElementById("inpAdres").value || "").trim();
+    const ilce = normalizeTR(document.getElementById("inpIlce").value);
+    const il = normalizeTR(document.getElementById("inpIl").value);
+    return buildCombinedAddress(adres, ilce, il);
+  }
+
+  function toggleCariExtraFields() {
+    const box = document.getElementById("cariExtraFields");
+    const btn = document.getElementById("btnCariGuncelle");
+    const willOpen = !box.classList.contains("visible");
+    box.classList.toggle("visible", willOpen);
+    btn.classList.toggle("active", willOpen);
+    if (willOpen) {
+      setTimeout(() => {
+        document.getElementById("inpAdres").focus();
+      }, 20);
+    }
+  }
+
+  function toggleAddVarietyBox() {
+    const box = document.getElementById("addVarietyBox");
+    const willOpen = !box.classList.contains("open");
+    if (willOpen && varieties.length >= MAX_TABLE_ROWS) {
+      showToast(`Maksimum sayıya ulaştınız! (En fazla ${MAX_TABLE_ROWS} çeşit eklenebilir)`);
+      return;
+    }
+    box.classList.toggle("open", willOpen);
+    if (willOpen) {
+      setTimeout(() => {
+        document.getElementById("inpNewVarietyName").focus();
+      }, 20);
+    }
+  }
+
+  function formatPhoneString(raw) {
+    let digits = String(raw || "").replace(/\D/g, "");
+    if (digits.startsWith("90") && digits.length > 10) {
+      digits = digits.slice(2);
+    }
+    if (digits.startsWith("0") && digits.length > 10) {
+      digits = digits.slice(1);
+    }
+    digits = digits.slice(0, 10);
+
+    let formatted = "";
+    if (digits.length > 0) formatted = digits.slice(0, 3);
+    if (digits.length > 3) formatted += " " + digits.slice(3, 6);
+    if (digits.length > 6) formatted += " " + digits.slice(6, 10);
+    return formatted;
+  }
+
+  function formatPhoneInput(el) {
+    el.value = formatPhoneString(el.value);
+  }
+
+  function formatPlakaInput(el) {
+    var raw = upperTR(String(el.value || "")).replace(/[^A-Z0-9]/g, "");
+    var m = raw.match(/^(\d{2})([A-Z]{1,3})(\d{0,4})$/);
+    if (m) {
+      el.value = [m[1], m[2], m[3]].filter(Boolean).join(" ");
+      return;
+    }
+    el.value = raw.slice(0, 11);
+  }
+
+  function focusPhoneStart(el) {
+    if (!el.value) {
+      requestAnimationFrame(() => {
+        try {
+          el.setSelectionRange(0, 0);
+        } catch (err) {}
+      });
+    }
+  }
+
+  function validateIlgiliKisiPhone(showAlertAndFocus) {
+    const kisiInp = document.getElementById("inpIlgiliKisi");
+    const telInp = document.getElementById("inpIlgiliTel");
+    const reqStar = document.getElementById("ilgiliTelReqStar");
+
+    const hasName = Boolean(kisiInp.value.trim());
+    const phoneDigits = telInp.value.replace(/\D/g, "");
+    const hasValidPhone = phoneDigits.length >= 10;
+
+    reqStar.style.display = hasName ? "inline" : "none";
+
+    if (hasName && !hasValidPhone) {
+      telInp.classList.add("input-error");
+      if (showAlertAndFocus) {
+        showToast("İlgili kişi adı yazıldı! Lütfen ilgili kişinin telefon numarasını da girin.");
+        telInp.focus();
+        focusPhoneStart(telInp);
+      }
+      return false;
+    }
+
+    telInp.classList.remove("input-error");
+    return true;
+  }
+
+  function handleIlgiliKisiChange() {
+    validateIlgiliKisiPhone(false);
+    updatePreview();
+  }
+
+  function handlePrintAction() {
+    if (!validateMalTeslimRequired()) {
+      return;
+    }
+    if (!validateIlgiliKisiPhone(true)) {
+      return;
+    }
+    var rec = collectMalTeslimRecord();
+    saveMalTeslimKayit(rec, true).then(function () {
+      pendingPrintedSira = rec.sira;
+      window.print();
+    });
+  }
+
+  function bumpSiraAfterPrint(printedSira) {
+    var stored = NaN;
+    try { stored = parseInt(localStorage.getItem(SIRA_KEY), 10); } catch (e) {}
+    var printed = parseInt(printedSira, 10);
+    var next = Math.max(
+      !isNaN(stored) && stored >= SIRA_MIN ? stored : SIRA_MIN,
+      !isNaN(printed) ? printed + 1 : SIRA_MIN
+    );
+    setSiraDisplay(next);
+    persistMalTeslimSira();
+    applySiraLock();
+    updatePreview();
+  }
+
+  function hasFilledVariety() {
+    return varieties.some(function (v) {
+      var n = parseInt(v.viyol, 10);
+      return !isNaN(n) && n > 0;
+    });
+  }
+
+  function closeRequiredErrorModal() {
+    var el = document.getElementById("requiredErrorBackdrop");
+    if (el) el.classList.remove("open");
+  }
+
+  function showRequiredErrorModal(missing) {
+    var list = document.getElementById("requiredErrorList");
+    if (list) {
+      list.innerHTML = missing.map(function (m) {
+        return "<li>" + escapeHTML(m) + "</li>";
+      }).join("");
+    }
+    document.getElementById("requiredErrorBackdrop").classList.add("open");
+  }
+
+  function validateMalTeslimRequired() {
+    var musteri = document.getElementById("inpMusteri");
+    var teslimAlan = document.getElementById("inpTeslimAlan");
+    var varietyBox = document.getElementById("varietyListContainer");
+    var missing = [];
+    var focusEl = null;
+
+    musteri.classList.remove("input-error");
+    teslimAlan.classList.remove("input-error");
+    if (varietyBox) varietyBox.classList.remove("input-error");
+
+    if (!String(musteri.value || "").trim()) {
+      missing.push("Cari (müşteri unvanı)");
+      musteri.classList.add("input-error");
+      if (!focusEl) focusEl = musteri;
+    }
+    if (!hasFilledVariety()) {
+      missing.push("En az 1 adet çeşit (viyol miktarı)");
+      if (varietyBox) varietyBox.classList.add("input-error");
+      if (!focusEl) {
+        var firstViyol = varietyBox && varietyBox.querySelector(".variety-input");
+        focusEl = firstViyol || varietyBox;
+      }
+    }
+    if (!String(teslimAlan.value || "").trim()) {
+      missing.push("Teslim alan adı");
+      teslimAlan.classList.add("input-error");
+      if (!focusEl) focusEl = teslimAlan;
+    }
+
+    if (!missing.length) return true;
+    showRequiredErrorModal(missing);
+    if (focusEl && typeof focusEl.focus === "function") {
+      setTimeout(function () { focusEl.focus(); }, 50);
+    }
+    return false;
+  }
+
+  var SIRA_MIN = 20000;
+  var SIRA_KEY = "iklim_mal_teslim_sira";
+  var pendingPrintedSira = null;
+
+  function isCariMaster() {
+    return !!(window.meldusAuth && typeof window.meldusAuth.isMaster === "function" && window.meldusAuth.isMaster());
+  }
+
+  function formatSiraValue(n) {
+    var num = parseInt(n, 10);
+    if (isNaN(num) || num < SIRA_MIN) num = SIRA_MIN;
+    return String(num);
+  }
+
+  function applySiraLock() {
+    var el = document.getElementById("inpSira");
+    if (!el) return;
+    var master = isCariMaster();
+    el.readOnly = !master;
+    el.title = master
+      ? "Seri no — yalnızca master (ARİF) değiştirebilir"
+      : "Seri no kilitli. Yalnızca master kullanıcı müdahale edebilir.";
+  }
+
+  function handleSiraInput() {
+    if (!isCariMaster()) {
+      applySiraLock();
+      loadMalTeslimSira(true);
+      return;
+    }
+    var el = document.getElementById("inpSira");
+    var digits = String(el.value || "").replace(/\D/g, "");
+    el.value = digits;
+    persistMalTeslimSira();
+    updatePreview();
+  }
+
+  function setSiraDisplay(n) {
+    var el = document.getElementById("inpSira");
+    if (!el) return;
+    el.value = formatSiraValue(n);
+  }
+
+  async function loadMalTeslimSira(localOnly) {
+    var n = SIRA_MIN;
+    try {
+      var local = parseInt(localStorage.getItem(SIRA_KEY), 10);
+      if (!isNaN(local) && local >= SIRA_MIN) n = local;
+    } catch (e) {}
+    if (!localOnly) {
+      var client = getCariClient();
+      if (client) {
+        var res = await client.from("cari_sayac").select("sira").eq("id", "mal_teslim").maybeSingle();
+        if (!res.error && res.data && parseInt(res.data.sira, 10) >= SIRA_MIN) {
+          n = Math.max(n, parseInt(res.data.sira, 10));
+        }
+      }
+    }
+    setSiraDisplay(n);
+    try { localStorage.setItem(SIRA_KEY, formatSiraValue(n)); } catch (e) {}
+    updatePreview();
+  }
+
+  function persistMalTeslimSira() {
+    var el = document.getElementById("inpSira");
+    var n = parseInt(el && el.value, 10);
+    if (isNaN(n) || n < SIRA_MIN) {
+      setSiraDisplay(SIRA_MIN);
+      n = SIRA_MIN;
+    }
+    try { localStorage.setItem(SIRA_KEY, String(n)); } catch (e) {}
+    var client = getCariClient();
+    if (!client) return;
+    client.from("cari_sayac").upsert({ id: "mal_teslim", sira: n }, { onConflict: "id" }).then(function (res) {
+      if (res.error && /relation.*cari_sayac|could not find the table/i.test(res.error.message || "")) {
+        showToast("Seri no tablosu yok. Supabase’de meldus/sql/cari_sayac.sql çalıştırın.");
+      }
+    });
+  }
+
+  var KAYITLAR_KEY = "iklim_mal_teslim_kayitlar_v1";
+  var malTeslimKayitlar = [];
+  var malTeslimTableWarned = false;
+
+  (function loadKayitlarLocal() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(KAYITLAR_KEY) || "[]");
+      if (Array.isArray(raw)) malTeslimKayitlar = raw;
+    } catch (e) {}
+  })();
+
+  function collectMalTeslimRecord() {
+    var items = [];
+    var totalViyol = 0;
+    var totalFide = 0;
+    varieties.forEach(function (v) {
+      var val = parseInt(v.viyol, 10);
+      var trayCap = parseInt(v.traySize, 10) || 300;
+      if (!isNaN(val) && val > 0) {
+        var rowFide = val * trayCap;
+        totalViyol += val;
+        totalFide += rowFide;
+        items.push({
+          name: v.name,
+          type: v.type,
+          traySize: trayCap,
+          viyol: val,
+          fide: rowFide,
+          bedelsiz: !!(v.custom && v.bedelsiz)
+        });
+      }
+    });
+    return {
+      sira: parseInt(document.getElementById("inpSira").value, 10) || SIRA_MIN,
+      siraText: String(document.getElementById("inpSira").value || ""),
+      tarih: document.getElementById("inpTarih").value,
+      saat: document.getElementById("inpSaat").value,
+      pasaport: document.getElementById("inpPasaport").value,
+      musteri: document.getElementById("inpMusteri").value,
+      tel: document.getElementById("inpTel").value,
+      ciftci: document.getElementById("inpCiftci").value,
+      ilgiliKisi: document.getElementById("inpIlgiliKisi").value,
+      ilgiliTel: document.getElementById("inpIlgiliTel").value,
+      adres: document.getElementById("inpAdres").value,
+      ilce: document.getElementById("inpIlce").value,
+      il: document.getElementById("inpIl").value,
+      vd: document.getElementById("inpVd").value,
+      vkn: document.getElementById("inpVkn").value,
+      teslimEden: document.getElementById("inpTeslimEden").value,
+      teslimAlan: document.getElementById("inpTeslimAlan").value,
+      teslimAlanTel: document.getElementById("inpTeslimAlanTel").value,
+      teslimAlanPlaka: document.getElementById("inpTeslimAlanPlaka").value,
+      teslimAlanPlaka2: document.getElementById("inpTeslimAlanPlaka2").value,
+      aciklama: document.getElementById("inpAciklama").value,
+      varieties: varieties.map(function (v) {
+        return {
+          id: v.id,
+          name: v.name,
+          type: v.type,
+          traySize: v.traySize,
+          viyol: v.viyol,
+          custom: !!v.custom,
+          bedelsiz: !!(v.custom && v.bedelsiz)
+        };
+      }),
+      items: items,
+      totalViyol: totalViyol,
+      totalFide: totalFide
+    };
+  }
+
+  function upsertKayitLocal(rec) {
+    var sira = parseInt(rec.sira, 10);
+    var idx = -1;
+    for (var i = 0; i < malTeslimKayitlar.length; i++) {
+      if (parseInt(malTeslimKayitlar[i].sira, 10) === sira) {
+        idx = i;
+        break;
+      }
+    }
+    if (idx >= 0) malTeslimKayitlar[idx] = rec;
+    else malTeslimKayitlar.unshift(rec);
+    malTeslimKayitlar.sort(function (a, b) {
+      return (parseInt(b.sira, 10) || 0) - (parseInt(a.sira, 10) || 0);
+    });
+    try { localStorage.setItem(KAYITLAR_KEY, JSON.stringify(malTeslimKayitlar)); } catch (e) {}
+  }
+
+  async function saveMalTeslimKayit(rec, fromPrint) {
+    if (!rec) rec = collectMalTeslimRecord();
+    rec.sira = parseInt(rec.sira, 10) || SIRA_MIN;
+    rec.updated_at = new Date().toISOString();
+    if (fromPrint) {
+      rec.printed = true;
+      rec.printed_at = rec.updated_at;
+    }
+    upsertKayitLocal(rec);
+    if (fromPrint) rememberTeslimAlanFromRec(rec);
+    renderKayitlarList();
+    if (fromPrint) showToast("Mal teslim kaydedildi · seri " + rec.sira);
+    var client = getCariClient();
+    if (!client) return;
+    var row = {
+      sira: rec.sira,
+      tarih: rec.tarih || "",
+      saat: rec.saat || "",
+      musteri: rec.musteri || "",
+      payload: rec
+    };
+    var res = await client.from("mal_teslimler").upsert(row, { onConflict: "sira" });
+    if (res.error) {
+      if (/relation.*mal_teslimler|could not find the table/i.test(res.error.message || "")) {
+        if (!malTeslimTableWarned) {
+          malTeslimTableWarned = true;
+          showToast("Kayıtlar tablosu yok. Supabase’de meldus/sql/mal_teslimler.sql çalıştırın. Şimdilik bu tarayıcıda tutuluyor.");
+        }
+      } else if (fromPrint) {
+        showToast("Kayıt yerel tutuldu. Sunucu: " + (res.error.message || ""));
+      }
+    }
+  }
+
+  async function loadMalTeslimKayitlarFromDb() {
+    var client = getCariClient();
+    if (!client) return;
+    var all = [];
+    var size = 1000;
+    var from = 0;
+    while (true) {
+      var res = await client.from("mal_teslimler").select("sira,tarih,saat,musteri,payload,updated_at").order("sira", { ascending: false }).range(from, from + size - 1);
+      if (res.error) {
+        if (/relation.*mal_teslimler|could not find the table/i.test(res.error.message || "")) return;
+        return;
+      }
+      var chunk = res.data || [];
+      all.push.apply(all, chunk);
+      if (chunk.length < size) break;
+      from += size;
+      if (from > 20000) break;
+    }
+    var bySira = {};
+    malTeslimKayitlar.forEach(function (r) { bySira[parseInt(r.sira, 10)] = r; });
+    all.forEach(function (row) {
+      var rec = row.payload && typeof row.payload === "object" ? row.payload : {};
+      rec.sira = row.sira;
+      rec.tarih = rec.tarih || row.tarih || "";
+      rec.saat = rec.saat || row.saat || "";
+      rec.musteri = rec.musteri || row.musteri || "";
+      rec.updated_at = rec.updated_at || row.updated_at;
+      var local = bySira[row.sira];
+      if (!local || String(rec.updated_at || "") >= String(local.updated_at || "")) {
+        bySira[row.sira] = rec;
+      }
+    });
+    malTeslimKayitlar = Object.keys(bySira).map(function (k) { return bySira[k]; });
+    malTeslimKayitlar.sort(function (a, b) {
+      return (parseInt(b.sira, 10) || 0) - (parseInt(a.sira, 10) || 0);
+    });
+    try { localStorage.setItem(KAYITLAR_KEY, JSON.stringify(malTeslimKayitlar)); } catch (e) {}
+    loadTeslimAlanMemory();
+    renderKayitlarList();
+  }
+
+  function openKayitlarModal() {
+    document.getElementById("kayitlarModalBackdrop").classList.add("open");
+    renderKayitlarList();
+    loadMalTeslimKayitlarFromDb();
+    var inp = document.getElementById("kayitlarSearch");
+    if (inp) setTimeout(function () { inp.focus(); }, 20);
+  }
+
+  function closeKayitlarModal() {
+    var el = document.getElementById("kayitlarModalBackdrop");
+    if (el) el.classList.remove("open");
+  }
+
+  function renderKayitlarList() {
+    var wrap = document.getElementById("kayitlarTableWrap");
+    var countEl = document.getElementById("kayitlarCount");
+    if (!wrap) return;
+    var q = normalizeTR((document.getElementById("kayitlarSearch") || {}).value || "");
+    var rows = malTeslimKayitlar.filter(function (r) {
+      if (!q) return true;
+      var blob = normalizeTR([r.sira, r.siraText, r.tarih, r.musteri, r.teslimEden, r.teslimAlan, r.teslimAlanTel, r.teslimAlanPlaka, r.teslimAlanPlaka2, r.ciftci].join(" "));
+      return blob.indexOf(q) !== -1;
+    });
+    if (countEl) countEl.textContent = rows.length + " kayıt";
+    if (!rows.length) {
+      wrap.innerHTML = '<div class="kayitlar-empty">Henüz mal teslim kaydı yok. Yalnızca Yazdır veya PDF AÇ ile eklenir.</div>';
+      return;
+    }
+    wrap.innerHTML = '<table class="kayitlar-table"><thead><tr>' +
+      "<th>Seri</th><th>Tarih</th><th>Müşteri</th><th>Viyol / Fide</th><th>Teslim</th><th></th>" +
+      "</tr></thead><tbody>" +
+      rows.map(function (r) {
+        var teslim = escapeHTML([r.teslimEden, r.teslimAlan].filter(Boolean).join(" → "));
+        var teslimMeta = [r.teslimAlanTel, r.teslimAlanPlaka, r.teslimAlanPlaka2].filter(Boolean).join(" · ");
+        var printed = r.printed ? "Yazdırıldı" : "Taslak";
+        return "<tr>" +
+          "<td><strong>" + escapeHTML(r.siraText || r.sira) + "</strong><div class=\"kayitlar-meta\">" + printed + "</div></td>" +
+          "<td>" + escapeHTML(r.tarih || "") + "<div class=\"kayitlar-meta\">" + escapeHTML(r.saat || "") + "</div></td>" +
+          "<td>" + escapeHTML(r.musteri || "—") + "</td>" +
+          "<td>" + formatNumberTR(r.totalViyol || 0) + " viyol<div class=\"kayitlar-meta\">" + formatNumberTR(r.totalFide || 0) + " fide</div></td>" +
+          "<td>" + (teslim || "—") + (teslimMeta ? "<div class=\"kayitlar-meta\">" + escapeHTML(teslimMeta) + "</div>" : "") + "</td>" +
+          "<td><div class=\"kayitlar-actions\">" +
+          "<button type=\"button\" onclick=\"loadMalTeslimKayit(" + parseInt(r.sira, 10) + ")\">Aç</button>" +
+          "<button type=\"button\" onclick=\"printMalTeslimKayit(" + parseInt(r.sira, 10) + ")\">Yazdır</button>" +
+          "<button type=\"button\" onclick=\"deleteMalTeslimKayit(" + parseInt(r.sira, 10) + ")\">Sil</button>" +
+          "</div></td></tr>";
+      }).join("") +
+      "</tbody></table>";
+  }
+
+  function findMalTeslimKayit(sira) {
+    var n = parseInt(sira, 10);
+    for (var i = 0; i < malTeslimKayitlar.length; i++) {
+      if (parseInt(malTeslimKayitlar[i].sira, 10) === n) return malTeslimKayitlar[i];
+    }
+    return null;
+  }
+
+  function loadMalTeslimKayit(sira) {
+    var rec = findMalTeslimKayit(sira);
+    if (!rec) return;
+    document.getElementById("inpSira").value = rec.siraText || String(rec.sira);
+    applySiraLock();
+    document.getElementById("inpTarih").value = rec.tarih || "";
+    document.getElementById("inpSaat").value = rec.saat || "";
+    if (rec.pasaport) document.getElementById("inpPasaport").value = rec.pasaport;
+    document.getElementById("inpMusteri").value = rec.musteri || "";
+    document.getElementById("inpTel").value = rec.tel || "";
+    document.getElementById("inpCiftci").value = rec.ciftci || "";
+    document.getElementById("inpIlgiliKisi").value = rec.ilgiliKisi || "";
+    document.getElementById("inpIlgiliTel").value = rec.ilgiliTel || "";
+    document.getElementById("inpAdres").value = rec.adres || "";
+    document.getElementById("inpIlce").value = rec.ilce || "";
+    document.getElementById("inpIl").value = rec.il || "";
+    document.getElementById("inpVd").value = rec.vd || "";
+    document.getElementById("inpVkn").value = rec.vkn || "";
+    document.getElementById("inpTeslimEden").value = rec.teslimEden || "";
+    document.getElementById("inpTeslimAlan").value = rec.teslimAlan || "";
+    document.getElementById("inpTeslimAlanTel").value = rec.teslimAlanTel || "";
+    document.getElementById("inpTeslimAlanPlaka").value = rec.teslimAlanPlaka || "";
+    document.getElementById("inpTeslimAlanPlaka2").value = rec.teslimAlanPlaka2 || "";
+    document.getElementById("inpAciklama").value = rec.aciklama || "";
+    if (Array.isArray(rec.varieties) && rec.varieties.length) {
+      varieties = rec.varieties.map(function (v) {
+        return {
+          id: v.id,
+          name: v.name,
+          type: v.type,
+          traySize: v.traySize,
+          viyol: v.viyol,
+          custom: !!v.custom,
+          bedelsiz: !!(v.custom && v.bedelsiz)
+        };
+      });
+    }
+    var extra = document.getElementById("cariExtraFields");
+    if (extra && (rec.adres || rec.vd || rec.vkn || rec.ilce || rec.il)) extra.classList.add("visible");
+    validateIlgiliKisiPhone(false);
+    handleCustomerInput(false);
+    document.getElementById("cariDropdown").classList.remove("open");
+    renderVarieties();
+    updatePreview();
+    closeKayitlarModal();
+    showToast("Kayıt açıldı · seri " + rec.sira);
+  }
+
+  function printMalTeslimKayit(sira) {
+    loadMalTeslimKayit(sira);
+    handlePrintAction();
+  }
+
+  function deleteMalTeslimKayit(sira) {
+    var n = parseInt(sira, 10);
+    if (!confirm("Seri " + n + " kaydı silinsin mi?")) return;
+    malTeslimKayitlar = malTeslimKayitlar.filter(function (r) { return parseInt(r.sira, 10) !== n; });
+    try { localStorage.setItem(KAYITLAR_KEY, JSON.stringify(malTeslimKayitlar)); } catch (e) {}
+    renderKayitlarList();
+    var client = getCariClient();
+    if (client) client.from("mal_teslimler").delete().eq("sira", n);
+  }
+
+  var TESLIM_ALAN_MEM_KEY = "iklim_teslim_alan_v1";
+  var TESLIM_ALAN_LAST_KEY = "iklim_teslim_alan_last";
+  var teslimAlanMemory = [];
+  var teslimAlanAcList = [];
+  var teslimAlanAcIndex = -1;
+
+  function teslimAlanDdId(field) {
+    if (field === "tel") return "teslimAlanDdTel";
+    if (field === "plaka") return "teslimAlanDdPlaka";
+    if (field === "plaka2") return "teslimAlanDdPlaka2";
+    return "teslimAlanDdName";
+  }
+
+  function teslimAlanInputId(field) {
+    if (field === "tel") return "inpTeslimAlanTel";
+    if (field === "plaka") return "inpTeslimAlanPlaka";
+    if (field === "plaka2") return "inpTeslimAlanPlaka2";
+    return "inpTeslimAlan";
+  }
+
+  function collectTeslimAlanNow() {
+    return {
+      name: String(document.getElementById("inpTeslimAlan").value || "").trim(),
+      tel: String(document.getElementById("inpTeslimAlanTel").value || "").trim(),
+      plaka: String(document.getElementById("inpTeslimAlanPlaka").value || "").trim(),
+      plaka2: String(document.getElementById("inpTeslimAlanPlaka2").value || "").trim()
+    };
+  }
+
+  function persistTeslimAlanLast() {
+    try { localStorage.setItem(TESLIM_ALAN_LAST_KEY, JSON.stringify(collectTeslimAlanNow())); } catch (e) {}
+  }
+
+  function maybeRememberTeslimAlan() {
+    var rec = collectTeslimAlanNow();
+    var telDigits = rec.tel.replace(/\D/g, "");
+    var p1 = rec.plaka.replace(/\s/g, "");
+    if (rec.name.length >= 3 || telDigits.length >= 10 || p1.length >= 7) {
+      rememberTeslimAlanFromRec(rec);
+    }
+    persistTeslimAlanLast();
+  }
+
+  function rememberTeslimAlanFromRec(rec) {
+    var item = {
+      name: String((rec && rec.teslimAlan) || rec.name || "").trim(),
+      tel: String((rec && rec.teslimAlanTel) || rec.tel || "").trim(),
+      plaka: String((rec && rec.teslimAlanPlaka) || rec.plaka || "").trim(),
+      plaka2: String((rec && rec.teslimAlanPlaka2) || rec.plaka2 || "").trim()
+    };
+    if (!item.name && !item.tel && !item.plaka && !item.plaka2) return;
+    var key = normalizeTR(item.name) + "|" + item.tel.replace(/\D/g, "") + "|" + normalizeTR(item.plaka) + "|" + normalizeTR(item.plaka2);
+    teslimAlanMemory = teslimAlanMemory.filter(function (r) {
+      var k = normalizeTR(r.name) + "|" + String(r.tel || "").replace(/\D/g, "") + "|" + normalizeTR(r.plaka) + "|" + normalizeTR(r.plaka2);
+      return k !== key;
+    });
+    teslimAlanMemory.unshift(item);
+    if (teslimAlanMemory.length > 80) teslimAlanMemory.length = 80;
+    try { localStorage.setItem(TESLIM_ALAN_MEM_KEY, JSON.stringify(teslimAlanMemory)); } catch (e) {}
+    persistTeslimAlanLast();
+  }
+
+  function loadTeslimAlanMemory() {
+    teslimAlanMemory = [];
+    try {
+      var raw = JSON.parse(localStorage.getItem(TESLIM_ALAN_MEM_KEY) || "[]");
+      if (Array.isArray(raw)) teslimAlanMemory = raw;
+    } catch (e) {}
+    (malTeslimKayitlar || []).forEach(function (r) { rememberTeslimAlanFromRec(r); });
+  }
+
+  function fillTeslimAlanFields(rec, skipField) {
+    if (!rec) return;
+    if (skipField !== "name" && rec.name) document.getElementById("inpTeslimAlan").value = rec.name;
+    if (skipField !== "tel" && rec.tel) document.getElementById("inpTeslimAlanTel").value = rec.tel;
+    if (skipField !== "plaka" && rec.plaka) document.getElementById("inpTeslimAlanPlaka").value = rec.plaka;
+    if (skipField !== "plaka2" && rec.plaka2) document.getElementById("inpTeslimAlanPlaka2").value = rec.plaka2;
+    var nameInp = document.getElementById("inpTeslimAlan");
+    if (nameInp && nameInp.value.trim()) nameInp.classList.remove("input-error");
+    persistTeslimAlanLast();
+    updatePreview();
+  }
+
+  function loadSavedTeslimAlan() {
+    try {
+      var last = JSON.parse(localStorage.getItem(TESLIM_ALAN_LAST_KEY) || "null");
+      if (last && typeof last === "object") fillTeslimAlanFields(last);
+    } catch (e) {}
+  }
+
+  function closeTeslimAlanSuggest(exceptId) {
+    ["teslimAlanDdName", "teslimAlanDdTel", "teslimAlanDdPlaka", "teslimAlanDdPlaka2"].forEach(function (id) {
+      if (exceptId && id === exceptId) return;
+      var el = document.getElementById(id);
+      if (el) el.classList.remove("open");
+    });
+  }
+
+  function teslimAlanFieldValue(rec, field) {
+    if (field === "tel") return rec.tel || "";
+    if (field === "plaka") return rec.plaka || "";
+    if (field === "plaka2") return rec.plaka2 || "";
+    return rec.name || "";
+  }
+
+  function filterTeslimAlanMemory(field, query) {
+    var q = field === "tel" ? String(query || "").replace(/\D/g, "") : normalizeTR(query);
+    var seen = {};
+    var out = [];
+    teslimAlanMemory.forEach(function (rec) {
+      var val = teslimAlanFieldValue(rec, field);
+      if (!String(val || "").trim()) return;
+      var cmp = field === "tel" ? String(val).replace(/\D/g, "") : normalizeTR(val);
+      var key = cmp + "|" + normalizeTR(rec.name);
+      if (seen[key]) return;
+      if (q && cmp.indexOf(q) !== 0 && cmp.indexOf(q) === -1) return;
+      seen[key] = true;
+      out.push(rec);
+    });
+    if (q) {
+      out.sort(function (a, b) {
+        var av = field === "tel" ? teslimAlanFieldValue(a, field).replace(/\D/g, "") : normalizeTR(teslimAlanFieldValue(a, field));
+        var bv = field === "tel" ? teslimAlanFieldValue(b, field).replace(/\D/g, "") : normalizeTR(teslimAlanFieldValue(b, field));
+        var as = av.indexOf(q) === 0 ? 0 : 1;
+        var bs = bv.indexOf(q) === 0 ? 0 : 1;
+        return as - bs;
+      });
+    }
+    return out.slice(0, 12);
+  }
+
+  function handleTeslimAlanSuggest(field) {
+    persistTeslimAlanLast();
+    updatePreview();
+    var ddId = teslimAlanDdId(field);
+    closeTeslimAlanSuggest(ddId);
+    var inp = document.getElementById(teslimAlanInputId(field));
+    var dd = document.getElementById(ddId);
+    if (!inp || !dd) return;
+    if (!String(inp.value || "").trim()) {
+      dd.classList.remove("open");
+      dd.innerHTML = "";
+      return;
+    }
+    teslimAlanAcList = filterTeslimAlanMemory(field, inp.value);
+    teslimAlanAcIndex = -1;
+    if (!teslimAlanAcList.length) {
+      dd.classList.remove("open");
+      dd.innerHTML = "";
+      return;
+    }
+    dd.innerHTML = teslimAlanAcList.map(function (rec, idx) {
+      var title = escapeHTML(teslimAlanFieldValue(rec, field) || rec.name || "");
+      var bits = [rec.name, rec.tel, rec.plaka, rec.plaka2].filter(function (x, i, arr) {
+        if (!x) return false;
+        if (field === "name" && i === 0) return false;
+        if (field === "tel" && i === 1) return false;
+        if (field === "plaka" && i === 2) return false;
+        if (field === "plaka2" && i === 3) return false;
+        return arr.indexOf(x) === i;
+      });
+      var sub = escapeHTML(bits.join(" · "));
+      return '<div class="cari-dropdown-item" data-idx="' + idx + '" onmousedown="selectTeslimAlanMemory(event,' + idx + ', \'' + field + '\')">' +
+        '<div class="cari-dd-name">' + title + "</div>" +
+        (sub ? '<div class="cari-dd-sub">' + sub + "</div>" : "") +
+        "</div>";
+    }).join("");
+    dd.classList.add("open");
+  }
+
+  function selectTeslimAlanMemory(ev, idx, field) {
+    if (ev) ev.preventDefault();
+    var rec = teslimAlanAcList[idx];
+    if (!rec) return;
+    fillTeslimAlanFields(rec, null);
+    closeTeslimAlanSuggest();
+  }
+
+  function handleTeslimAlanKey(ev, field) {
+    var dd = document.getElementById(teslimAlanDdId(field));
+    if (!dd || !dd.classList.contains("open")) return;
+    var items = dd.querySelectorAll(".cari-dropdown-item");
+    if (!items.length) return;
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      if (ev.key === "ArrowDown") teslimAlanAcIndex = Math.min(teslimAlanAcIndex + 1, items.length - 1);
+      else teslimAlanAcIndex = Math.max(teslimAlanAcIndex - 1, 0);
+      items.forEach(function (el, i) { el.classList.toggle("active", i === teslimAlanAcIndex); });
+      items[teslimAlanAcIndex].scrollIntoView({ block: "nearest" });
+    } else if (ev.key === "Enter" && teslimAlanAcIndex >= 0) {
+      ev.preventDefault();
+      selectTeslimAlanMemory(ev, teslimAlanAcIndex, field);
+    } else if (ev.key === "Escape") {
+      closeTeslimAlanSuggest();
+    }
+  }
+
+  function loadSavedTeslimEden() {
+    const saved = localStorage.getItem("iklim_teslim_eden");
+    const inp = document.getElementById("inpTeslimEden");
+    if (saved !== null && saved.trim() !== "") {
+      inp.value = saved;
+    } else {
+      inp.value = "RASİH ÇELİK";
+    }
+  }
+
+  function handleTeslimEdenInput() {
+    const val = document.getElementById("inpTeslimEden").value;
+    localStorage.setItem("iklim_teslim_eden", val);
+    updatePreview();
+  }
+
+  function renderCariDropdownList(list) {
+    const dropdown = document.getElementById("cariDropdown");
+    const shownList = list.slice(0, 60);
+    currentFilteredCariler = shownList;
+    activeDropdownIndex = -1;
+
+    if (shownList.length > 0) {
+      dropdown.innerHTML = shownList.map((c, idx) => `
+        <div class="cari-dropdown-item" data-idx="${idx}" onmousedown="selectCariFromDropdown(${idx})">
+          <div class="cari-dd-name">${escapeHTML(c.name)}</div>
+          <div class="cari-dd-sub">${escapeHTML([c.tel, c.vd, c.vkn, c.adres].filter(Boolean).join(" · ") || "Kayıtlı cari")}</div>
+        </div>
+      `).join("");
+      dropdown.classList.add("open");
+    } else {
+      dropdown.classList.remove("open");
+    }
+  }
+
+  function handleCustomerMouseEnter() {
+    const rawVal = document.getElementById("inpMusteri").value;
+    const query = normalizeTR(rawVal);
+    if (!query) {
+      renderCariDropdownList(cariler);
+    } else {
+      const startsWithList = cariler.filter(c => normalizeTR(c.name).startsWith(query));
+      renderCariDropdownList(startsWithList);
+    }
+  }
+
+  function handleCustomerMouseLeave() {
+    const inp = document.getElementById("inpMusteri");
+    if (document.activeElement !== inp) {
+      document.getElementById("cariDropdown").classList.remove("open");
+      activeDropdownIndex = -1;
+    }
+  }
+
+  function handleCustomerInput(isFocusOrClick) {
+    const rawVal = document.getElementById("inpMusteri").value;
+    const query = normalizeTR(rawVal);
+    const badge = document.getElementById("cariBadge");
+    const dropdown = document.getElementById("cariDropdown");
+    const musteriInp = document.getElementById("inpMusteri");
+    if (query) musteriInp.classList.remove("input-error");
+
+    if (!query) {
+      badge.textContent = "Seçim / Manuel";
+      badge.className = "cari-status-badge";
+      renderCariDropdownList(cariler);
+      updatePreview();
+      return;
+    }
+
+    const exactMatch = cariler.find(c => normalizeTR(c.name) === query);
+    if (exactMatch) {
+      badge.textContent = "Kayıtlı Cari";
+      badge.className = "cari-status-badge registered";
+    } else {
+      badge.textContent = "Manuel Giriş";
+      badge.className = "cari-status-badge manual";
+    }
+
+    const matchingCariler = cariler.filter(c => normalizeTR(c.name).startsWith(query));
+
+    if (matchingCariler.length > 0 && (!exactMatch || isFocusOrClick)) {
+      renderCariDropdownList(matchingCariler);
+    } else {
+      dropdown.classList.remove("open");
+      currentFilteredCariler = [];
+      activeDropdownIndex = -1;
+    }
+
+    updatePreview();
+  }
+
+  function handleCariKeydown(e) {
+    const dropdown = document.getElementById("cariDropdown");
+    if (!dropdown.classList.contains("open") || currentFilteredCariler.length === 0) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      activeDropdownIndex = (activeDropdownIndex + 1) % currentFilteredCariler.length;
+      highlightDropdownItem();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      activeDropdownIndex = (activeDropdownIndex - 1 + currentFilteredCariler.length) % currentFilteredCariler.length;
+      highlightDropdownItem();
+    } else if (e.key === "Enter" && activeDropdownIndex >= 0) {
+      e.preventDefault();
+      selectCariFromDropdown(activeDropdownIndex);
+    } else if (e.key === "Escape") {
+      dropdown.classList.remove("open");
+      activeDropdownIndex = -1;
+    }
+  }
+
+  function highlightDropdownItem() {
+    const items = document.querySelectorAll(".cari-dropdown-item");
+    items.forEach((el, idx) => {
+      el.classList.toggle("active", idx === activeDropdownIndex);
+    });
+  }
+
+  function selectCariFromDropdown(idx) {
+    const chosen = currentFilteredCariler[idx];
+    if (!chosen) return;
+
+    const parts = splitAddressParts(chosen.adres || "");
+    document.getElementById("inpMusteri").value = chosen.name;
+    document.getElementById("inpTel").value = formatPhoneString(chosen.tel || "");
+    document.getElementById("inpAdres").value = parts.adres;
+    document.getElementById("inpIlce").value = parts.ilce;
+    document.getElementById("inpIl").value = parts.il;
+    document.getElementById("inpVd").value = chosen.vd || "";
+    document.getElementById("inpVkn").value = chosen.vkn || "";
+    document.getElementById("cariDropdown").classList.remove("open");
+    activeDropdownIndex = -1;
+
+    handleCustomerInput(false);
+    document.getElementById("cariDropdown").classList.remove("open");
+  }
+
+  document.addEventListener("click", (e) => {
+    const wrap = document.getElementById("cariAutocompleteWrap");
+    if (wrap && !wrap.contains(e.target)) {
+      document.getElementById("cariDropdown").classList.remove("open");
+    }
+  });
+
+  function buildCombinedAddress(adresVal, ilceVal, ilVal) {
+    const a = String(adresVal || "").trim();
+    const d = normalizeTR(ilceVal);
+    const c = normalizeTR(ilVal);
+    const parts = a ? [a] : [];
+    let loc = "";
+    if (d && c) {
+      loc = `${d} / ${c}`;
+    } else if (d) {
+      loc = d;
+    } else if (c) {
+      loc = c;
+    }
+    if (loc && !a.toLocaleUpperCase("tr-TR").endsWith(loc)) {
+      parts.push(loc);
+    }
+    return parts.join(" ").trim();
+  }
+
+  function openCariModal(isDirectNew) {
+    const backdrop = document.getElementById("cariModalBackdrop");
+    const titleEl = document.getElementById("cariModalTitle");
+    const nameInp = document.getElementById("modalCariName");
+    const vknInp = document.getElementById("modalCariVkn");
+    const vdInp = document.getElementById("modalCariVd");
+    const adresInp = document.getElementById("modalCariAdres");
+    const ilceInp = document.getElementById("modalCariIlce");
+    const ilInp = document.getElementById("modalCariIl");
+    const telInp = document.getElementById("modalCariTel");
+
+    if (isDirectNew) {
+      titleEl.textContent = "Yeni Cari Ekle (Excel Formatı)";
+      nameInp.value = "";
+      vknInp.value = "";
+      vdInp.value = "";
+      adresInp.value = "";
+      ilceInp.value = "";
+      ilInp.value = "";
+      telInp.value = "";
+    } else {
+      const typedName = document.getElementById("inpMusteri").value.trim();
+      titleEl.textContent = typedName ? "Cari Kaydet (Excel Formatı)" : "Yeni Cari Ekle (Excel Formatı)";
+      nameInp.value = typedName;
+      vknInp.value = document.getElementById("inpVkn").value.trim();
+      vdInp.value = document.getElementById("inpVd").value.trim();
+      adresInp.value = document.getElementById("inpAdres").value.trim();
+      ilceInp.value = document.getElementById("inpIlce").value.trim();
+      ilInp.value = document.getElementById("inpIl").value.trim();
+      telInp.value = formatPhoneString(document.getElementById("inpTel").value);
+    }
+
+    backdrop.classList.add("open");
+    setTimeout(() => {
+      if (!nameInp.value) {
+        nameInp.focus();
+      } else if (!telInp.value) {
+        telInp.focus();
+        focusPhoneStart(telInp);
+      } else {
+        vknInp.focus();
+      }
+    }, 30);
+  }
+
+  function closeCariModal() {
+    document.getElementById("cariModalBackdrop").classList.remove("open");
+  }
+
+  function submitCariModal() {
+    const nameVal = normalizeTR(document.getElementById("modalCariName").value);
+    const vknVal = document.getElementById("modalCariVkn").value.replace(/\D/g, "").slice(0, 11);
+    const vdVal = document.getElementById("modalCariVd").value.trim();
+    const adresRaw = document.getElementById("modalCariAdres").value.trim();
+    const ilceVal = document.getElementById("modalCariIlce").value.trim();
+    const ilVal = document.getElementById("modalCariIl").value.trim();
+    const telVal = formatPhoneString(document.getElementById("modalCariTel").value);
+
+    if (!nameVal) {
+      showToast("Lütfen Unvanı (Müşteri / Cari Adı) yazın.");
+      document.getElementById("modalCariName").focus();
+      return;
+    }
+
+    const adresVal = buildCombinedAddress(adresRaw, ilceVal, ilVal);
+    const splitVal = splitAddressParts(adresVal);
+
+    const record = {
+      name: nameVal,
+      tel: telVal,
+      vd: vdVal,
+      vkn: vknVal,
+      adres: adresVal
+    };
+
+    const existingIdx = cariler.findIndex(c => normalizeTR(c.name) === nameVal);
+    if (existingIdx >= 0) {
+      cariler[existingIdx] = record;
+      showToast(`"${nameVal}" cari bilgileri güncellendi.`);
+    } else {
+      cariler.unshift(record);
+      showToast(`"${nameVal}" Excel formatında carilere eklendi.`);
+    }
+
+    cacheCarilerLocal();
+    saveCariToDb(record).then(function (res) {
+      if (res && res.error && /relation.*cariler|could not find the table/i.test(res.error)) {
+        showToast("cariler tablosu yok. Supabase SQL Editor’da meldus/sql/cariler.sql dosyasını çalıştırın.");
+      }
+    });
+
+    document.getElementById("inpMusteri").value = nameVal;
+    document.getElementById("inpTel").value = telVal;
+    document.getElementById("inpVd").value = vdVal;
+    document.getElementById("inpVkn").value = vknVal;
+    document.getElementById("inpAdres").value = splitVal.adres;
+    document.getElementById("inpIlce").value = splitVal.ilce;
+    document.getElementById("inpIl").value = splitVal.il;
+
+    closeCariModal();
+    handleCustomerInput(false);
+    document.getElementById("cariDropdown").classList.remove("open");
+  }
+
+  function normalizeVarietyType(varietyType) {
+    var t = normalizeTR(varietyType || "MARUL");
+    if (t === "SALATALIK") return "HIYAR";
+    return t;
+  }
+
+  function formatVarietyNameWithF1(varietyName, varietyType) {
+    const upperName = normalizeTR(varietyName);
+    const upperType = normalizeVarietyType(varietyType);
+    if (upperType === "MARUL") {
+      return upperName;
+    }
+    if (/(^|\s)F1$/i.test(upperName)) {
+      return upperName;
+    }
+    return `${upperName} F1`;
+  }
+
+  function isFixedMarulTray(v, idx) {
+    return idx < 4 && !v.custom && normalizeTR(v.type || "MARUL") === "MARUL";
+  }
+
+  function formatSlipPlakaLines(data) {
+    var p1 = String(data.teslimAlanPlaka || "").trim();
+    var p2 = String(data.teslimAlanPlaka2 || "").trim();
+    var html = "";
+    if (p1) html += `<div class="sig-extra">PLAKA: ${escapeHTML(upperTR(p1))}</div>`;
+    if (p2) html += `<div class="sig-extra">DORSE: ${escapeHTML(upperTR(p2))}</div>`;
+    return html;
+  }
+
+  function formatSlipProductName(varietyName, varietyType, traySize, bedelsiz) {
+    const nameWithF1 = formatVarietyNameWithF1(varietyName, varietyType);
+    const upperType = normalizeVarietyType(varietyType);
+    const baseProduct = nameWithF1.endsWith("FİDESİ")
+      ? nameWithF1
+      : `${nameWithF1} ${upperType} FİDESİ`;
+    const trayVal = parseInt(traySize, 10) || 300;
+    return `${baseProduct} ${trayVal}${bedelsiz ? " (BEDELSİZ)" : ""}`;
+  }
+
+  function syncDefaultTrayForType() {
+    const typeSel = document.getElementById("inpNewVarietyType");
+    const traySel = document.getElementById("inpNewVarietyTraySize");
+    if (normalizeTR(typeSel.value) === "MARUL") {
+      traySel.value = "300";
+    } else if (traySel.value === "300") {
+      traySel.value = "171";
+    }
+  }
+
+  function renderVarieties() {
+    const container = document.getElementById("varietyListContainer");
+    container.innerHTML = varieties.map((v, idx) => {
+      const displayName = formatVarietyNameWithF1(v.name, v.type);
+      if (isFixedMarulTray(v, idx)) v.traySize = 300;
+      const trayOptionsHTML = TRAY_OPTIONS.map(opt =>
+        `<option value="${opt}" ${Number(v.traySize) === opt ? "selected" : ""}>${opt}</option>`
+      ).join("");
+      const trayCell = isFixedMarulTray(v, idx)
+        ? `<span class="tray-size-fixed" title="Marul viyolü otomatik 300 göz"></span>`
+        : `<select class="tray-size-select" aria-label="Viyol Göz Sayısı"
+                  onchange="updateVarietyTraySize(${idx}, this.value)">
+            ${trayOptionsHTML}
+          </select>`;
+
+      return `
+        <div class="variety-row">
+          <div class="variety-label-box">
+            <span class="variety-name" title="${escapeHTML(displayName)}">${escapeHTML(displayName)}</span>
+            ${v.custom ? `<span class="variety-type-tag">${escapeHTML(v.type)}</span>` : ""}
+            ${v.custom ? `<label class="bedelsiz-row-tag" title="Bedelsiz">
+              <input type="checkbox" ${v.bedelsiz ? "checked" : ""} onchange="toggleVarietyBedelsiz(${idx}, this.checked)" />
+              Bedelsiz
+            </label>` : ""}
+          </div>
+          ${trayCell}
+          <input type="number" min="0" class="variety-input" value="${v.viyol}"
+                 oninput="updateVarietyValue(${idx}, this.value)" />
+          ${v.custom
+            ? `<button type="button" class="btn-del-variety" onclick="removeVariety(${idx})" title="Çeşidi kaldır">×</button>`
+            : `<span></span>`}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function toggleVarietyBedelsiz(index, checked) {
+    if (!varieties[index] || !varieties[index].custom) return;
+    varieties[index].bedelsiz = !!checked;
+    updatePreview();
+  }
+
+  function updateVarietyTraySize(index, trayVal) {
+    varieties[index].traySize = parseInt(trayVal, 10) || 300;
+    updatePreview();
+  }
+
+  function updateVarietyValue(index, val) {
+    const parsed = parseInt(val, 10);
+    if (!isNaN(parsed) && parsed > 0) {
+      var varietyBox = document.getElementById("varietyListContainer");
+      if (varietyBox) varietyBox.classList.remove("input-error");
+      const activeCount = varieties.filter((v, idx) => {
+        if (idx === index) return true;
+        const n = parseInt(v.viyol, 10);
+        return !isNaN(n) && n > 0;
+      }).length;
+
+      if (activeCount > MAX_TABLE_ROWS) {
+        varieties[index].viyol = "";
+        renderVarieties();
+        showToast(`Maksimum sayıya ulaştınız! (Sayfaya en fazla ${MAX_TABLE_ROWS} çeşit sığar)`);
+        return;
+      }
+    }
+
+    varieties[index].viyol = val;
+    updatePreview();
+  }
+
+  function addNewVariety() {
+    if (varieties.length >= MAX_TABLE_ROWS) {
+      showToast(`Maksimum sayıya ulaştınız! (Sayfaya en fazla ${MAX_TABLE_ROWS} çeşit sığar)`);
+      return;
+    }
+
+    const nameInp = document.getElementById("inpNewVarietyName");
+    const typeSel = document.getElementById("inpNewVarietyType");
+    const traySel = document.getElementById("inpNewVarietyTraySize");
+    const rawName = normalizeTR(nameInp.value);
+    const newType = normalizeTR(typeSel.value);
+    const newTraySize = parseInt(traySel.value, 10) || 300;
+
+    if (!rawName) {
+      showToast("Lütfen eklenecek çeşit ismini yazın.");
+      nameInp.focus();
+      return;
+    }
+
+    const finalName = formatVarietyNameWithF1(rawName, newType);
+    const bedelsizEl = document.getElementById("inpNewVarietyBedelsiz");
+    const isBedelsiz = !!(bedelsizEl && bedelsizEl.checked);
+
+    varieties.push({
+      id: "v_" + Date.now(),
+      name: finalName,
+      type: newType,
+      traySize: newTraySize,
+      viyol: "",
+      custom: true,
+      bedelsiz: isBedelsiz
+    });
+
+    nameInp.value = "";
+    if (bedelsizEl) bedelsizEl.checked = false;
+    renderVarieties();
+    updatePreview();
+
+    if (varieties.length >= MAX_TABLE_ROWS) {
+      document.getElementById("addVarietyBox").classList.remove("open");
+      showToast(`"${finalName}" eklendi. Maksimum çeşit sayısına (${MAX_TABLE_ROWS}) ulaştınız.`);
+    } else {
+      showToast(`"${finalName} (${newType} · ${newTraySize}'lü${isBedelsiz ? " · BEDELSİZ" : ""})" eklendi.`);
+    }
+  }
+
+  function removeVariety(index) {
+    if (!varieties[index] || !varieties[index].custom) return;
+    varieties.splice(index, 1);
+    renderVarieties();
+    updatePreview();
+  }
+
+  function formatNumberTR(num) {
+    return num.toLocaleString("tr-TR");
+  }
+
+  function resolveTopContactText(data) {
+    const contactName = upperTR((data.ilgiliKisi || "").trim());
+    const contactPhone = upperTR((data.ilgiliTel || "").trim());
+    const cariPhone = upperTR((data.tel || "").trim());
+
+    if (contactName && contactPhone) {
+      return `${escapeHTML(contactName)} · ${escapeHTML(contactPhone)}`;
+    }
+    if (contactName) {
+      return escapeHTML(contactName);
+    }
+    if (contactPhone) {
+      return escapeHTML(contactPhone);
+    }
+    if (cariPhone) {
+      return escapeHTML(cariPhone);
+    }
+    return "";
+  }
+
+  function shouldShowCariTelBelowVkn(data) {
+    const contactName = (data.ilgiliKisi || "").trim();
+    const contactPhone = (data.ilgiliTel || "").trim();
+    const cariPhone = (data.tel || "").trim();
+    return Boolean((contactName || contactPhone) && cariPhone);
+  }
+
+  function buildRealLogoHTML(uniqueKey) {
+    const fallbackSVG = `
+      <svg width="48" height="48" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <path id="logoArc_${uniqueKey}" d="M 14,58 A 46,46 0 1,1 106,58" />
+        </defs>
+        <text fill="#111827" font-family="Georgia, 'Times New Roman', serif" font-size="14.2" font-weight="800" letter-spacing="1.1">
+          <textPath href="#logoArc_${uniqueKey}" startOffset="50%" text-anchor="middle">İKLİM FİDE</textPath>
+        </text>
+        <path d="M 24,84 A 36,36 0 1,1 96,84" fill="none" stroke="#1d5fa7" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M 28.5,84 A 31.5,31.5 0 1,1 91.5,84" fill="none" stroke="#2e8b3c" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M 33,84 A 27,27 0 1,1 87,84" fill="none" stroke="#e5de1e" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M60 62 C52 50, 53 34, 60 24 C67 34, 68 50, 60 62 Z" fill="#1e8438"/>
+        <path d="M60 62 C60 48, 60 35, 60 24 C67 34, 68 50, 60 62 Z" fill="#32a84a"/>
+        <path d="M58 64 C44 55, 29 56, 19 64 C30 71, 45 71, 58 64 Z" fill="#1e8438"/>
+        <path d="M58 64 C44 64, 30 64, 19 64 C30 71, 45 71, 58 64 Z" fill="#32a84a"/>
+        <path d="M62 64 C76 55, 91 56, 101 64 C90 71, 75 71, 62 64 Z" fill="#1e8438"/>
+        <path d="M62 64 C76 64, 90 64, 101 64 C90 71, 75 71, 62 64 Z" fill="#32a84a"/>
+        <path d="M60 69 C52 82, 47 91, 47 99 A13 13 0 0 0 73 99 C73 91, 68 82, 60 69 Z" fill="#0d69b8"/>
+        <path d="M56 90 C54 95, 55 102, 60 105 C53 105, 50 98, 53 91 Z" fill="#46a3e8" opacity="0.8"/>
+      </svg>
+    `;
+
+    return `
+      <img src="${LOCAL_LOGO_URL}" alt="İKLİM FİDE Logo"
+           onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+      <div style="display:none; width:48px; height:48px;">${fallbackSVG}</div>
+    `;
+  }
+
+  function slipSlot(cls, text) {
+    const val = String(text || "").trim();
+    return `<div class="slip-slot ${cls}">${val ? val : "&nbsp;"}</div>`;
+  }
+
+  function renderSlipHTML(uniqueKey, data) {
+    const filledRowsHTML = data.items.map(item => `
+      <tr>
+        <td class="col-cinsi">${escapeHTML(upperTR(formatSlipProductName(item.name, item.type, item.traySize, item.bedelsiz)))}</td>
+        <td class="col-miktar">${escapeHTML(upperTR(formatNumberTR(item.fide)))}</td>
+        <td class="col-birim">ADET</td>
+        <td class="col-viyol">${escapeHTML(upperTR(formatNumberTR(item.viyol)))} VİYOL</td>
+      </tr>
+    `).join("");
+
+    const emptyRowCount = Math.max(0, MIN_TABLE_ROWS - data.items.length);
+    const emptyRowsHTML = Array.from({ length: emptyRowCount }, () => `
+      <tr class="slip-empty-row">
+        <td class="col-cinsi">&nbsp;</td>
+        <td class="col-miktar">&nbsp;</td>
+        <td class="col-birim">&nbsp;</td>
+        <td class="col-viyol">&nbsp;</td>
+      </tr>
+    `).join("");
+
+    const topContactText = resolveTopContactText(data);
+    const showCariTelBelow = shouldShowCariTelBelowVkn(data);
+
+    const taxParts = [];
+    if (data.vd) taxParts.push(`V.D.: ${escapeHTML(upperTR(data.vd))}`);
+    if (data.vkn) taxParts.push(`VKN/TC: ${escapeHTML(upperTR(data.vkn))}`);
+
+    const musteriLine = data.musteri ? escapeHTML(upperTR(data.musteri)) : "";
+    const adresLine = data.adres ? escapeHTML(upperTR(data.adres)) : "";
+    const ciftciLine = data.ciftci ? `ÇİFTÇİ: ${escapeHTML(upperTR(data.ciftci))}` : "";
+    const taxLine = taxParts.length ? taxParts.join(" · ") : "";
+    const telLine = showCariTelBelow ? `TEL: ${escapeHTML(upperTR(data.tel.trim()))}` : "";
+    const passportLine = `BİTKİ PASAPORT KAYIT NO : ${escapeHTML(upperTR(data.pasaport || ""))}`;
+
+    const plaka1 = String(data.teslimAlanPlaka || "").trim();
+    const plaka2 = String(data.teslimAlanPlaka2 || "").trim();
+    const teslimTel = String(data.teslimAlanTel || "").trim();
+
+    const noteHTML = data.aciklama
+      ? `<div class="slip-note-row">Not: ${escapeHTML(upperTR(data.aciklama))}</div>`
+      : `<div class="slip-note-row">&nbsp;</div>`;
+
+    return `
+      <div class="slip-top-band">
+        <div class="slip-top-left">
+          ${slipSlot("slip-top-contact", topContactText)}
+          ${slipSlot("slip-sayin", "SAYIN:")}
+          ${slipSlot("slip-customer-name", musteriLine)}
+          ${slipSlot("slip-customer-line", adresLine)}
+          ${slipSlot("slip-customer-line", ciftciLine)}
+          ${slipSlot("slip-customer-line", taxLine)}
+          ${slipSlot("slip-customer-line", telLine)}
+          ${slipSlot("slip-passport", passportLine)}
+        </div>
+
+        <div class="slip-center-title-block">
+          <div class="slip-doc-title">MAL TESLİM FİŞİ</div>
+          <div class="slip-seri-inline">Seri No: ${escapeHTML(upperTR(data.sira))}</div>
+        </div>
+
+        <div class="slip-right-company">
+          <div class="slip-right-top">
+            <div class="company-info-text">
+              <strong>ARİF GÜVENÇ TARIM<br/>TİC. SAN. LTD. ŞTİ.</strong>
+              Çalkaya Mah. Bahar Sok. No:14A<br/>
+              Aksu / ANTALYA<br/>
+              Tel.: +90 533 735 9968<br/>
+              Ticaret Sicil No: 53055 - Antalya<br/>
+              Mersis No: 0-0790-3437-2600012<br/>
+              Antalya Kurumlar V.D.: 079 034 3726
+            </div>
+            <div class="company-logo-box">
+              ${buildRealLogoHTML(uniqueKey)}
+            </div>
+          </div>
+          <div class="slip-datetime">
+            <div>Teslim Tarihi : ${escapeHTML(upperTR(data.tarih))}</div>
+            <div>Fiili Sevk Saati : ${escapeHTML(upperTR(data.saat))}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slip-table-box">
+        <table class="slip-table">
+          <colgroup>
+            <col class="col-cinsi" />
+            <col class="col-miktar" />
+            <col class="col-birim" />
+            <col class="col-viyol" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="col-cinsi">CİNSİ</th>
+              <th class="col-miktar">MİKTAR</th>
+              <th class="col-birim">BİRİM</th>
+              <th class="col-viyol">VİYOL SAYISI</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filledRowsHTML}
+            ${emptyRowsHTML}
+          </tbody>
+        </table>
+        <div class="slip-table-bottom">
+          <table class="slip-total-table">
+            <colgroup>
+              <col class="col-cinsi" />
+              <col class="col-miktar" />
+              <col class="col-birim" />
+              <col class="col-viyol" />
+            </colgroup>
+            <tbody>
+              <tr>
+                <td class="col-cinsi">TOPLAM</td>
+                <td class="col-miktar">${escapeHTML(upperTR(formatNumberTR(data.totalFide)))}</td>
+                <td class="col-birim">ADET</td>
+                <td class="col-viyol">${escapeHTML(upperTR(formatNumberTR(data.totalViyol)))} VİYOL</td>
+              </tr>
+            </tbody>
+          </table>
+          ${noteHTML}
+        </div>
+      </div>
+
+      <div class="slip-footer">
+        <div class="legal-text">
+          <div class="legal-clause"><span class="legal-bullet">•</span><span>Yukarıda cins ve miktarı yazılı malı İKLİM FİDE'den eksiksiz ve sağlıklı olarak yukarıda ismi ve adresi yazılı firma ve/veya kendi adıma teslim aldım.</span></div>
+          <div class="legal-clause"><span class="legal-bullet">•</span><span>Nakliye esnasında oluşabilecek her türlü noksanlık, hasar ve ziyanı tam olarak ödeyeceğimi kabul ve taahhüt ederim.</span></div>
+          <div class="legal-clause"><span class="legal-bullet">•</span><span>Her türlü anlaşmazlık halinde TÜRKTOB Hakem Kurulu yetkili olduğunu kabul ve beyan ederim.</span></div>
+        </div>
+
+        <div class="signatures-area">
+          <div class="sig-col">
+            <div class="sig-title">Teslim Eden</div>
+            <div class="sig-person">${escapeHTML(upperTR(data.teslimEden)) || "&nbsp;"}</div>
+          </div>
+          <div class="sig-col">
+            <div class="sig-title">Teslim Alan</div>
+            <div class="sig-person">${escapeHTML(upperTR(data.teslimAlan)) || "&nbsp;"}</div>
+            <div class="sig-extra">${teslimTel ? "TEL: " + escapeHTML(teslimTel) : "&nbsp;"}</div>
+            <div class="sig-extra">${plaka1 ? "PLAKA: " + escapeHTML(upperTR(plaka1)) : "&nbsp;"}</div>
+            <div class="sig-extra">${plaka2 ? "DORSE: " + escapeHTML(upperTR(plaka2)) : "&nbsp;"}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function escapeHTML(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function updatePreview() {
+    let totalViyol = 0;
+    let totalFide = 0;
+    const items = [];
+
+    varieties.forEach(v => {
+      const val = parseInt(v.viyol, 10);
+      const trayCap = parseInt(v.traySize, 10) || 300;
+      if (!isNaN(val) && val > 0) {
+        const rowFide = val * trayCap;
+        totalViyol += val;
+        totalFide += rowFide;
+        items.push({
+          name: v.name,
+          type: v.type,
+          traySize: trayCap,
+          viyol: val,
+          fide: rowFide,
+          bedelsiz: !!(v.custom && v.bedelsiz)
+        });
+      }
+    });
+
+    document.getElementById("totalViyolDisplay").textContent = formatNumberTR(totalViyol);
+    document.getElementById("totalFideDisplay").textContent = `Toplam: ${formatNumberTR(totalFide)} fide`;
+
+    const data = {
+      sira: document.getElementById("inpSira").value,
+      tarih: document.getElementById("inpTarih").value,
+      saat: document.getElementById("inpSaat").value,
+      pasaport: document.getElementById("inpPasaport").value,
+      musteri: document.getElementById("inpMusteri").value,
+      tel: document.getElementById("inpTel").value,
+      ciftci: document.getElementById("inpCiftci").value,
+      ilgiliKisi: document.getElementById("inpIlgiliKisi").value,
+      ilgiliTel: document.getElementById("inpIlgiliTel").value,
+      adres: getFullAddressFromFields(),
+      vd: document.getElementById("inpVd").value,
+      vkn: document.getElementById("inpVkn").value,
+      teslimEden: document.getElementById("inpTeslimEden").value,
+      teslimAlan: document.getElementById("inpTeslimAlan").value,
+      teslimAlanTel: document.getElementById("inpTeslimAlanTel").value,
+      teslimAlanPlaka: document.getElementById("inpTeslimAlanPlaka").value,
+      teslimAlanPlaka2: document.getElementById("inpTeslimAlanPlaka2").value,
+      aciklama: document.getElementById("inpAciklama").value,
+      totalViyol,
+      totalFide,
+      items
+    };
+
+    document.getElementById("copyAsil").innerHTML = renderSlipHTML("asil", data);
+    document.getElementById("copySuret").innerHTML = renderSlipHTML("suret", data);
+  }
+
+  function resetForm() {
+    document.getElementById("inpMusteri").value = "";
+    document.getElementById("inpTel").value = "";
+    document.getElementById("inpCiftci").value = "";
+    document.getElementById("inpIlgiliKisi").value = "";
+    document.getElementById("inpIlgiliTel").value = "";
+    document.getElementById("inpAdres").value = "";
+    document.getElementById("inpIlce").value = "";
+    document.getElementById("inpIl").value = "";
+    document.getElementById("inpVd").value = "";
+    document.getElementById("inpVkn").value = "";
+    document.getElementById("inpTeslimAlan").value = "";
+    document.getElementById("inpTeslimAlanTel").value = "";
+    document.getElementById("inpTeslimAlanPlaka").value = "";
+    document.getElementById("inpTeslimAlanPlaka2").value = "";
+    document.getElementById("inpTeslimAlan").classList.remove("input-error");
+    closeTeslimAlanSuggest();
+    document.getElementById("inpAciklama").value = "";
+    varieties.forEach(v => v.viyol = "");
+
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    document.getElementById("inpSaat").value = `${hh}:${mm}`;
+
+    validateIlgiliKisiPhone(false);
+    handleCustomerInput(false);
+    document.getElementById("cariDropdown").classList.remove("open");
+    renderVarieties();
+    updatePreview();
+  }
+
+  window.addEventListener("afterprint", function () {
+    if (pendingPrintedSira == null) return;
+    var n = pendingPrintedSira;
+    pendingPrintedSira = null;
+    bumpSiraAfterPrint(n);
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeCariModal();
+      closeKayitlarModal();
+      closeRequiredErrorModal();
+      closeTeslimAlanSuggest();
+    } else if (e.key === "F5") {
+      e.preventDefault();
+      resetForm();
+    }
+  });
+
+  loadTeslimAlanMemory();
+  loadSavedTeslimEden();
+
+  document.addEventListener("mousedown", function (e) {
+    if (!e.target.closest(".teslim-ac-wrap")) closeTeslimAlanSuggest();
+  });
+  (function setNowDefaults() {
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, "0");
+    const mo = String(now.getMonth() + 1).padStart(2, "0");
+    const yyyy = now.getFullYear();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const tarihEl = document.getElementById("inpTarih");
+    const saatEl = document.getElementById("inpSaat");
+    if (tarihEl) tarihEl.value = `${dd}/${mo}/${yyyy}`;
+    if (saatEl) saatEl.value = `${hh}:${mm}`;
+  })();
+  renderVarieties();
+  updatePreview();
+  applySiraLock();
+  loadMalTeslimSira(true);
+  if (window.meldusAuth && typeof window.meldusAuth.whenReady === "function") {
+    window.meldusAuth.whenReady(function () {
+      applySiraLock();
+      loadCarilerFromDb();
+      loadMalTeslimSira(false);
+      loadMalTeslimKayitlarFromDb();
+    });
+  } else {
+    loadCarilerFromDb();
+    loadMalTeslimSira(false);
+    loadMalTeslimKayitlarFromDb();
+  }
+  var cariExcelFile = document.getElementById("cariExcelFile");
+  if (cariExcelFile) cariExcelFile.addEventListener("change", handleCariExcelFile);
+</script>
+</body>
+</html>
