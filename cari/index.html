@@ -84,10 +84,21 @@
   .btn-records:hover {
     background: #cbd5e1;
   }
+  #inpSeri[readonly],
   #inpSira[readonly] {
     background: #e2e8f0;
     color: #334155;
     cursor: not-allowed;
+  }
+  .seri-sira-pair {
+    display: grid;
+    grid-template-columns: 70px 1fr;
+    gap: 8px;
+  }
+  #inpSeri {
+    text-align: center;
+    text-transform: uppercase;
+    font-weight: 800;
   }
   label.btn-records {
     display: inline-flex;
@@ -759,12 +770,6 @@
     background: var(--green-hover);
   }
 
-  .action-row-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
   .btn-secondary {
     background: #e2e8f0;
     color: #1e293b;
@@ -778,21 +783,6 @@
 
   .btn-secondary:hover {
     background: #cbd5e1;
-  }
-
-  .btn-pdf {
-    background: var(--blue-soft);
-    color: var(--blue-text);
-    border: 1px solid #bfdbfe;
-    border-radius: 5px;
-    padding: 8px;
-    font-size: 11.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .btn-pdf:hover {
-    background: #dbeafe;
   }
 
   /* SAĞ PANEL - A4 ÖNİZLEME ALANI */
@@ -1273,6 +1263,26 @@
     background: #166534;
   }
 
+  #reprintModalBackdrop,
+  #takenSiraModalBackdrop {
+    z-index: 220;
+  }
+  #inceleModalBackdrop {
+    z-index: 230;
+  }
+  .modal-card.incele-card {
+    width: min(640px, 96vw);
+    max-width: 96vw;
+    max-height: 92vh;
+    background: #cbd5e1;
+    display: flex;
+    flex-direction: column;
+  }
+  .incele-body {
+    overflow: auto;
+    padding: 12px;
+  }
+
   .modal-card.kayitlar-card {
     width: min(1480px, 96vw);
     max-width: 96vw;
@@ -1292,13 +1302,31 @@
     display: flex;
     gap: 8px;
     align-items: center;
+    flex-wrap: wrap;
   }
-  .kayitlar-toolbar input {
+  .kayitlar-toolbar input[type="search"] {
     flex: 1;
+    min-width: 160px;
     border: 1px solid #cbd5e1;
     border-radius: 5px;
     padding: 7px 10px;
     font-size: 12px;
+  }
+  .kayitlar-date-filter {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+  }
+  .kayitlar-date-filter input[type="date"] {
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #0f172a;
   }
   .kayitlar-count {
     font-size: 11px;
@@ -1737,9 +1765,17 @@
           <div class="section-title">BELGE</div>
         </div>
         <div class="form-row-2">
-          <div>
-            <label for="inpSira">Seri / Sıra No</label>
-            <input type="text" id="inpSira" value="20000" inputmode="numeric" readonly oninput="handleSiraInput()" />
+          <div class="seri-sira-pair">
+            <div>
+              <label for="inpSeri">Seri</label>
+              <input type="text" id="inpSeri" value="A" maxlength="4" readonly
+                     oninput="handleSeriInput()" onblur="commitSayacFromMaster()" />
+            </div>
+            <div>
+              <label for="inpSira">Sıra</label>
+              <input type="text" id="inpSira" value="100" inputmode="numeric" readonly
+                     oninput="handleSiraInput()" onblur="commitSayacFromMaster()" />
+            </div>
           </div>
           <div>
             <label for="inpTarih">Teslim Tarihi</label>
@@ -1954,10 +1990,7 @@
       </div>
 
       <button type="button" class="btn-print" onclick="handlePrintAction()">YAZDIR</button>
-      <div class="action-row-2">
-        <button type="button" class="btn-secondary" onclick="resetForm()">YENİ (F5)</button>
-        <button type="button" class="btn-pdf" onclick="handlePrintAction()">PDF AÇ</button>
-      </div>
+      <button type="button" class="btn-secondary" onclick="resetForm()">YENİ (F5)</button>
     </section>
 
     <!-- 3. SÜTUN (SAĞ PANEL): CANLI ÖNİZLEME -->
@@ -2033,10 +2066,34 @@
       </div>
       <div class="modal-body">
         <div class="kayitlar-toolbar">
-          <input type="search" id="kayitlarSearch" placeholder="Seri no, müşteri, tarih ara..." oninput="renderKayitlarList()" />
+          <input type="search" id="kayitlarSearch" placeholder="Seri no, müşteri ara..." oninput="renderKayitlarList()" />
+          <label class="kayitlar-date-filter">Başlangıç
+            <input type="date" id="kayitlarDateFrom" onchange="renderKayitlarList()" />
+          </label>
+          <label class="kayitlar-date-filter">Bitiş
+            <input type="date" id="kayitlarDateTo" onchange="renderKayitlarList()" />
+          </label>
           <span class="kayitlar-count" id="kayitlarCount">0 kayıt</span>
         </div>
         <div class="kayitlar-table-wrap" id="kayitlarTableWrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="inceleModalBackdrop" onclick="if(event.target===this) closeInceleModal()">
+    <div class="modal-card incele-card" role="dialog" aria-modal="true" aria-labelledby="inceleModalTitle">
+      <div class="modal-header">
+        <div class="modal-title" id="inceleModalTitle">Mal teslim önizleme</div>
+        <button type="button" class="modal-close" onclick="closeInceleModal()">×</button>
+      </div>
+      <div class="modal-body incele-body">
+        <div class="a4-fit" id="inceleA4Fit">
+          <div class="a4-sheet" id="inceleA4Sheet">
+            <div class="slip-copy" id="inceleCopyAsil"></div>
+            <div class="cut-divider"></div>
+            <div class="slip-copy" id="inceleCopySuret"></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -2053,6 +2110,37 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-modal-save" onclick="closeRequiredErrorModal()">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="reprintModalBackdrop" onclick="if(event.target===this) closeReprintModal()">
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="reprintModalTitle" aria-describedby="reprintModalText">
+      <div class="modal-header">
+        <div class="modal-title" id="reprintModalTitle">Yeniden yazdır</div>
+        <button type="button" class="modal-close" onclick="closeReprintModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="reprintModalText" style="margin:0;font-size:14px;font-weight:700;color:#0f172a;line-height:1.5;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-modal-cancel" onclick="closeReprintModal()">İptal</button>
+        <button type="button" class="btn-modal-save" onclick="confirmReprintPrint()">Devam</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="takenSiraModalBackdrop" onclick="if(event.target===this) closeTakenSiraModal()">
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="takenSiraModalTitle" aria-describedby="takenSiraModalText">
+      <div class="modal-header">
+        <div class="modal-title" id="takenSiraModalTitle">Bu numara kayıtlı</div>
+        <button type="button" class="modal-close" onclick="closeTakenSiraModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="takenSiraModalText" style="margin:0;font-size:14px;font-weight:700;color:#0f172a;line-height:1.5;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-modal-save" onclick="closeTakenSiraModal()">Tamam</button>
       </div>
     </div>
   </div>
@@ -2501,7 +2589,49 @@
     updatePreview();
   }
 
-  function handlePrintAction() {
+  function getPrintCount(r) {
+    if (!r) return 0;
+    var n = parseInt(r.printCount, 10);
+    if (!isNaN(n) && n > 0) return n;
+    if (r.printed) return 1;
+    return 0;
+  }
+
+  var pendingReprintKey = null;
+
+  function openReprintModal(key, count) {
+    pendingReprintKey = key || null;
+    var rec = key ? findMalTeslimKayit(key) : null;
+    var label = rec ? kayitLabel(rec) : "";
+    var n = count || (rec ? getPrintCount(rec) : 0);
+    var el = document.getElementById("reprintModalText");
+    if (el) {
+      el.textContent = n < 1
+        ? "Bu mal teslim daha önce yazdırıldı."
+        : (label
+          ? "Bu mal teslim (" + label + ") " + n + " defa yazdırıldı."
+          : "Bu mal teslim " + n + " defa yazdırıldı.");
+    }
+    document.getElementById("reprintModalBackdrop").classList.add("open");
+  }
+
+  function closeReprintModal() {
+    pendingReprintKey = null;
+    var el = document.getElementById("reprintModalBackdrop");
+    if (el) el.classList.remove("open");
+  }
+
+  function confirmReprintPrint() {
+    var key = pendingReprintKey;
+    var el = document.getElementById("reprintModalBackdrop");
+    if (el) el.classList.remove("open");
+    pendingReprintKey = null;
+    if (key) loadMalTeslimKayit(key, { forPrint: true });
+    handlePrintAction({ skipReprintConfirm: true });
+  }
+
+  function handlePrintAction(opts) {
+    opts = opts || {};
     if (!validateMalTeslimRequired()) {
       return;
     }
@@ -2509,21 +2639,35 @@
       return;
     }
     var rec = collectMalTeslimRecord();
+    var key = kayitKey(rec);
+    var existing = findMalTeslimKayit(key);
+    var already = existing ? getPrintCount(existing) : 0;
+    var sameOpen = editingKey && editingKey === key;
+    if (!opts.skipReprintConfirm && already >= 1 && sameOpen) {
+      openReprintModal(key, already);
+      return;
+    }
+    if (!sameOpen && existing && rejectTakenSayac(rec.seri, rec.sira)) {
+      return;
+    }
     saveMalTeslimKayit(rec, true).then(function () {
       pendingPrintedSira = rec.sira;
+      pendingPrintedSeri = rec.seri;
+      pendingPrintedWasEdit = editingKey != null;
       window.print();
     });
   }
 
-  function bumpSiraAfterPrint(printedSira) {
-    var stored = NaN;
-    try { stored = parseInt(localStorage.getItem(SIRA_KEY), 10); } catch (e) {}
-    var printed = parseInt(printedSira, 10);
-    var next = Math.max(
-      !isNaN(stored) && stored >= SIRA_MIN ? stored : SIRA_MIN,
-      !isNaN(printed) ? printed + 1 : SIRA_MIN
-    );
-    setSiraDisplay(next);
+  function bumpSiraAfterPrint(printedSira, printedSeri) {
+    var wasEdit = pendingPrintedWasEdit;
+    pendingPrintedWasEdit = false;
+    editingKey = null;
+    if (wasEdit) {
+      loadMalTeslimSira(true);
+      applySiraLock();
+      return;
+    }
+    setSayacFields(printedSeri, (parseInt(printedSira, 10) || SIRA_MIN) + 1);
     persistMalTeslimSira();
     applySiraLock();
     updatePreview();
@@ -2589,28 +2733,112 @@
     return false;
   }
 
-  var SIRA_MIN = 20000;
+  var SIRA_MIN = 100;
+  var SIRA_LEGACY_DEFAULT = 20000;
   var SIRA_KEY = "iklim_mal_teslim_sira";
+  var SERI_KEY = "iklim_mal_teslim_seri";
+  var SAYAC_AT_KEY = "iklim_mal_teslim_sayac_at";
   var pendingPrintedSira = null;
+  var pendingPrintedSeri = null;
+  var pendingPrintedWasEdit = false;
+  var editingKey = null;
 
   function isCariMaster() {
     return !!(window.meldusAuth && typeof window.meldusAuth.isMaster === "function" && window.meldusAuth.isMaster());
   }
 
-  function formatSiraValue(n) {
-    var num = parseInt(n, 10);
-    if (isNaN(num) || num < SIRA_MIN) num = SIRA_MIN;
-    return String(num);
+  function readSeri() {
+    var el = document.getElementById("inpSeri");
+    var s = String(el && el.value || "").toUpperCase().replace(/[^A-Z]/g, "");
+    return s || "A";
+  }
+
+  function readSira() {
+    var n = parseInt(String((document.getElementById("inpSira") || {}).value || "").replace(/\D/g, ""), 10);
+    if (isNaN(n) || n < 1) n = SIRA_MIN;
+    return n;
+  }
+
+  function kayitKey(r) {
+    var seri = String((r && (r.seri || r.siraPrefix)) || "A").toUpperCase().replace(/[^A-Z]/g, "") || "A";
+    var sira = parseInt(r && r.sira, 10);
+    if (isNaN(sira)) sira = 0;
+    return seri + "|" + sira;
+  }
+
+  function kayitLabel(r) {
+    var seri = String((r && (r.seri || r.siraPrefix)) || "A").toUpperCase().replace(/[^A-Z]/g, "") || "A";
+    return seri + (r && r.sira != null ? String(r.sira) : "");
+  }
+
+  function siraTaken(seri, sira, exceptKey) {
+    var key = String(seri || "A").toUpperCase().replace(/[^A-Z]/g, "") + "|" + parseInt(sira, 10);
+    for (var i = 0; i < malTeslimKayitlar.length; i++) {
+      var k = kayitKey(malTeslimKayitlar[i]);
+      if (k === key && k !== exceptKey) return true;
+    }
+    return false;
+  }
+
+  function nextFreeSiraNum(seri, from) {
+    var n = parseInt(from, 10);
+    if (isNaN(n) || n < 1) n = SIRA_MIN;
+    var guard = 0;
+    while (siraTaken(seri, n, null) && guard++ < 1000000) n++;
+    return n;
+  }
+
+  function closeTakenSiraModal() {
+    var el = document.getElementById("takenSiraModalBackdrop");
+    if (el) el.classList.remove("open");
+  }
+
+  function rejectTakenSayac(seri, sira) {
+    if (!siraTaken(seri, sira, editingKey)) return false;
+    var free = nextFreeSiraNum(seri, sira);
+    setSayacFields(seri, free);
+    var msg = document.getElementById("takenSiraModalText");
+    if (msg) {
+      msg.textContent = "Bu numara kayıtlı: " + seri + sira + ". Sonraki boş numara: " + seri + free + ".";
+    }
+    document.getElementById("takenSiraModalBackdrop").classList.add("open");
+    persistMalTeslimSira();
+    updatePreview();
+    return true;
   }
 
   function applySiraLock() {
-    var el = document.getElementById("inpSira");
-    if (!el) return;
     var master = isCariMaster();
-    el.readOnly = !master;
-    el.title = master
-      ? "Seri no — yalnızca master (ARİF) değiştirebilir"
-      : "Seri no kilitli. Yalnızca master kullanıcı müdahale edebilir.";
+    ["inpSeri", "inpSira"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.readOnly = !master;
+      el.title = master
+        ? "Master seri ve sıra değiştirebilir. Yazdırınca sıra +1 artar."
+        : "Kilitli. Yalnızca master kullanıcı müdahale edebilir.";
+    });
+  }
+
+  function setSayacFields(seri, sira) {
+    var sEl = document.getElementById("inpSeri");
+    var nEl = document.getElementById("inpSira");
+    var s = String(seri || "A").toUpperCase().replace(/[^A-Z]/g, "") || "A";
+    var n = parseInt(sira, 10);
+    if (isNaN(n) || n < 1) n = SIRA_MIN;
+    if (sEl) sEl.value = s;
+    if (nEl) nEl.value = String(n);
+  }
+
+  function handleSeriInput() {
+    if (!isCariMaster()) {
+      applySiraLock();
+      loadMalTeslimSira(true);
+      return;
+    }
+    var el = document.getElementById("inpSeri");
+    el.value = String(el.value || "").toUpperCase().replace(/[^A-Z]/g, "");
+    if (el.value) persistMalTeslimSira();
+    updatePreview();
   }
 
   function handleSiraInput() {
@@ -2620,58 +2848,131 @@
       return;
     }
     var el = document.getElementById("inpSira");
-    var digits = String(el.value || "").replace(/\D/g, "");
-    el.value = digits;
+    el.value = String(el.value || "").replace(/\D/g, "");
+    if (el.value) persistMalTeslimSira();
+    updatePreview();
+  }
+
+  function commitSayacFromMaster() {
+    if (!isCariMaster()) {
+      applySiraLock();
+      return;
+    }
+    if (editingKey) {
+      updatePreview();
+      return;
+    }
+    var seri = readSeri();
+    var sira = readSira();
+    if (rejectTakenSayac(seri, sira)) return;
+    setSayacFields(seri, sira);
     persistMalTeslimSira();
     updatePreview();
   }
 
-  function setSiraDisplay(n) {
-    var el = document.getElementById("inpSira");
-    if (!el) return;
-    el.value = formatSiraValue(n);
-  }
-
   async function loadMalTeslimSira(localOnly) {
+    var seri = "A";
     var n = SIRA_MIN;
+    var localAt = 0;
+    var keepLocal = false;
     try {
-      var local = parseInt(localStorage.getItem(SIRA_KEY), 10);
-      if (!isNaN(local) && local >= SIRA_MIN) n = local;
+      var ls = localStorage.getItem(SERI_KEY);
+      var ln = parseInt(localStorage.getItem(SIRA_KEY), 10);
+      localAt = parseInt(localStorage.getItem(SAYAC_AT_KEY), 10) || 0;
+      if (ls) seri = String(ls).toUpperCase().replace(/[^A-Z]/g, "") || "A";
+      if (!isNaN(ln) && ln >= 1) n = ln;
     } catch (e) {}
+    if (!malTeslimKayitlar.length && n === SIRA_LEGACY_DEFAULT) n = SIRA_MIN;
     if (!localOnly) {
       var client = getCariClient();
       if (client) {
-        var res = await client.from("cari_sayac").select("sira").eq("id", "mal_teslim").maybeSingle();
-        if (!res.error && res.data && parseInt(res.data.sira, 10) >= SIRA_MIN) {
-          n = Math.max(n, parseInt(res.data.sira, 10));
+        var res = await client.from("cari_sayac").select("sira,on_ek,updated_at").eq("id", "mal_teslim").maybeSingle();
+        if (res.error && /on_ek|column/i.test(res.error.message || "")) {
+          res = await client.from("cari_sayac").select("sira,updated_at").eq("id", "mal_teslim").maybeSingle();
+        }
+        if (!res.error && res.data) {
+          var dbAt = res.data.updated_at ? Date.parse(res.data.updated_at) : 0;
+          var dbIsNewer = !localAt || dbAt >= localAt;
+          if (dbIsNewer) {
+            var dbN = parseInt(res.data.sira, 10);
+            if (res.data.on_ek != null && String(res.data.on_ek).trim() !== "") {
+              seri = String(res.data.on_ek).toUpperCase().replace(/[^A-Z]/g, "") || seri;
+            }
+            if (!malTeslimKayitlar.length && dbN === SIRA_LEGACY_DEFAULT) dbN = SIRA_MIN;
+            if (!isNaN(dbN) && dbN >= 1) n = dbN;
+          } else {
+            keepLocal = true;
+          }
         }
       }
     }
-    setSiraDisplay(n);
-    try { localStorage.setItem(SIRA_KEY, formatSiraValue(n)); } catch (e) {}
+    setSayacFields(seri, n);
+    try {
+      localStorage.setItem(SERI_KEY, seri);
+      localStorage.setItem(SIRA_KEY, String(n));
+    } catch (e) {}
+    if (keepLocal) persistMalTeslimSira();
     updatePreview();
   }
 
   function persistMalTeslimSira() {
-    var el = document.getElementById("inpSira");
-    var n = parseInt(el && el.value, 10);
-    if (isNaN(n) || n < SIRA_MIN) {
-      setSiraDisplay(SIRA_MIN);
-      n = SIRA_MIN;
-    }
-    try { localStorage.setItem(SIRA_KEY, String(n)); } catch (e) {}
+    var seriEl = document.getElementById("inpSeri");
+    var typed = String(seriEl && seriEl.value || "").toUpperCase().replace(/[^A-Z]/g, "");
+    if (!typed) return;
+    var seri = typed;
+    var n = readSira();
+    try {
+      localStorage.setItem(SERI_KEY, seri);
+      localStorage.setItem(SIRA_KEY, String(n));
+      localStorage.setItem(SAYAC_AT_KEY, String(Date.now()));
+    } catch (e) {}
     var client = getCariClient();
     if (!client) return;
-    client.from("cari_sayac").upsert({ id: "mal_teslim", sira: n }, { onConflict: "id" }).then(function (res) {
-      if (res.error && /relation.*cari_sayac|could not find the table/i.test(res.error.message || "")) {
+    client.from("cari_sayac").upsert(
+      { id: "mal_teslim", sira: n, on_ek: seri, updated_at: new Date().toISOString() },
+      { onConflict: "id" }
+    ).then(function (res) {
+      if (res.error && /on_ek|column/i.test(res.error.message || "")) {
+        client.from("cari_sayac").upsert({ id: "mal_teslim", sira: n, updated_at: new Date().toISOString() }, { onConflict: "id" });
+      } else if (res.error && /relation.*cari_sayac|could not find the table/i.test(res.error.message || "")) {
         showToast("Seri no tablosu yok. Supabase’de meldus/sql/cari_sayac.sql çalıştırın.");
       }
     });
   }
 
   var KAYITLAR_KEY = "iklim_mal_teslim_kayitlar_v1";
+  var SILINEN_KEY = "iklim_mal_teslim_silinen_v1";
   var malTeslimKayitlar = [];
   var malTeslimTableWarned = false;
+
+  function loadSilinenKayitlar() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(SILINEN_KEY) || "[]");
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveSilinenKayitlar(list) {
+    try { localStorage.setItem(SILINEN_KEY, JSON.stringify(list || [])); } catch (e) {}
+  }
+
+  function isSilinenKayit(key) {
+    return loadSilinenKayitlar().indexOf(String(key)) >= 0;
+  }
+
+  function markSilinenKayit(key) {
+    var list = loadSilinenKayitlar();
+    key = String(key);
+    if (list.indexOf(key) < 0) list.push(key);
+    saveSilinenKayitlar(list);
+  }
+
+  function unmarkSilinenKayit(key) {
+    key = String(key);
+    saveSilinenKayitlar(loadSilinenKayitlar().filter(function (k) { return k !== key; }));
+  }
 
   (function loadKayitlarLocal() {
     try {
@@ -2702,8 +3003,10 @@
       }
     });
     return {
-      sira: parseInt(document.getElementById("inpSira").value, 10) || SIRA_MIN,
-      siraText: String(document.getElementById("inpSira").value || ""),
+      seri: readSeri(),
+      sira: readSira(),
+      siraPrefix: readSeri(),
+      siraText: readSeri() + String(readSira()),
       tarih: document.getElementById("inpTarih").value,
       saat: document.getElementById("inpSaat").value,
       pasaport: document.getElementById("inpPasaport").value,
@@ -2741,10 +3044,10 @@
   }
 
   function upsertKayitLocal(rec) {
-    var sira = parseInt(rec.sira, 10);
+    var key = kayitKey(rec);
     var idx = -1;
     for (var i = 0; i < malTeslimKayitlar.length; i++) {
-      if (parseInt(malTeslimKayitlar[i].sira, 10) === sira) {
+      if (kayitKey(malTeslimKayitlar[i]) === key) {
         idx = i;
         break;
       }
@@ -2752,6 +3055,9 @@
     if (idx >= 0) malTeslimKayitlar[idx] = rec;
     else malTeslimKayitlar.unshift(rec);
     malTeslimKayitlar.sort(function (a, b) {
+      var sa = String(a.seri || a.siraPrefix || "A");
+      var sb = String(b.seri || b.siraPrefix || "A");
+      if (sa !== sb) return sa < sb ? 1 : -1;
       return (parseInt(b.sira, 10) || 0) - (parseInt(a.sira, 10) || 0);
     });
     try { localStorage.setItem(KAYITLAR_KEY, JSON.stringify(malTeslimKayitlar)); } catch (e) {}
@@ -2759,26 +3065,54 @@
 
   async function saveMalTeslimKayit(rec, fromPrint) {
     if (!rec) rec = collectMalTeslimRecord();
+    rec.seri = String(rec.seri || rec.siraPrefix || "A").toUpperCase().replace(/[^A-Z]/g, "") || "A";
     rec.sira = parseInt(rec.sira, 10) || SIRA_MIN;
+    if (!isCariMaster()) {
+      var locked = findMalTeslimKayit(kayitKey(rec));
+      if (locked) {
+        if (!fromPrint) return;
+        rec = Object.assign({}, locked);
+        rec.seri = String(rec.seri || rec.siraPrefix || "A").toUpperCase().replace(/[^A-Z]/g, "") || "A";
+      }
+    }
+    rec.sira = parseInt(rec.sira, 10) || SIRA_MIN;
+    rec.siraPrefix = rec.seri;
+    rec.siraText = rec.seri + String(rec.sira);
     rec.updated_at = new Date().toISOString();
     if (fromPrint) {
+      var prev = findMalTeslimKayit(kayitKey(rec));
+      rec.printCount = getPrintCount(prev || rec) + 1;
       rec.printed = true;
       rec.printed_at = rec.updated_at;
+    } else if (rec.printCount == null) {
+      var keep = findMalTeslimKayit(kayitKey(rec));
+      rec.printCount = getPrintCount(keep || rec);
     }
+    unmarkSilinenKayit(kayitKey(rec));
     upsertKayitLocal(rec);
     if (fromPrint) rememberTeslimAlanFromRec(rec);
     renderKayitlarList();
-    if (fromPrint) showToast("Mal teslim kaydedildi · seri " + rec.sira);
+    if (fromPrint) showToast("Mal teslim kaydedildi · " + rec.siraText);
     var client = getCariClient();
     if (!client) return;
     var row = {
+      seri: rec.seri,
       sira: rec.sira,
       tarih: rec.tarih || "",
       saat: rec.saat || "",
       musteri: rec.musteri || "",
       payload: rec
     };
-    var res = await client.from("mal_teslimler").upsert(row, { onConflict: "sira" });
+    var res = await client.from("mal_teslimler").upsert(row, { onConflict: "seri,sira" });
+    if (res.error && /on conflict|constraint/i.test(res.error.message || "")) {
+      res = await client.from("mal_teslimler").upsert({
+        sira: rec.sira,
+        tarih: rec.tarih || "",
+        saat: rec.saat || "",
+        musteri: rec.musteri || "",
+        payload: rec
+      }, { onConflict: "sira" });
+    }
     if (res.error) {
       if (/relation.*mal_teslimler|could not find the table/i.test(res.error.message || "")) {
         if (!malTeslimTableWarned) {
@@ -2798,7 +3132,10 @@
     var size = 1000;
     var from = 0;
     while (true) {
-      var res = await client.from("mal_teslimler").select("sira,tarih,saat,musteri,payload,updated_at").order("sira", { ascending: false }).range(from, from + size - 1);
+      var res = await client.from("mal_teslimler").select("seri,sira,tarih,saat,musteri,payload,updated_at").order("updated_at", { ascending: false }).range(from, from + size - 1);
+      if (res.error && /seri|column/i.test(res.error.message || "")) {
+        res = await client.from("mal_teslimler").select("sira,tarih,saat,musteri,payload,updated_at").order("sira", { ascending: false }).range(from, from + size - 1);
+      }
       if (res.error) {
         if (/relation.*mal_teslimler|could not find the table/i.test(res.error.message || "")) return;
         return;
@@ -2810,30 +3147,53 @@
       if (from > 20000) break;
     }
     var bySira = {};
-    malTeslimKayitlar.forEach(function (r) { bySira[parseInt(r.sira, 10)] = r; });
+    malTeslimKayitlar.forEach(function (r) { bySira[kayitKey(r)] = r; });
     all.forEach(function (row) {
       var rec = row.payload && typeof row.payload === "object" ? row.payload : {};
-      rec.sira = row.sira;
+      rec.seri = String(row.seri || rec.seri || rec.siraPrefix || "A").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (/[0-9]/.test(rec.seri)) rec.seri = rec.seri.replace(/[0-9]/g, "") || "A";
+      rec.seri = rec.seri.replace(/[^A-Z]/g, "") || "A";
+      rec.sira = parseInt(row.sira, 10) || rec.sira;
+      rec.siraPrefix = rec.seri;
+      rec.siraText = rec.seri + String(rec.sira);
       rec.tarih = rec.tarih || row.tarih || "";
       rec.saat = rec.saat || row.saat || "";
       rec.musteri = rec.musteri || row.musteri || "";
       rec.updated_at = rec.updated_at || row.updated_at;
-      var local = bySira[row.sira];
+      var key = kayitKey(rec);
+      if (isSilinenKayit(key)) return;
+      var local = bySira[key];
       if (!local || String(rec.updated_at || "") >= String(local.updated_at || "")) {
-        bySira[row.sira] = rec;
+        bySira[key] = rec;
       }
     });
     malTeslimKayitlar = Object.keys(bySira).map(function (k) { return bySira[k]; });
     malTeslimKayitlar.sort(function (a, b) {
+      var sa = String(a.seri || "A");
+      var sb = String(b.seri || "A");
+      if (sa !== sb) return sa < sb ? 1 : -1;
       return (parseInt(b.sira, 10) || 0) - (parseInt(a.sira, 10) || 0);
     });
     try { localStorage.setItem(KAYITLAR_KEY, JSON.stringify(malTeslimKayitlar)); } catch (e) {}
     loadTeslimAlanMemory();
     renderKayitlarList();
+    if (editingKey == null) loadMalTeslimSira(true);
+  }
+
+  function toInputDate(d) {
+    var mm = String(d.getMonth() + 1).padStart(2, "0");
+    var dd = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + mm + "-" + dd;
   }
 
   function openKayitlarModal() {
     document.getElementById("kayitlarModalBackdrop").classList.add("open");
+    var now = new Date();
+    var from = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+    var fromEl = document.getElementById("kayitlarDateFrom");
+    var toEl = document.getElementById("kayitlarDateTo");
+    if (fromEl) fromEl.value = toInputDate(from);
+    if (toEl) toEl.value = toInputDate(now);
     renderKayitlarList();
     loadMalTeslimKayitlarFromDb();
     var inp = document.getElementById("kayitlarSearch");
@@ -2845,55 +3205,175 @@
     if (el) el.classList.remove("open");
   }
 
+  function kayitTarihKey(s) {
+    var t = String(s || "").trim();
+    var m = t.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+    if (m) {
+      return m[3] + String(m[2]).padStart(2, "0") + String(m[1]).padStart(2, "0");
+    }
+    m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return m[1] + m[2] + m[3];
+    return "";
+  }
+
   function renderKayitlarList() {
     var wrap = document.getElementById("kayitlarTableWrap");
     var countEl = document.getElementById("kayitlarCount");
     if (!wrap) return;
     var q = normalizeTR((document.getElementById("kayitlarSearch") || {}).value || "");
+    var fromEl = document.getElementById("kayitlarDateFrom");
+    var toEl = document.getElementById("kayitlarDateTo");
+    var fromKey = fromEl && fromEl.value ? fromEl.value.replace(/-/g, "") : "";
+    var toKey = toEl && toEl.value ? toEl.value.replace(/-/g, "") : "";
     var rows = malTeslimKayitlar.filter(function (r) {
+      if (fromKey || toKey) {
+        var dk = kayitTarihKey(r.tarih);
+        if (!dk) return false;
+        if (fromKey && dk < fromKey) return false;
+        if (toKey && dk > toKey) return false;
+      }
       if (!q) return true;
-      var blob = normalizeTR([r.sira, r.siraText, r.tarih, r.musteri, r.teslimEden, r.teslimAlan, r.teslimAlanTel, r.teslimAlanPlaka, r.teslimAlanPlaka2, r.ciftci].join(" "));
+      var blob = normalizeTR([r.seri, r.sira, r.siraText, r.tarih, r.musteri, r.teslimEden, r.teslimAlan, r.teslimAlanTel, r.teslimAlanPlaka, r.teslimAlanPlaka2, r.ciftci].join(" "));
       return blob.indexOf(q) !== -1;
     });
     if (countEl) countEl.textContent = rows.length + " kayıt";
     if (!rows.length) {
-      wrap.innerHTML = '<div class="kayitlar-empty">Henüz mal teslim kaydı yok. Yalnızca Yazdır veya PDF AÇ ile eklenir.</div>';
+      var filtered = !!(q || fromKey || toKey);
+      wrap.innerHTML = filtered
+        ? '<div class="kayitlar-empty">Bu süzgece uyan kayıt yok.</div>'
+        : '<div class="kayitlar-empty">Henüz mal teslim kaydı yok. Yalnızca Yazdır ile eklenir.</div>';
       return;
     }
     wrap.innerHTML = '<table class="kayitlar-table"><thead><tr>' +
-      "<th>Seri</th><th>Tarih</th><th>Müşteri</th><th>Viyol / Fide</th><th>Teslim</th><th></th>" +
+      "<th>Seri</th><th>Tarih</th><th>Müşteri</th><th>Viyol / Fide</th><th>Teslim eden</th><th>Teslim alan</th><th></th>" +
       "</tr></thead><tbody>" +
       rows.map(function (r) {
-        var teslim = escapeHTML([r.teslimEden, r.teslimAlan].filter(Boolean).join(" → "));
-        var teslimMeta = [r.teslimAlanTel, r.teslimAlanPlaka, r.teslimAlanPlaka2].filter(Boolean).join(" · ");
-        var printed = r.printed ? "Yazdırıldı" : "Taslak";
+        var teslimAlanMeta = [r.teslimAlanTel, r.teslimAlanPlaka, r.teslimAlanPlaka2].filter(Boolean).join(" · ");
+        var pc = getPrintCount(r);
+        var printed = pc > 0 ? (pc + " defa yazdırıldı") : "Henüz yazdırılmadı";
         return "<tr>" +
-          "<td><strong>" + escapeHTML(r.siraText || r.sira) + "</strong><div class=\"kayitlar-meta\">" + printed + "</div></td>" +
+          "<td><strong>" + escapeHTML(kayitLabel(r)) + "</strong><div class=\"kayitlar-meta\">" + printed + "</div></td>" +
           "<td>" + escapeHTML(r.tarih || "") + "<div class=\"kayitlar-meta\">" + escapeHTML(r.saat || "") + "</div></td>" +
           "<td>" + escapeHTML(r.musteri || "—") + "</td>" +
           "<td>" + formatNumberTR(r.totalViyol || 0) + " viyol<div class=\"kayitlar-meta\">" + formatNumberTR(r.totalFide || 0) + " fide</div></td>" +
-          "<td>" + (teslim || "—") + (teslimMeta ? "<div class=\"kayitlar-meta\">" + escapeHTML(teslimMeta) + "</div>" : "") + "</td>" +
+          "<td>" + escapeHTML(r.teslimEden || "—") + "</td>" +
+          "<td>" + escapeHTML(r.teslimAlan || "—") + (teslimAlanMeta ? "<div class=\"kayitlar-meta\">" + escapeHTML(teslimAlanMeta) + "</div>" : "") + "</td>" +
           "<td><div class=\"kayitlar-actions\">" +
-          "<button type=\"button\" onclick=\"loadMalTeslimKayit(" + parseInt(r.sira, 10) + ")\">Aç</button>" +
-          "<button type=\"button\" onclick=\"printMalTeslimKayit(" + parseInt(r.sira, 10) + ")\">Yazdır</button>" +
-          "<button type=\"button\" onclick=\"deleteMalTeslimKayit(" + parseInt(r.sira, 10) + ")\">Sil</button>" +
+          "<button type=\"button\" onclick='openInceleKayit(" + JSON.stringify(kayitKey(r)) + ")'>İncele</button>" +
+          "<button type=\"button\" onclick='printMalTeslimKayit(" + JSON.stringify(kayitKey(r)) + ")'>Yazdır</button>" +
+          (isCariMaster() ? "<button type=\"button\" onclick='deleteMalTeslimKayit(" + JSON.stringify(kayitKey(r)) + ")'>Sil</button>" : "") +
           "</div></td></tr>";
       }).join("") +
       "</tbody></table>";
   }
 
-  function findMalTeslimKayit(sira) {
-    var n = parseInt(sira, 10);
+  function findMalTeslimKayit(key) {
+    var want = String(key || "");
     for (var i = 0; i < malTeslimKayitlar.length; i++) {
-      if (parseInt(malTeslimKayitlar[i].sira, 10) === n) return malTeslimKayitlar[i];
+      if (kayitKey(malTeslimKayitlar[i]) === want) return malTeslimKayitlar[i];
     }
     return null;
   }
 
-  function loadMalTeslimKayit(sira) {
+  function slipDataFromKayit(rec) {
+    var items = Array.isArray(rec.items) ? rec.items.slice() : [];
+    if (!items.length && Array.isArray(rec.varieties)) {
+      rec.varieties.forEach(function (v) {
+        var val = parseInt(v.viyol, 10);
+        var trayCap = parseInt(v.traySize, 10) || 300;
+        if (!isNaN(val) && val > 0) {
+          items.push({
+            name: v.name,
+            type: v.type,
+            traySize: trayCap,
+            viyol: val,
+            fide: val * trayCap,
+            bedelsiz: !!(v.custom && v.bedelsiz)
+          });
+        }
+      });
+    }
+    var totalViyol = rec.totalViyol;
+    var totalFide = rec.totalFide;
+    if (totalViyol == null || totalFide == null) {
+      totalViyol = 0;
+      totalFide = 0;
+      items.forEach(function (it) {
+        totalViyol += parseInt(it.viyol, 10) || 0;
+        totalFide += parseInt(it.fide, 10) || 0;
+      });
+    }
+    return {
+      seri: rec.seri || rec.siraPrefix || "A",
+      sira: rec.sira,
+      tarih: rec.tarih || "",
+      saat: rec.saat || "",
+      pasaport: rec.pasaport || "",
+      musteri: rec.musteri || "",
+      tel: rec.tel || "",
+      ciftci: rec.ciftci || "",
+      ilgiliKisi: rec.ilgiliKisi || "",
+      ilgiliTel: rec.ilgiliTel || "",
+      adres: rec.adres || buildCombinedAddress(rec.adres, rec.ilce, rec.il),
+      vd: rec.vd || "",
+      vkn: rec.vkn || "",
+      teslimEden: rec.teslimEden || "",
+      teslimAlan: rec.teslimAlan || "",
+      teslimAlanTel: rec.teslimAlanTel || "",
+      teslimAlanPlaka: rec.teslimAlanPlaka || "",
+      teslimAlanPlaka2: rec.teslimAlanPlaka2 || "",
+      aciklama: rec.aciklama || "",
+      totalViyol: totalViyol,
+      totalFide: totalFide,
+      items: items
+    };
+  }
+
+  function scaleIncelePreview() {
+    var fit = document.getElementById("inceleA4Fit");
+    var sheet = document.getElementById("inceleA4Sheet");
+    if (!fit || !sheet) return;
+    sheet.style.transform = "none";
+    fit.style.height = "";
+    var naturalW = sheet.offsetWidth;
+    var naturalH = sheet.offsetHeight;
+    var avail = fit.clientWidth;
+    if (!naturalW || !avail) return;
+    var s = Math.min(1, avail / naturalW);
+    sheet.style.transform = "scale(" + s + ")";
+    fit.style.height = Math.ceil(naturalH * s) + "px";
+  }
+
+  function closeInceleModal() {
+    var el = document.getElementById("inceleModalBackdrop");
+    if (el) el.classList.remove("open");
+  }
+
+  function openInceleKayit(key) {
+    var rec = findMalTeslimKayit(key);
+    if (!rec) return;
+    var data = slipDataFromKayit(rec);
+    var title = document.getElementById("inceleModalTitle");
+    if (title) title.textContent = "Önizleme · " + kayitLabel(rec);
+    document.getElementById("inceleCopyAsil").innerHTML = renderSlipHTML("incele-asil", data);
+    document.getElementById("inceleCopySuret").innerHTML = renderSlipHTML("incele-suret", data);
+    document.getElementById("inceleModalBackdrop").classList.add("open");
+    requestAnimationFrame(function () {
+      scaleIncelePreview();
+      requestAnimationFrame(scaleIncelePreview);
+    });
+  }
+
+  function loadMalTeslimKayit(sira, opts) {
+    opts = opts || {};
+    if (!isCariMaster() && !opts.forPrint) {
+      showToast("Kayıt düzenleme yalnızca master kullanıcıya açık.");
+      return;
+    }
     var rec = findMalTeslimKayit(sira);
     if (!rec) return;
-    document.getElementById("inpSira").value = rec.siraText || String(rec.sira);
+    editingKey = kayitKey(rec);
+    setSayacFields(rec.seri || rec.siraPrefix || "A", rec.sira);
     applySiraLock();
     document.getElementById("inpTarih").value = rec.tarih || "";
     document.getElementById("inpSaat").value = rec.saat || "";
@@ -2935,22 +3415,53 @@
     renderVarieties();
     updatePreview();
     closeKayitlarModal();
-    showToast("Kayıt açıldı · seri " + rec.sira);
+    if (!opts.forPrint) showToast("Güncelleme · " + kayitLabel(rec));
   }
 
   function printMalTeslimKayit(sira) {
-    loadMalTeslimKayit(sira);
-    handlePrintAction();
+    var rec = findMalTeslimKayit(sira);
+    if (!rec) return;
+    if (getPrintCount(rec) >= 1) {
+      openReprintModal(kayitKey(rec), getPrintCount(rec));
+      return;
+    }
+    loadMalTeslimKayit(sira, { forPrint: true });
+    handlePrintAction({ skipReprintConfirm: true });
   }
 
-  function deleteMalTeslimKayit(sira) {
-    var n = parseInt(sira, 10);
-    if (!confirm("Seri " + n + " kaydı silinsin mi?")) return;
-    malTeslimKayitlar = malTeslimKayitlar.filter(function (r) { return parseInt(r.sira, 10) !== n; });
+  async function deleteMalTeslimKayit(sira) {
+    if (!isCariMaster()) {
+      showToast("Kayıt silme yalnızca master kullanıcıya açık.");
+      return;
+    }
+    var rec = findMalTeslimKayit(sira);
+    if (!rec) return;
+    if (!confirm(kayitLabel(rec) + " kaydı silinsin mi?")) return;
+    var key = kayitKey(rec);
+    var seri = String(rec.seri || rec.siraPrefix || "A").toUpperCase().replace(/[^A-Z]/g, "") || "A";
+    var num = parseInt(rec.sira, 10);
+    malTeslimKayitlar = malTeslimKayitlar.filter(function (r) { return kayitKey(r) !== key; });
+    markSilinenKayit(key);
     try { localStorage.setItem(KAYITLAR_KEY, JSON.stringify(malTeslimKayitlar)); } catch (e) {}
     renderKayitlarList();
     var client = getCariClient();
-    if (client) client.from("mal_teslimler").delete().eq("sira", n);
+    if (!client) {
+      showToast("Kayıt silindi.");
+      return;
+    }
+    var res = await client.from("mal_teslimler").delete().eq("seri", seri).eq("sira", num);
+    if (!isNaN(num)) {
+      var res2 = await client.from("mal_teslimler").delete().eq("seri", seri + String(num));
+      if (!res2.error) res = res2;
+    }
+    if (res.error && /column|seri/i.test(res.error.message || "") && !isNaN(num)) {
+      res = await client.from("mal_teslimler").delete().eq("sira", num);
+    }
+    if (res.error) {
+      showToast("Yerelde silindi. Sunucu: " + (res.error.message || "silinemedi"));
+      return;
+    }
+    showToast("Kayıt silindi · " + kayitLabel(rec));
   }
 
   var TESLIM_ALAN_MEM_KEY = "iklim_teslim_alan_v1";
@@ -3779,7 +4290,8 @@
 
         <div class="slip-center-title-block">
           <div class="slip-doc-title">MAL TESLİM FİŞİ</div>
-          <div class="slip-seri-inline">Seri No: ${escapeHTML(upperTR(data.sira))}</div>
+          <div class="slip-seri-inline">Seri: ${escapeHTML(upperTR(data.seri || "A"))}</div>
+          <div class="slip-seri-inline">Sıra No: ${escapeHTML(String(data.sira || ""))}</div>
         </div>
 
         <div class="slip-right-company">
@@ -3905,7 +4417,8 @@
     document.getElementById("totalFideDisplay").textContent = `Toplam: ${formatNumberTR(totalFide)} fide`;
 
     const data = {
-      sira: document.getElementById("inpSira").value,
+      seri: readSeri(),
+      sira: readSira(),
       tarih: document.getElementById("inpTarih").value,
       saat: document.getElementById("inpSaat").value,
       pasaport: document.getElementById("inpPasaport").value,
@@ -3949,6 +4462,8 @@
   }
 
   function resetForm() {
+    editingKey = null;
+    loadMalTeslimSira(true);
     document.getElementById("inpMusteri").value = "";
     document.getElementById("inpTel").value = "";
     document.getElementById("inpCiftci").value = "";
@@ -3983,8 +4498,11 @@
   window.addEventListener("afterprint", function () {
     if (pendingPrintedSira == null) return;
     var n = pendingPrintedSira;
+    var s = pendingPrintedSeri;
     pendingPrintedSira = null;
-    bumpSiraAfterPrint(n);
+    pendingPrintedSeri = null;
+    bumpSiraAfterPrint(n, s);
+    resetForm();
   });
 
   window.addEventListener("keydown", (e) => {
@@ -3992,6 +4510,9 @@
       closeCariModal();
       closeKayitlarModal();
       closeRequiredErrorModal();
+      closeReprintModal();
+      closeTakenSiraModal();
+      closeInceleModal();
       closeTeslimAlanSuggest();
     } else if (e.key === "F5") {
       e.preventDefault();
@@ -4028,6 +4549,7 @@
   if (window.meldusAuth && typeof window.meldusAuth.whenReady === "function") {
     window.meldusAuth.whenReady(function () {
       applySiraLock();
+      renderKayitlarList();
       loadCarilerFromDb();
       loadMalTeslimSira(false);
       loadMalTeslimKayitlarFromDb();
