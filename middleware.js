@@ -10,8 +10,8 @@ export default function middleware(request) {
   if (path.startsWith('/urunler/yedikule-marul-fidesi')) return;
   if (path === '/meldus' || path.startsWith('/meldus/')) return;
   if (path === '/alacak' || path.startsWith('/alacak/')) return;
+  if (path === '/cari' || path.startsWith('/cari/')) return;
   if (path === '/arif' || path.startsWith('/arif/')) return;
-  if (path === '/pdf' || path.startsWith('/pdf/')) return;
   if (path === '/en' || path === '/en/' || path.startsWith('/en/')) return;
 
   // Statik dosyalar - yönlendirme yapma

@@ -28,9 +28,15 @@
       "permanent": true
     },
     {
-      "source": "/pdf",
-      "destination": "/pdf/",
+      "source": "/cari",
+      "destination": "/cari/",
       "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/cari/",
+      "destination": "/cari/index.html"
     }
   ]
 }

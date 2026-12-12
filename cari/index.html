@@ -523,6 +523,23 @@
     font-size: 13px !important;
     height: 30px;
     padding: 4px 5px !important;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  .variety-input::-webkit-outer-spin-button,
+  .variety-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .viyol-ac-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 76px;
+    justify-self: center;
+  }
+  .viyol-ac-wrap .teslim-ac-dd {
+    min-width: 76px;
+    max-height: 200px;
   }
 
   .btn-del-variety {
@@ -717,9 +734,10 @@
     position: relative;
   }
   .teslim-ac-dd {
+    left: 0;
     right: 0;
-    max-height: 180px;
-    z-index: 70;
+    max-height: 240px;
+    z-index: 80;
   }
 
   .btn-print {
@@ -794,27 +812,40 @@
     min-width: 0;
   }
 
-  /* A4 KAĞIT */
-  .a4-sheet {
+  /* A4 KAĞIT — yazdırma ile aynı ölçü (192×281 mm, 9pt) */
+  .a4-fit {
     width: 100%;
-    max-width: 540px;
-    min-height: 764px;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .a4-sheet {
+    width: 192mm;
+    height: 281mm;
+    max-width: none;
+    min-height: 0;
     background: #ffffff;
     box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
-    padding: 12px 16px;
+    padding: 0 1mm;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    color: #111827;
+    color: #000000;
     flex-shrink: 0;
+    transform-origin: top center;
+    overflow: hidden;
   }
 
   .slip-copy {
-    min-height: 364px;
+    min-height: 0;
+    height: 138mm;
+    max-height: 138mm;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    gap: 3px;
+    gap: 1mm;
+    overflow: hidden;
   }
 
   .cut-divider {
@@ -829,7 +860,7 @@
     display: grid;
     grid-template-columns: 1.5fr 0.7fr 1.1fr;
     align-items: stretch;
-    gap: 6px;
+    gap: 2px;
     flex-shrink: 0;
     margin-bottom: 4px;
   }
@@ -842,8 +873,8 @@
   }
 
   .slip-slot {
-    min-height: 8.4px;
-    line-height: 1.22;
+    min-height: 0;
+    line-height: 1.06;
     white-space: normal;
     overflow: visible;
     overflow-wrap: anywhere;
@@ -851,31 +882,32 @@
   }
 
   .slip-top-contact {
-    font-size: 8px;
+    font-size: 9pt;
     font-weight: 700;
-    color: #0f172a;
+    color: #000000;
+    text-transform: uppercase;
   }
 
   .slip-center-title-block {
     text-align: center;
     min-width: 0;
-    padding-top: 10px;
+    padding-top: 2mm;
   }
 
   .slip-doc-title {
-    font-size: 12.5px;
+    font-size: 9pt;
     font-weight: 800;
     letter-spacing: 0.3px;
-    color: #0f172a;
-    line-height: 1.1;
+    color: #000000;
+    line-height: 1.06;
     white-space: nowrap;
   }
 
   .slip-seri-inline {
-    font-size: 10px;
+    font-size: 9pt;
     font-weight: 800;
-    color: #0f172a;
-    line-height: 1.15;
+    color: #000000;
+    line-height: 1.06;
     white-space: nowrap;
     margin-top: 2px;
   }
@@ -896,22 +928,22 @@
 
   .company-info-text {
     text-align: left;
-    font-size: 5.8px;
-    line-height: 1.14;
-    color: #0f172a;
+    font-size: 9pt;
+    line-height: 1.06;
+    color: #000000;
   }
 
   .company-info-text strong {
     display: block;
-    font-size: 6.3px;
+    font-size: 9pt;
     font-weight: 800;
-    color: #0f172a;
+    color: #000000;
     margin-bottom: 1px;
   }
 
   .company-logo-box {
-    width: 48px;
-    height: 48px;
+    width: 24mm;
+    height: 24mm;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -923,29 +955,31 @@
     height: 100%;
     object-fit: contain;
     display: block;
+    filter: none;
   }
 
   .slip-sayin {
     font-weight: 800;
-    font-size: 8px;
+    font-size: 9pt;
     text-transform: uppercase;
-    margin-top: 5px;
+    margin-top: 1.4mm;
   }
 
   .slip-customer-name {
     font-weight: 800;
-    font-size: 8px;
+    font-size: 9pt;
     text-transform: uppercase;
   }
 
   .slip-customer-line {
-    font-size: 7.2px;
+    font-size: 9pt;
     font-weight: 700;
-    color: #0f172a;
+    color: #000000;
+    text-transform: uppercase;
   }
 
   .slip-passport {
-    font-size: 7.2px;
+    font-size: 9pt;
     font-weight: 700;
     text-align: left;
     margin-top: 3px;
@@ -954,24 +988,24 @@
 
   .slip-datetime {
     text-align: right;
-    line-height: 1.18;
+    line-height: 1.06;
     flex-shrink: 0;
-    font-size: 7.2px;
+    font-size: 9pt;
     font-weight: 700;
-    color: #0f172a;
+    color: #000000;
     margin-top: 4px;
   }
 
   /* TABLO: satırlar sık; kalan boşluk TOPLAM’ın üstünde, satır aralarında değil */
   .slip-table-box {
     border: 1.2px solid #000000;
-    border-radius: 6px;
+    border-radius: 1.6mm;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     flex: 1 1 auto;
-    min-height: 168px;
+    min-height: 52mm;
   }
 
   .slip-table {
@@ -991,27 +1025,28 @@
   .slip-total-table td {
     box-sizing: border-box;
     vertical-align: middle;
-    padding: 2px 4px;
+    padding: 1px 3px;
   }
 
   .slip-table th {
-    font-size: 7.2px;
+    font-size: 9pt;
     font-weight: 800;
     color: #000000;
     border: none;
-    height: 14px;
+    height: auto;
   }
 
   .slip-table td {
-    font-size: 7.4px;
+    font-size: 9pt;
     font-weight: 600;
-    line-height: 1.15;
+    line-height: 1.06;
     color: #000000;
     border: none;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     height: auto;
+    text-transform: uppercase;
   }
 
   .slip-empty-row td {
@@ -1047,23 +1082,25 @@
   }
 
   .slip-total-table td {
-    font-size: 7.5px;
+    font-size: 9pt;
     font-weight: 800;
-    padding: 1.5px 4px;
-    line-height: 1.12;
+    padding: 1px 3px;
+    line-height: 1.06;
     color: #000000;
     border: none;
+    text-transform: uppercase;
   }
 
   .slip-note-row {
-    font-size: 6.9px;
+    font-size: 9pt;
     color: #000000;
-    padding: 1px 4px;
-    line-height: 1.12;
+    padding: 1px 3px;
+    line-height: 1.06;
     font-style: italic;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    text-transform: uppercase;
   }
 
   /* ALT YASAL METİN VE İMZALAR — kopyanın alt kenarına yaslı */
@@ -1074,13 +1111,13 @@
     gap: 6px;
     flex-shrink: 0;
     margin-top: auto;
-    padding-top: 6px;
-    padding-bottom: 2px;
+    padding-top: 2mm;
+    padding-bottom: 0.5mm;
   }
 
   .legal-text {
-    font-size: 6.2px;
-    line-height: 1.16;
+    font-size: 9pt;
+    line-height: 1.06;
     color: #000000;
   }
 
@@ -1099,7 +1136,8 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    padding: 0 28px;
+    padding: 0 20px;
+    margin-top: 2px;
   }
 
   .sig-col {
@@ -1109,26 +1147,27 @@
   }
 
   .sig-title {
-    font-size: 7.4px;
+    font-size: 9pt;
     font-weight: 700;
     color: #000000;
-    line-height: 1.12;
+    line-height: 1.06;
   }
 
   .sig-person {
-    font-size: 7.4px;
+    font-size: 9pt;
     font-weight: 700;
     color: #000000;
     margin-top: 1px;
-    line-height: 1.12;
+    line-height: 1.06;
+    text-transform: uppercase;
   }
 
   .sig-extra {
-    font-size: 6.6px;
+    font-size: 9pt;
     font-weight: 700;
     color: #000000;
     margin-top: 1px;
-    line-height: 1.12;
+    line-height: 1.06;
   }
 
   /* CARİ EKLE / KAYDET MODALI */
@@ -1235,10 +1274,19 @@
   }
 
   .modal-card.kayitlar-card {
-    max-width: 920px;
-    max-height: 88vh;
+    width: min(1480px, 96vw);
+    max-width: 96vw;
+    max-height: 90vh;
     display: flex;
     flex-direction: column;
+  }
+  @media (min-width: 1100px) {
+    .modal-card.kayitlar-card {
+      width: min(1480px, 94vw);
+    }
+    .kayitlar-table {
+      font-size: 13px;
+    }
   }
   .kayitlar-toolbar {
     display: flex;
@@ -1260,7 +1308,7 @@
   }
   .kayitlar-table-wrap {
     overflow: auto;
-    max-height: calc(88vh - 140px);
+    max-height: calc(90vh - 140px);
     border: 1px solid #e2e8f0;
     border-radius: 6px;
   }
@@ -1383,6 +1431,12 @@
       overflow: hidden !important;
       height: auto !important;
     }
+    .a4-fit {
+      display: block !important;
+      width: auto !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
     .a4-sheet {
       box-shadow: none !important;
       max-width: none !important;
@@ -1392,6 +1446,7 @@
       max-height: 281mm !important;
       padding: 0 1mm !important;
       margin: 0 auto !important;
+      transform: none !important;
       display: flex !important;
       flex-direction: column !important;
       justify-content: space-between !important;
@@ -1435,11 +1490,11 @@
       line-height: 1.04 !important;
     }
     .company-logo-box {
-      width: 40px !important;
-      height: 40px !important;
+      width: 24mm !important;
+      height: 24mm !important;
     }
     .company-logo-box img {
-      filter: grayscale(100%) contrast(150%) !important;
+      filter: none !important;
     }
     .slip-table-box {
       border-color: #000000 !important;
@@ -1857,6 +1912,7 @@
             <input type="text" id="inpTeslimAlan" placeholder="Ad Soyad" autocomplete="off"
                    oninput="this.classList.remove('input-error'); handleTeslimAlanSuggest('name');"
                    onfocus="handleTeslimAlanSuggest('name')"
+                   onclick="handleTeslimAlanSuggest('name')"
                    onkeydown="handleTeslimAlanKey(event, 'name')"
                    onblur="maybeRememberTeslimAlan()" />
             <div class="cari-dropdown teslim-ac-dd" id="teslimAlanDdName"></div>
@@ -1906,10 +1962,12 @@
 
     <!-- 3. SÜTUN (SAĞ PANEL): CANLI ÖNİZLEME -->
     <section class="preview-wrapper">
-      <div class="a4-sheet" id="a4Sheet">
-        <div class="slip-copy" id="copyAsil"></div>
-        <div class="cut-divider"></div>
-        <div class="slip-copy" id="copySuret"></div>
+      <div class="a4-fit" id="a4Fit">
+        <div class="a4-sheet" id="a4Sheet">
+          <div class="slip-copy" id="copyAsil"></div>
+          <div class="cut-divider"></div>
+          <div class="slip-copy" id="copySuret"></div>
+        </div>
       </div>
     </section>
 
@@ -2006,7 +2064,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="/meldus/auth.js"></script>
 <script>
-  const LOCAL_LOGO_URL = "/meldus/logo.png";
+  const LOCAL_LOGO_URL = "/meldus/logo-iklim.jpg";
   const TRAY_OPTIONS = [300, 171, 128, 210];
   const MIN_TABLE_ROWS = 6;
   const MAX_TABLE_ROWS = 8;
@@ -3023,10 +3081,11 @@
         return as - bs;
       });
     }
-    return out.slice(0, 12);
+    return out.slice(0, 24);
   }
 
   function handleTeslimAlanSuggest(field) {
+    closeViyolSuggest();
     persistTeslimAlanLast();
     updatePreview();
     var ddId = teslimAlanDdId(field);
@@ -3034,11 +3093,6 @@
     var inp = document.getElementById(teslimAlanInputId(field));
     var dd = document.getElementById(ddId);
     if (!inp || !dd) return;
-    if (!String(inp.value || "").trim()) {
-      dd.classList.remove("open");
-      dd.innerHTML = "";
-      return;
-    }
     teslimAlanAcList = filterTeslimAlanMemory(field, inp.value);
     teslimAlanAcIndex = -1;
     if (!teslimAlanAcList.length) {
@@ -3438,8 +3492,14 @@
             </label>` : ""}
           </div>
           ${trayCell}
-          <input type="number" min="0" class="variety-input" value="${v.viyol}"
-                 oninput="updateVarietyValue(${idx}, this.value)" />
+          <div class="viyol-ac-wrap teslim-ac-wrap">
+            <input type="text" inputmode="numeric" class="variety-input" value="${v.viyol}"
+                   autocomplete="off"
+                   oninput="updateVarietyValue(${idx}, this.value); handleViyolSuggest(${idx})"
+                   onfocus="handleViyolSuggest(${idx})"
+                   onclick="handleViyolSuggest(${idx})" />
+            <div class="cari-dropdown teslim-ac-dd" id="viyolDd${idx}"></div>
+          </div>
           ${v.custom
             ? `<button type="button" class="btn-del-variety" onclick="removeVariety(${idx})" title="Çeşidi kaldır">×</button>`
             : `<span></span>`}
@@ -3459,8 +3519,69 @@
     updatePreview();
   }
 
+  function collectViyolSuggestions(varietyName, typed) {
+    var key = normalizeTR(varietyName);
+    var seen = {};
+    var out = [];
+    function add(n) {
+      var v = parseInt(n, 10);
+      if (isNaN(v) || v <= 0) return;
+      if (seen[v]) return;
+      seen[v] = true;
+      out.push(v);
+    }
+    (malTeslimKayitlar || []).forEach(function (r) {
+      (r.items || []).forEach(function (it) {
+        if (!key || normalizeTR(it.name) === key) add(it.viyol);
+      });
+      (r.varieties || []).forEach(function (it) {
+        if (!key || normalizeTR(it.name) === key) add(it.viyol);
+      });
+    });
+    varieties.forEach(function (v) { add(v.viyol); });
+    var q = String(typed || "").replace(/\D/g, "");
+    if (q) out = out.filter(function (n) { return String(n).indexOf(q) === 0; });
+    out.sort(function (a, b) { return b - a; });
+    return out.slice(0, 16);
+  }
+
+  function closeViyolSuggest(exceptIdx) {
+    for (var i = 0; i < MAX_TABLE_ROWS; i++) {
+      if (exceptIdx != null && i === exceptIdx) continue;
+      var el = document.getElementById("viyolDd" + i);
+      if (el) el.classList.remove("open");
+    }
+  }
+
+  function handleViyolSuggest(index) {
+    closeTeslimAlanSuggest();
+    closeViyolSuggest(index);
+    var v = varieties[index];
+    var dd = document.getElementById("viyolDd" + index);
+    if (!v || !dd) return;
+    var list = collectViyolSuggestions(v.name, v.viyol);
+    if (!list.length) {
+      dd.classList.remove("open");
+      dd.innerHTML = "";
+      return;
+    }
+    dd.innerHTML = list.map(function (n) {
+      return '<div class="cari-dropdown-item" onmousedown="selectViyolSuggest(event,' + index + ',' + n + ')">' +
+        '<div class="cari-dd-name">' + n + "</div></div>";
+    }).join("");
+    dd.classList.add("open");
+  }
+
+  function selectViyolSuggest(ev, index, n) {
+    if (ev) ev.preventDefault();
+    updateVarietyValue(index, String(n));
+    var inp = document.querySelectorAll(".variety-input")[index];
+    if (inp) inp.value = String(n);
+    closeViyolSuggest();
+  }
+
   function updateVarietyValue(index, val) {
-    const parsed = parseInt(val, 10);
+    const parsed = parseInt(String(val || "").replace(/\D/g, ""), 10);
     if (!isNaN(parsed) && parsed > 0) {
       var varietyBox = document.getElementById("varietyListContainer");
       if (varietyBox) varietyBox.classList.remove("input-error");
@@ -3478,7 +3599,7 @@
       }
     }
 
-    varieties[index].viyol = val;
+    varieties[index].viyol = String(val || "").replace(/\D/g, "");
     updatePreview();
   }
 
@@ -3592,7 +3713,7 @@
     return `
       <img src="${LOCAL_LOGO_URL}" alt="İKLİM FİDE Logo"
            onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
-      <div style="display:none; width:48px; height:48px;">${fallbackSVG}</div>
+      <div style="display:none; width:24mm; height:24mm;">${fallbackSVG}</div>
     `;
   }
 
@@ -3809,6 +3930,22 @@
 
     document.getElementById("copyAsil").innerHTML = renderSlipHTML("asil", data);
     document.getElementById("copySuret").innerHTML = renderSlipHTML("suret", data);
+    scaleA4Preview();
+  }
+
+  function scaleA4Preview() {
+    var fit = document.getElementById("a4Fit");
+    var sheet = document.getElementById("a4Sheet");
+    if (!fit || !sheet) return;
+    sheet.style.transform = "none";
+    fit.style.height = "";
+    var naturalW = sheet.offsetWidth;
+    var naturalH = sheet.offsetHeight;
+    var avail = fit.clientWidth;
+    if (!naturalW || !avail) return;
+    var s = Math.min(1, avail / naturalW);
+    sheet.style.transform = "scale(" + s + ")";
+    fit.style.height = Math.ceil(naturalH * s) + "px";
   }
 
   function resetForm() {
@@ -3866,7 +4003,10 @@
   loadSavedTeslimEden();
 
   document.addEventListener("mousedown", function (e) {
-    if (!e.target.closest(".teslim-ac-wrap")) closeTeslimAlanSuggest();
+    if (!e.target.closest(".teslim-ac-wrap")) {
+      closeTeslimAlanSuggest();
+      closeViyolSuggest();
+    }
   });
   (function setNowDefaults() {
     const now = new Date();
@@ -3882,6 +4022,7 @@
   })();
   renderVarieties();
   updatePreview();
+  window.addEventListener("resize", scaleA4Preview);
   applySiraLock();
   loadMalTeslimSira(true);
   if (window.meldusAuth && typeof window.meldusAuth.whenReady === "function") {
