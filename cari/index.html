@@ -819,7 +819,9 @@
     width: 100%;
     display: flex;
     justify-content: center;
-    overflow: hidden;
+    align-items: flex-start;
+    overflow: visible;
+    flex: 0 0 auto;
   }
 
   .a4-sheet {
@@ -848,6 +850,32 @@
     justify-content: flex-start;
     gap: 1mm;
     overflow: hidden;
+  }
+
+  /* Matbu irsaliye: kenar payı + ASIL/SURET eşit; 2. nüsha alta */
+  .a4-sheet.a4-sheet-matbu {
+    width: 192mm;
+    height: 281mm;
+    padding: 0 3mm;
+    box-sizing: border-box;
+  }
+  .a4-sheet.a4-sheet-matbu .slip-copy {
+    height: 136.5mm;
+    max-height: 136.5mm;
+    gap: 0;
+    overflow: hidden;
+  }
+  /* A: 2. nüshayı matbu SURET hizasına indir */
+  .a4-sheet.a4-sheet-matbu .cut-divider {
+    margin: 0;
+    height: 8mm;
+    border-top: none;
+    background: transparent;
+    flex-shrink: 0;
+  }
+  .a4-sheet.a4-sheet-matbu .slip-copy-suret {
+    padding-top: 0;
+    box-sizing: border-box;
   }
 
   .cut-divider {
@@ -919,6 +947,185 @@
     flex-direction: column;
     align-items: stretch;
     min-width: 0;
+  }
+
+  /* Matbu irsaliye — yalnızca doldurulacak alanlar (ölçü: boş form) */
+  .slip-matbu {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .matbu-header {
+    display: flex;
+    flex-direction: column;
+    height: 50mm;
+    flex-shrink: 0;
+    gap: 0.3mm;
+  }
+  .matbu-top {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    column-gap: 4mm;
+    min-height: 0;
+  }
+  .matbu-customer {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-top: 1mm;
+    min-width: 0;
+  }
+  .matbu-cari-name {
+    min-height: calc(9pt * 1.15 * 2);
+    max-height: calc(9pt * 1.15 * 2);
+    line-height: 1.15;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .matbu-dates-right {
+    align-self: end;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    font-size: 9pt;
+    font-weight: 700;
+    line-height: 1.15;
+    padding-top: 3.6mm;
+    gap: 0.4mm;
+  }
+  .matbu-mid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    column-gap: 4mm;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .matbu-passport {
+    min-height: 0;
+    line-height: 1.15;
+    font-size: 9pt;
+    font-weight: 700;
+  }
+  .matbu-date-fiili-saat {
+    text-align: right;
+    font-size: 9pt;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  .matbu-table tr.slip-empty-row td {
+    height: 3.2mm;
+    min-height: 3.2mm;
+    line-height: 3.2mm;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .matbu-table-zone {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin-top: 0.5mm;
+    border: none;
+    overflow: hidden;
+  }
+  .matbu-thead-spacer {
+    height: 4.5mm;
+    flex-shrink: 0;
+  }
+  .matbu-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    flex: 0 0 auto;
+  }
+  .matbu-table td {
+    border: none !important;
+    background: transparent !important;
+    font-size: 9pt;
+    font-weight: 700;
+    line-height: 1.1;
+    padding: 0.35mm 2mm;
+    vertical-align: middle;
+    text-transform: uppercase;
+    color: #000;
+  }
+  .matbu-table col.col-cinsi { width: 50%; }
+  .matbu-table col.col-miktar { width: 16%; }
+  .matbu-table col.col-birim { width: 14%; }
+  .matbu-table col.col-viyol { width: 20%; }
+  .matbu-table td.col-cinsi { text-align: left; }
+  .matbu-table td.col-miktar,
+  .matbu-table td.col-birim,
+  .matbu-table td.col-viyol { text-align: center; }
+  .matbu-table tr.matbu-total-row td {
+    font-weight: 800;
+    padding-top: 1.2mm;
+  }
+  .matbu-note {
+    margin-top: auto;
+    margin-bottom: 7mm; /* 2 satır yukarı */
+    align-self: flex-start;
+    max-width: 100%;
+    box-sizing: border-box;
+    font-size: 8pt;
+    font-weight: 400;
+    padding: 0.3mm 2mm 0.5mm;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-transform: none;
+  }
+  .matbu-footer {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    margin-top: auto;
+    min-height: 0;
+    padding-top: 0.5mm;
+    padding-bottom: 0.5mm;
+  }
+  .matbu-sigs {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 0 10mm;
+    margin-top: 1mm;
+  }
+  .matbu-sig {
+    text-align: center;
+    min-width: 38mm;
+    max-width: 48%;
+  }
+  .matbu-sig-eden {
+    transform: translateX(2ch);
+  }
+  .matbu-sig-alan {
+    transform: translateX(3ch);
+  }
+  .matbu-sig-label-pad {
+    height: 7.5mm;
+    flex-shrink: 0;
+  }
+  .matbu-sig .sig-person {
+    margin-top: 0;
+    padding-top: 0.3mm;
+    line-height: 1.05;
+  }
+  .matbu-sig .sig-extra,
+  .matbu-sig-meta {
+    font-size: 8pt;
+    font-weight: 700;
+    line-height: 1.05;
+    margin-top: 0.2mm;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .slip-right-top {
@@ -1447,6 +1654,10 @@
   }
 
   @media print {
+    @page {
+      size: A4 portrait;
+      margin: 7mm 8mm;
+    }
     html,
     body {
       background: #ffffff !important;
@@ -1619,6 +1830,98 @@
       color: #000000 !important;
       background: transparent !important;
     }
+    .a4-sheet.a4-sheet-matbu {
+      width: 192mm !important;
+      height: 281mm !important;
+      max-height: 281mm !important;
+      padding: 0 3mm !important;
+      box-sizing: border-box !important;
+      justify-content: flex-start !important;
+      overflow: hidden !important;
+      page-break-after: always !important;
+      break-after: page !important;
+    }
+    .a4-sheet.a4-sheet-matbu .slip-copy {
+      height: 136.5mm !important;
+      max-height: 136.5mm !important;
+      gap: 0 !important;
+      overflow: hidden !important;
+    }
+    .a4-sheet.a4-sheet-matbu .cut-divider {
+      margin: 0 !important;
+      height: 8mm !important;
+      border-top: none !important;
+    }
+    .a4-sheet.a4-sheet-matbu .slip-copy-suret {
+      padding-top: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .matbu-note {
+      margin-top: auto !important;
+      margin-bottom: 7mm !important;
+      align-self: flex-start !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+      font-size: 8pt !important;
+      font-weight: 400 !important;
+      line-height: 1.1 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-transform: none !important;
+    }
+    .matbu-footer {
+      margin-top: auto !important;
+      min-height: 0 !important;
+      padding-top: 0.5mm !important;
+      padding-bottom: 0.5mm !important;
+    }
+    .matbu-sigs {
+      padding: 0 6mm !important;
+      margin-top: 1mm !important;
+    }
+    .matbu-table-zone {
+      min-height: 0 !important;
+      overflow: hidden !important;
+    }
+    .matbu-sig-meta {
+      font-size: 8pt !important;
+      line-height: 1.05 !important;
+      white-space: nowrap !important;
+    }
+    .matbu-sig-eden {
+      transform: translateX(2ch) !important;
+    }
+    .matbu-sig-alan {
+      transform: translateX(3ch) !important;
+    }
+    .matbu-header { height: 50mm !important; }
+    .matbu-cari-name {
+      min-height: calc(9pt * 1.15 * 2) !important;
+      max-height: calc(9pt * 1.15 * 2) !important;
+    }
+    .matbu-passport {
+      min-height: 0 !important;
+    }
+    .matbu-dates-right {
+      padding-top: 3.6mm !important;
+    }
+    .matbu-table tr.slip-empty-row td {
+      height: 3.2mm !important;
+      min-height: 3.2mm !important;
+      line-height: 3.2mm !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+    .matbu-thead-spacer { height: 4.5mm !important; }
+    .matbu-sig-label-pad { height: 7.5mm !important; }
+    .matbu-sig .sig-person { margin-top: 0 !important; padding-top: 0.3mm !important; }
+    .matbu-table td {
+      border: none !important;
+      background: transparent !important;
+    }
+    .matbu-table-zone {
+      border: none !important;
+    }
 
     .slip-top-contact,
     .slip-customer-name,
@@ -1784,8 +2087,8 @@
 
   <!-- SEKMELER -->
   <nav class="tabs-bar">
-    <div class="tab">İrsaliye</div>
-    <div class="tab active">Mal Teslim</div>
+    <div class="tab" data-doc-mode="irsaliye" onclick="switchDocMode('irsaliye')">İrsaliye</div>
+    <div class="tab active" data-doc-mode="mal_teslim" onclick="switchDocMode('mal_teslim')">Mal Teslim</div>
     <div class="tab">Tahsilat Makbuzu</div>
     <div class="tab">Tediye Makbuzu</div>
   </nav>
@@ -2032,9 +2335,9 @@
     <section class="preview-wrapper">
       <div class="a4-fit" id="a4Fit">
         <div class="a4-sheet" id="a4Sheet">
-          <div class="slip-copy" id="copyAsil"></div>
+          <div class="slip-copy slip-copy-asil" id="copyAsil"></div>
           <div class="cut-divider"></div>
-          <div class="slip-copy" id="copySuret"></div>
+          <div class="slip-copy slip-copy-suret" id="copySuret"></div>
         </div>
       </div>
     </section>
@@ -2124,9 +2427,9 @@
       <div class="modal-body incele-body">
         <div class="a4-fit" id="inceleA4Fit">
           <div class="a4-sheet" id="inceleA4Sheet">
-            <div class="slip-copy" id="inceleCopyAsil"></div>
+            <div class="slip-copy slip-copy-asil" id="inceleCopyAsil"></div>
             <div class="cut-divider"></div>
-            <div class="slip-copy" id="inceleCopySuret"></div>
+            <div class="slip-copy slip-copy-suret" id="inceleCopySuret"></div>
           </div>
         </div>
       </div>
@@ -2197,7 +2500,38 @@
     </div>
   </div>
 
-  <div class="toast" id="toastBox"></div>
+  <div class="toast" id="toastBox" hidden></div>
+
+  <div class="modal-backdrop" id="alertModalBackdrop" onclick="if(event.target===this) closeAlertModal()">
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="alertModalTitle" aria-describedby="alertModalText">
+      <div class="modal-header">
+        <div class="modal-title" id="alertModalTitle">Uyarı</div>
+        <button type="button" class="modal-close" onclick="closeAlertModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="alertModalText" style="margin:0;font-size:14px;font-weight:700;color:#0f172a;line-height:1.5;white-space:pre-wrap;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-modal-save" id="alertModalOkBtn" onclick="closeAlertModal()">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirmModalBackdrop" onclick="if(event.target===this) cancelConfirmModal()">
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalText">
+      <div class="modal-header">
+        <div class="modal-title" id="confirmModalTitle">Onay</div>
+        <button type="button" class="modal-close" onclick="cancelConfirmModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalText" style="margin:0;font-size:14px;font-weight:700;color:#0f172a;line-height:1.5;white-space:pre-wrap;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-modal-cancel" onclick="cancelConfirmModal()">İptal</button>
+        <button type="button" class="btn-modal-save" id="confirmModalOkBtn" onclick="acceptConfirmModal()">Evet</button>
+      </div>
+    </div>
+  </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/meldus/config.js"></script>
@@ -2235,6 +2569,13 @@
     }
     cariSupabase = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
     return cariSupabase;
+  }
+
+  function requireCariClient(silent) {
+    var client = getCariClient();
+    if (client) return client;
+    if (!silent) showToast("Veritabanı bağlantısı yok. meldus/config.js içindeki Supabase ayarlarını kontrol edin.");
+    return null;
   }
 
   function rowToCari(row) {
@@ -2495,12 +2836,60 @@
     { id: "v4", name: "VERNELİA", type: "MARUL", traySize: 300, viyol: "", custom: false }
   ];
 
+  var pendingConfirmResolve = null;
+
+  function closeAlertModal() {
+    var el = document.getElementById("alertModalBackdrop");
+    if (el) el.classList.remove("open");
+  }
+
+  function showAlertModal(msg, title) {
+    var text = document.getElementById("alertModalText");
+    var ttl = document.getElementById("alertModalTitle");
+    if (text) text.textContent = String(msg || "");
+    if (ttl) ttl.textContent = title || "Uyarı";
+    var el = document.getElementById("alertModalBackdrop");
+    if (el) el.classList.add("open");
+    var btn = document.getElementById("alertModalOkBtn");
+    if (btn) setTimeout(function () { btn.focus(); }, 30);
+  }
+
   function showToast(msg) {
-    const t = document.getElementById("toastBox");
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => t.classList.remove("show"), 5000);
+    showAlertModal(msg, "Uyarı");
+  }
+
+  function cancelConfirmModal() {
+    var el = document.getElementById("confirmModalBackdrop");
+    if (el) el.classList.remove("open");
+    if (pendingConfirmResolve) {
+      var resolve = pendingConfirmResolve;
+      pendingConfirmResolve = null;
+      resolve(false);
+    }
+  }
+
+  function acceptConfirmModal() {
+    var el = document.getElementById("confirmModalBackdrop");
+    if (el) el.classList.remove("open");
+    if (pendingConfirmResolve) {
+      var resolve = pendingConfirmResolve;
+      pendingConfirmResolve = null;
+      resolve(true);
+    }
+  }
+
+  function showConfirmModal(msg, title) {
+    return new Promise(function (resolve) {
+      pendingConfirmResolve = resolve;
+      var text = document.getElementById("confirmModalText");
+      var ttl = document.getElementById("confirmModalTitle");
+      if (text) text.textContent = String(msg || "");
+      if (ttl) ttl.textContent = title || "Onay";
+      var el = document.getElementById("confirmModalBackdrop");
+      if (el) el.classList.add("open");
+      var btn = document.getElementById("confirmModalOkBtn");
+      if (btn) setTimeout(function () { btn.focus(); }, 30);
+    });
   }
 
   function normalizeTR(str) {
@@ -2720,11 +3109,12 @@
     var n = count || (rec ? getPrintCount(rec) : 0);
     var el = document.getElementById("reprintModalText");
     if (el) {
+      var cfg = docCfg();
       el.textContent = n < 1
-        ? "Bu mal teslim daha önce yazdırıldı."
+        ? cfg.reprintOne
         : (label
-          ? "Bu mal teslim (" + label + ") " + n + " defa yazdırıldı."
-          : "Bu mal teslim " + n + " defa yazdırıldı.");
+          ? cfg.reprintMany + " (" + label + ") " + n + " defa yazdırıldı."
+          : cfg.reprintMany + " " + n + " defa yazdırıldı.");
     }
     document.getElementById("reprintModalBackdrop").classList.add("open");
   }
@@ -2748,7 +3138,7 @@
     });
   }
 
-  function handlePrintAction(opts) {
+  async function handlePrintAction(opts) {
     opts = opts || {};
     if (!validateMalTeslimRequired()) {
       return;
@@ -2756,6 +3146,13 @@
     if (!validateIlgiliKisiPhone(true)) {
       return;
     }
+    if (!requireCariClient()) return;
+
+    if (!editingKey && !opts.skipSayacRefresh) {
+      await loadMalTeslimKayitlarFromDb();
+      await loadMalTeslimSira(false);
+    }
+
     var rec = collectMalTeslimRecord();
     var key = kayitKey(rec);
     var existing = findMalTeslimKayit(key);
@@ -2772,7 +3169,12 @@
       openPrintCopiesModal();
       return;
     }
-    pendingPrintRecord = rec;
+
+    showToast("Veritabanına kaydediliyor…");
+    var saved = await saveMalTeslimKayit(rec, true);
+    if (!saved) return;
+
+    pendingPrintRecord = null;
     pendingPrintedSira = rec.sira;
     pendingPrintedSeri = rec.seri;
     pendingPrintedWasEdit = editingKey != null;
@@ -2780,17 +3182,18 @@
     window.print();
   }
 
-  function bumpSiraAfterPrint(printedSira, printedSeri) {
+  async function bumpSiraAfterPrint(printedSira, printedSeri) {
     var wasEdit = pendingPrintedWasEdit;
     pendingPrintedWasEdit = false;
     editingKey = null;
     if (wasEdit) {
-      loadMalTeslimSira(true);
+      await loadMalTeslimSira(false);
       applySiraLock();
       return;
     }
     setSayacFields(printedSeri, (parseInt(printedSira, 10) || SIRA_MIN) + 1);
-    persistMalTeslimSira();
+    await persistMalTeslimSira();
+    await loadMalTeslimSira(false);
     applySiraLock();
     updatePreview();
   }
@@ -2857,14 +3260,96 @@
 
   var SIRA_MIN = 100;
   var SIRA_LEGACY_DEFAULT = 20000;
-  var SIRA_KEY = "iklim_mal_teslim_sira";
-  var SERI_KEY = "iklim_mal_teslim_seri";
-  var SAYAC_AT_KEY = "iklim_mal_teslim_sayac_at";
+  var DOC_MODES = {
+    mal_teslim: {
+      id: "mal_teslim",
+      tab: "Mal Teslim",
+      slipTitle: "MAL TESLİM FİŞİ",
+      kayitlarTitle: "Mal Teslim Kayıtları",
+      inceleTitle: "Mal teslim önizleme",
+      emptyKayit: "Henüz mal teslim kaydı yok. Yalnızca Yazdır ile veritabanına eklenir.",
+      savedToast: "Mal teslim kaydedildi",
+      reprintOne: "Bu mal teslim daha önce yazdırıldı.",
+      reprintMany: "Bu mal teslim",
+      sayacId: "mal_teslim",
+      table: "mal_teslimler",
+      sqlHint: "meldus/sql/mal_teslimler.sql"
+    },
+    irsaliye: {
+      id: "irsaliye",
+      tab: "İrsaliye",
+      slipTitle: "SEVK İRSALİYESİ",
+      kayitlarTitle: "İrsaliye Kayıtları",
+      inceleTitle: "İrsaliye önizleme",
+      emptyKayit: "Henüz irsaliye kaydı yok. Yalnızca Yazdır ile veritabanına eklenir.",
+      savedToast: "İrsaliye kaydedildi",
+      reprintOne: "Bu irsaliye daha önce yazdırıldı.",
+      reprintMany: "Bu irsaliye",
+      sayacId: "irsaliye",
+      table: "irsaliyeler",
+      sqlHint: "meldus/sql/irsaliyeler.sql"
+    }
+  };
+  var currentDocMode = "mal_teslim";
+  var SAYAC_ID = DOC_MODES.mal_teslim.sayacId;
+  var KAYIT_TABLE = DOC_MODES.mal_teslim.table;
+  var KAYIT_SQL_HINT = DOC_MODES.mal_teslim.sqlHint;
+  var tableWarnedByMode = { mal_teslim: false, irsaliye: false };
   var pendingPrintedSira = null;
   var pendingPrintedSeri = null;
   var pendingPrintedWasEdit = false;
   var pendingPrintRecord = null;
   var editingKey = null;
+
+  function docCfg() {
+    return DOC_MODES[currentDocMode] || DOC_MODES.mal_teslim;
+  }
+
+  function applyDocStorageKeys() {
+    var c = docCfg();
+    SAYAC_ID = c.sayacId;
+    KAYIT_TABLE = c.table;
+    KAYIT_SQL_HINT = c.sqlHint;
+  }
+
+  function applyDocModeUi() {
+    var c = docCfg();
+    document.querySelectorAll(".tabs-bar .tab[data-doc-mode]").forEach(function (el) {
+      el.classList.toggle("active", el.getAttribute("data-doc-mode") === currentDocMode);
+    });
+    var kayitTitle = document.getElementById("kayitlarModalTitle");
+    if (kayitTitle) kayitTitle.textContent = c.kayitlarTitle;
+    var inceleTitle = document.getElementById("inceleModalTitle");
+    if (inceleTitle) inceleTitle.textContent = c.inceleTitle;
+    var isMatbu = currentDocMode === "irsaliye";
+    ["a4Sheet", "inceleA4Sheet"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.toggle("a4-sheet-matbu", isMatbu);
+    });
+  }
+
+  function switchDocMode(mode) {
+    if (!DOC_MODES[mode]) return;
+    if (mode === currentDocMode) {
+      applyDocModeUi();
+      return;
+    }
+    currentDocMode = mode;
+    applyDocStorageKeys();
+    applyDocModeUi();
+    editingKey = null;
+    printCopiesAsked = false;
+    pendingPrintRecord = null;
+    pendingPrintedSira = null;
+    pendingPrintedSeri = null;
+    pendingReprintKey = null;
+    malTeslimKayitlar = [];
+    applySiraLock();
+    renderKayitlarList();
+    loadMalTeslimSira(false);
+    loadMalTeslimKayitlarFromDb();
+    updatePreview();
+  }
 
   function isCariMaster() {
     return !!(window.meldusAuth && typeof window.meldusAuth.isMaster === "function" && window.meldusAuth.isMaster());
@@ -2993,116 +3478,79 @@
     updatePreview();
   }
 
-  async function loadMalTeslimSira(localOnly) {
+  async function loadMalTeslimSira(skipNetwork) {
+    if (skipNetwork) {
+      updatePreview();
+      return true;
+    }
+    var client = requireCariClient();
+    if (!client) {
+      setSayacFields("A", SIRA_MIN);
+      updatePreview();
+      return false;
+    }
     var seri = "A";
     var n = SIRA_MIN;
-    var localAt = 0;
-    var keepLocal = false;
-    try {
-      var ls = localStorage.getItem(SERI_KEY);
-      var ln = parseInt(localStorage.getItem(SIRA_KEY), 10);
-      localAt = parseInt(localStorage.getItem(SAYAC_AT_KEY), 10) || 0;
-      if (ls) seri = String(ls).toUpperCase().replace(/[^A-Z]/g, "") || "A";
-      if (!isNaN(ln) && ln >= 1) n = ln;
-    } catch (e) {}
-    if (!malTeslimKayitlar.length && n === SIRA_LEGACY_DEFAULT) n = SIRA_MIN;
-    if (!localOnly) {
-      var client = getCariClient();
-      if (client) {
-        var res = await client.from("cari_sayac").select("sira,on_ek,updated_at").eq("id", "mal_teslim").maybeSingle();
-        if (res.error && /on_ek|column/i.test(res.error.message || "")) {
-          res = await client.from("cari_sayac").select("sira,updated_at").eq("id", "mal_teslim").maybeSingle();
-        }
-        if (!res.error && res.data) {
-          var dbAt = res.data.updated_at ? Date.parse(res.data.updated_at) : 0;
-          var dbIsNewer = !localAt || dbAt >= localAt;
-          if (dbIsNewer) {
-            var dbN = parseInt(res.data.sira, 10);
-            if (res.data.on_ek != null && String(res.data.on_ek).trim() !== "") {
-              seri = String(res.data.on_ek).toUpperCase().replace(/[^A-Z]/g, "") || seri;
-            }
-            if (!malTeslimKayitlar.length && dbN === SIRA_LEGACY_DEFAULT) dbN = SIRA_MIN;
-            if (!isNaN(dbN) && dbN >= 1) n = dbN;
-          } else {
-            keepLocal = true;
-          }
-        }
+    var res = await client.from("cari_sayac").select("sira,on_ek,updated_at").eq("id", SAYAC_ID).maybeSingle();
+    if (res.error && /on_ek|column/i.test(res.error.message || "")) {
+      res = await client.from("cari_sayac").select("sira,updated_at").eq("id", SAYAC_ID).maybeSingle();
+    }
+    if (res.error) {
+      if (/relation.*cari_sayac|could not find the table/i.test(res.error.message || "")) {
+        showToast("Seri no tablosu yok. Supabase’de meldus/sql/cari_sayac.sql çalıştırın.");
+      } else {
+        showToast("Sayaç okunamadı: " + (res.error.message || ""));
       }
+      updatePreview();
+      return false;
+    }
+    if (res.data) {
+      var dbN = parseInt(res.data.sira, 10);
+      if (res.data.on_ek != null && String(res.data.on_ek).trim() !== "") {
+        seri = String(res.data.on_ek).toUpperCase().replace(/[^A-Z]/g, "") || "A";
+      }
+      if (!malTeslimKayitlar.length && dbN === SIRA_LEGACY_DEFAULT) dbN = SIRA_MIN;
+      if (!isNaN(dbN) && dbN >= 1) n = dbN;
+    } else {
+      await persistMalTeslimSira();
+      updatePreview();
+      return true;
     }
     setSayacFields(seri, n);
-    try {
-      localStorage.setItem(SERI_KEY, seri);
-      localStorage.setItem(SIRA_KEY, String(n));
-    } catch (e) {}
-    if (keepLocal) persistMalTeslimSira();
     updatePreview();
+    return true;
   }
 
-  function persistMalTeslimSira() {
+  async function persistMalTeslimSira() {
     var seriEl = document.getElementById("inpSeri");
     var typed = String(seriEl && seriEl.value || "").toUpperCase().replace(/[^A-Z]/g, "");
-    if (!typed) return;
+    if (!typed) return false;
     var seri = typed;
     var n = readSira();
-    try {
-      localStorage.setItem(SERI_KEY, seri);
-      localStorage.setItem(SIRA_KEY, String(n));
-      localStorage.setItem(SAYAC_AT_KEY, String(Date.now()));
-    } catch (e) {}
-    var client = getCariClient();
-    if (!client) return;
-    client.from("cari_sayac").upsert(
-      { id: "mal_teslim", sira: n, on_ek: seri, updated_at: new Date().toISOString() },
+    var client = requireCariClient();
+    if (!client) return false;
+    var res = await client.from("cari_sayac").upsert(
+      { id: SAYAC_ID, sira: n, on_ek: seri, updated_at: new Date().toISOString() },
       { onConflict: "id" }
-    ).then(function (res) {
-      if (res.error && /on_ek|column/i.test(res.error.message || "")) {
-        client.from("cari_sayac").upsert({ id: "mal_teslim", sira: n, updated_at: new Date().toISOString() }, { onConflict: "id" });
-      } else if (res.error && /relation.*cari_sayac|could not find the table/i.test(res.error.message || "")) {
-        showToast("Seri no tablosu yok. Supabase’de meldus/sql/cari_sayac.sql çalıştırın.");
-      }
-    });
-  }
-
-  var KAYITLAR_KEY = "iklim_mal_teslim_kayitlar_v1";
-  var SILINEN_KEY = "iklim_mal_teslim_silinen_v1";
-  var malTeslimKayitlar = [];
-  var malTeslimTableWarned = false;
-
-  function loadSilinenKayitlar() {
-    try {
-      var raw = JSON.parse(localStorage.getItem(SILINEN_KEY) || "[]");
-      return Array.isArray(raw) ? raw : [];
-    } catch (e) {
-      return [];
+    );
+    if (res.error && /on_ek|column/i.test(res.error.message || "")) {
+      res = await client.from("cari_sayac").upsert(
+        { id: SAYAC_ID, sira: n, updated_at: new Date().toISOString() },
+        { onConflict: "id" }
+      );
     }
+    if (res.error) {
+      if (/relation.*cari_sayac|could not find the table/i.test(res.error.message || "")) {
+        showToast("Seri no tablosu yok. Supabase’de meldus/sql/cari_sayac.sql çalıştırın.");
+      } else {
+        showToast("Sayaç yazılamadı: " + (res.error.message || ""));
+      }
+      return false;
+    }
+    return true;
   }
 
-  function saveSilinenKayitlar(list) {
-    try { localStorage.setItem(SILINEN_KEY, JSON.stringify(list || [])); } catch (e) {}
-  }
-
-  function isSilinenKayit(key) {
-    return loadSilinenKayitlar().indexOf(String(key)) >= 0;
-  }
-
-  function markSilinenKayit(key) {
-    var list = loadSilinenKayitlar();
-    key = String(key);
-    if (list.indexOf(key) < 0) list.push(key);
-    saveSilinenKayitlar(list);
-  }
-
-  function unmarkSilinenKayit(key) {
-    key = String(key);
-    saveSilinenKayitlar(loadSilinenKayitlar().filter(function (k) { return k !== key; }));
-  }
-
-  (function loadKayitlarLocal() {
-    try {
-      var raw = JSON.parse(localStorage.getItem(KAYITLAR_KEY) || "[]");
-      if (Array.isArray(raw)) malTeslimKayitlar = raw;
-    } catch (e) {}
-  })();
+  var malTeslimKayitlar = [];
 
   function collectMalTeslimRecord() {
     var items = [];
@@ -3126,6 +3574,8 @@
       }
     });
     return {
+      docMode: currentDocMode,
+      docTitle: docCfg().slipTitle,
       seri: readSeri(),
       sira: readSira(),
       siraPrefix: readSeri(),
@@ -3166,7 +3616,7 @@
     };
   }
 
-  function upsertKayitLocal(rec) {
+  function upsertKayitMemory(rec) {
     var key = kayitKey(rec);
     var idx = -1;
     for (var i = 0; i < malTeslimKayitlar.length; i++) {
@@ -3183,17 +3633,18 @@
       if (sa !== sb) return sa < sb ? 1 : -1;
       return (parseInt(b.sira, 10) || 0) - (parseInt(a.sira, 10) || 0);
     });
-    try { localStorage.setItem(KAYITLAR_KEY, JSON.stringify(malTeslimKayitlar)); } catch (e) {}
   }
 
   async function saveMalTeslimKayit(rec, fromPrint) {
     if (!rec) rec = collectMalTeslimRecord();
+    var client = requireCariClient();
+    if (!client) return false;
     rec.seri = String(rec.seri || rec.siraPrefix || "A").toUpperCase().replace(/[^A-Z]/g, "") || "A";
     rec.sira = parseInt(rec.sira, 10) || SIRA_MIN;
     if (!isCariMaster()) {
       var locked = findMalTeslimKayit(kayitKey(rec));
       if (locked) {
-        if (!fromPrint) return;
+        if (!fromPrint) return false;
         rec = Object.assign({}, locked);
         rec.seri = String(rec.seri || rec.siraPrefix || "A").toUpperCase().replace(/[^A-Z]/g, "") || "A";
       }
@@ -3211,61 +3662,75 @@
       var keep = findMalTeslimKayit(kayitKey(rec));
       rec.printCount = getPrintCount(keep || rec);
     }
-    unmarkSilinenKayit(kayitKey(rec));
-    upsertKayitLocal(rec);
-    if (fromPrint) {
-      rebuildUsageMaps();
-      rememberTeslimAlanFromRec(rec);
-      rememberViyolFromRec(rec);
-    }
-    renderKayitlarList();
-    if (fromPrint) showToast("Mal teslim kaydedildi · " + rec.siraText);
-    var client = getCariClient();
-    if (!client) return;
     var row = {
       seri: rec.seri,
       sira: rec.sira,
       tarih: rec.tarih || "",
       saat: rec.saat || "",
       musteri: rec.musteri || "",
-      payload: rec
+      payload: rec,
+      updated_at: rec.updated_at
     };
-    var res = await client.from("mal_teslimler").upsert(row, { onConflict: "seri,sira" });
+    var res = await client.from(KAYIT_TABLE).upsert(row, { onConflict: "seri,sira" });
     if (res.error && /on conflict|constraint/i.test(res.error.message || "")) {
-      res = await client.from("mal_teslimler").upsert({
+      res = await client.from(KAYIT_TABLE).upsert({
         sira: rec.sira,
         tarih: rec.tarih || "",
         saat: rec.saat || "",
         musteri: rec.musteri || "",
-        payload: rec
+        payload: rec,
+        updated_at: rec.updated_at
       }, { onConflict: "sira" });
     }
     if (res.error) {
-      if (/relation.*mal_teslimler|could not find the table/i.test(res.error.message || "")) {
-        if (!malTeslimTableWarned) {
-          malTeslimTableWarned = true;
-          showToast("Kayıtlar tablosu yok. Supabase’de meldus/sql/mal_teslimler.sql çalıştırın. Şimdilik bu tarayıcıda tutuluyor.");
+      if (new RegExp("relation.*" + KAYIT_TABLE + "|could not find the table", "i").test(res.error.message || "")) {
+        if (!tableWarnedByMode[currentDocMode]) {
+          tableWarnedByMode[currentDocMode] = true;
+          showToast("Kayıtlar tablosu yok. Supabase’de " + KAYIT_SQL_HINT + " çalıştırın.");
+        } else {
+          showToast("Kayıt veritabanına yazılamadı. Tablo eksik: " + KAYIT_TABLE);
         }
-      } else if (fromPrint) {
-        showToast("Kayıt yerel tutuldu. Sunucu: " + (res.error.message || ""));
+      } else {
+        showToast("Kayıt veritabanına yazılamadı: " + (res.error.message || ""));
       }
+      return false;
     }
+    upsertKayitMemory(rec);
+    if (fromPrint) {
+      rebuildUsageMaps();
+      rememberTeslimAlanFromRec(rec);
+      rememberViyolFromRec(rec);
+      showToast(docCfg().savedToast + " · " + rec.siraText);
+    }
+    renderKayitlarList();
+    return true;
   }
 
   async function loadMalTeslimKayitlarFromDb() {
-    var client = getCariClient();
-    if (!client) return;
+    var client = requireCariClient(true);
+    if (!client) {
+      malTeslimKayitlar = [];
+      renderKayitlarList();
+      return false;
+    }
     var all = [];
     var size = 1000;
     var from = 0;
     while (true) {
-      var res = await client.from("mal_teslimler").select("seri,sira,tarih,saat,musteri,payload,updated_at").order("updated_at", { ascending: false }).range(from, from + size - 1);
+      var res = await client.from(KAYIT_TABLE).select("seri,sira,tarih,saat,musteri,payload,updated_at").order("updated_at", { ascending: false }).range(from, from + size - 1);
       if (res.error && /seri|column/i.test(res.error.message || "")) {
-        res = await client.from("mal_teslimler").select("sira,tarih,saat,musteri,payload,updated_at").order("sira", { ascending: false }).range(from, from + size - 1);
+        res = await client.from(KAYIT_TABLE).select("sira,tarih,saat,musteri,payload,updated_at").order("sira", { ascending: false }).range(from, from + size - 1);
       }
       if (res.error) {
-        if (/relation.*mal_teslimler|could not find the table/i.test(res.error.message || "")) return;
-        return;
+        if (new RegExp("relation.*" + KAYIT_TABLE + "|could not find the table", "i").test(res.error.message || "")) {
+          if (!tableWarnedByMode[currentDocMode]) {
+            tableWarnedByMode[currentDocMode] = true;
+            showToast("Kayıtlar tablosu yok. Supabase’de " + KAYIT_SQL_HINT + " çalıştırın.");
+          }
+        } else {
+          showToast("Kayıtlar okunamadı: " + (res.error.message || ""));
+        }
+        return false;
       }
       var chunk = res.data || [];
       all.push.apply(all, chunk);
@@ -3274,9 +3739,8 @@
       if (from > 20000) break;
     }
     var bySira = {};
-    malTeslimKayitlar.forEach(function (r) { bySira[kayitKey(r)] = r; });
     all.forEach(function (row) {
-      var rec = row.payload && typeof row.payload === "object" ? row.payload : {};
+      var rec = row.payload && typeof row.payload === "object" ? Object.assign({}, row.payload) : {};
       rec.seri = String(row.seri || rec.seri || rec.siraPrefix || "A").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (/[0-9]/.test(rec.seri)) rec.seri = rec.seri.replace(/[0-9]/g, "") || "A";
       rec.seri = rec.seri.replace(/[^A-Z]/g, "") || "A";
@@ -3286,13 +3750,8 @@
       rec.tarih = rec.tarih || row.tarih || "";
       rec.saat = rec.saat || row.saat || "";
       rec.musteri = rec.musteri || row.musteri || "";
-      rec.updated_at = rec.updated_at || row.updated_at;
-      var key = kayitKey(rec);
-      if (isSilinenKayit(key)) return;
-      var local = bySira[key];
-      if (!local || String(rec.updated_at || "") >= String(local.updated_at || "")) {
-        bySira[key] = rec;
-      }
+      rec.updated_at = row.updated_at || rec.updated_at;
+      bySira[kayitKey(rec)] = rec;
     });
     malTeslimKayitlar = Object.keys(bySira).map(function (k) { return bySira[k]; });
     malTeslimKayitlar.sort(function (a, b) {
@@ -3301,11 +3760,10 @@
       if (sa !== sb) return sa < sb ? 1 : -1;
       return (parseInt(b.sira, 10) || 0) - (parseInt(a.sira, 10) || 0);
     });
-    try { localStorage.setItem(KAYITLAR_KEY, JSON.stringify(malTeslimKayitlar)); } catch (e) {}
     loadTeslimAlanMemory();
     loadViyolMemory();
     renderKayitlarList();
-    if (editingKey == null) loadMalTeslimSira(true);
+    return true;
   }
 
   function toInputDate(d) {
@@ -3369,7 +3827,7 @@
       var filtered = !!(q || fromKey || toKey);
       wrap.innerHTML = filtered
         ? '<div class="kayitlar-empty">Bu süzgece uyan kayıt yok.</div>'
-        : '<div class="kayitlar-empty">Henüz mal teslim kaydı yok. Yalnızca Yazdır ile eklenir.</div>';
+        : '<div class="kayitlar-empty">' + docCfg().emptyKayit + "</div>";
       return;
     }
     wrap.innerHTML = '<table class="kayitlar-table"><thead><tr>' +
@@ -3432,6 +3890,8 @@
       });
     }
     return {
+      docMode: rec.docMode || currentDocMode,
+      docTitle: rec.docTitle || docCfg().slipTitle,
       seri: rec.seri || rec.siraPrefix || "A",
       sira: rec.sira,
       tarih: rec.tarih || "",
@@ -3564,31 +4024,27 @@
     }
     var rec = findMalTeslimKayit(sira);
     if (!rec) return;
-    if (!confirm(kayitLabel(rec) + " kaydı silinsin mi?")) return;
+    var ok = await showConfirmModal(kayitLabel(rec) + " kaydı silinsin mi?", "Kayıt sil");
+    if (!ok) return;
     var key = kayitKey(rec);
     var seri = String(rec.seri || rec.siraPrefix || "A").toUpperCase().replace(/[^A-Z]/g, "") || "A";
     var num = parseInt(rec.sira, 10);
-    malTeslimKayitlar = malTeslimKayitlar.filter(function (r) { return kayitKey(r) !== key; });
-    markSilinenKayit(key);
-    try { localStorage.setItem(KAYITLAR_KEY, JSON.stringify(malTeslimKayitlar)); } catch (e) {}
-    renderKayitlarList();
-    var client = getCariClient();
-    if (!client) {
-      showToast("Kayıt silindi.");
-      return;
-    }
-    var res = await client.from("mal_teslimler").delete().eq("seri", seri).eq("sira", num);
+    var client = requireCariClient();
+    if (!client) return;
+    var res = await client.from(KAYIT_TABLE).delete().eq("seri", seri).eq("sira", num);
     if (!isNaN(num)) {
-      var res2 = await client.from("mal_teslimler").delete().eq("seri", seri + String(num));
+      var res2 = await client.from(KAYIT_TABLE).delete().eq("seri", seri + String(num));
       if (!res2.error) res = res2;
     }
     if (res.error && /column|seri/i.test(res.error.message || "") && !isNaN(num)) {
-      res = await client.from("mal_teslimler").delete().eq("sira", num);
+      res = await client.from(KAYIT_TABLE).delete().eq("sira", num);
     }
     if (res.error) {
-      showToast("Yerelde silindi. Sunucu: " + (res.error.message || "silinemedi"));
+      showToast("Kayıt silinemedi: " + (res.error.message || "sunucu hatası"));
       return;
     }
+    malTeslimKayitlar = malTeslimKayitlar.filter(function (r) { return kayitKey(r) !== key; });
+    renderKayitlarList();
     showToast("Kayıt silindi · " + kayitLabel(rec));
   }
 
@@ -4378,9 +4834,6 @@
 
     if (varieties.length >= MAX_TABLE_ROWS) {
       document.getElementById("addVarietyBox").classList.remove("open");
-      showToast(`"${finalName}" eklendi. Maksimum çeşit sayısına (${MAX_TABLE_ROWS}) ulaştınız.`);
-    } else {
-      showToast(`"${finalName} (${newType} · ${newTraySize}'lü${isBedelsiz ? " · BEDELSİZ" : ""})" eklendi.`);
     }
   }
 
@@ -4458,12 +4911,14 @@
   }
 
   function renderSlipHTML(uniqueKey, data) {
+    const isMatbuIrsaliye = (data.docMode || currentDocMode) === "irsaliye";
+
     const filledRowsHTML = data.items.map(item => `
       <tr>
         <td class="col-cinsi">${escapeHTML(upperTR(formatSlipProductName(item.name, item.type, item.traySize, item.bedelsiz)))}</td>
         <td class="col-miktar">${escapeHTML(upperTR(formatNumberTR(item.fide)))}</td>
         <td class="col-birim">ADET</td>
-        <td class="col-viyol">${escapeHTML(upperTR(formatNumberTR(item.viyol)))} VİYOL</td>
+        <td class="col-viyol">${escapeHTML(upperTR(formatNumberTR(item.viyol)))}${isMatbuIrsaliye ? "" : " VİYOL"}</td>
       </tr>
     `).join("");
 
@@ -4499,6 +4954,93 @@
       ? `<div class="slip-note-row">Not: ${escapeHTML(upperTR(data.aciklama))}</div>`
       : `<div class="slip-note-row">&nbsp;</div>`;
 
+    if (isMatbuIrsaliye) {
+      const emptyMatbuRow = `
+        <tr class="slip-empty-row">
+          <td class="col-cinsi">&nbsp;</td>
+          <td class="col-miktar">&nbsp;</td>
+          <td class="col-birim">&nbsp;</td>
+          <td class="col-viyol">&nbsp;</td>
+        </tr>`;
+      const matbuItemRows = data.items.map(item => `
+        <tr>
+          <td class="col-cinsi">${escapeHTML(upperTR(formatSlipProductName(item.name, item.type, item.traySize, item.bedelsiz)))}</td>
+          <td class="col-miktar">${escapeHTML(upperTR(formatNumberTR(item.fide)))}</td>
+          <td class="col-birim">ADET</td>
+          <td class="col-viyol">${escapeHTML(upperTR(formatNumberTR(item.viyol)))}</td>
+        </tr>
+      `).join("");
+      // Son ürün satırından 2 satır sonra TOPLAM
+      const matbuGapRows = emptyMatbuRow + emptyMatbuRow;
+      const matbuAlanMetaBits = [];
+      if (teslimTel) matbuAlanMetaBits.push("TEL: " + escapeHTML(teslimTel));
+      if (plaka1) matbuAlanMetaBits.push("PLAKA: " + escapeHTML(upperTR(plaka1)));
+      if (plaka2) matbuAlanMetaBits.push("DORSE: " + escapeHTML(upperTR(plaka2)));
+      const matbuAlanMeta = matbuAlanMetaBits.length
+        ? `<div class="matbu-sig-meta">${matbuAlanMetaBits.join(" · ")}</div>`
+        : "";
+
+      return `
+      <div class="slip-matbu">
+        <div class="matbu-header">
+          <div class="matbu-top">
+            <div class="matbu-customer">
+              ${slipSlot("slip-top-contact", topContactText)}
+              ${slipSlot("slip-sayin", "SAYIN:")}
+              ${slipSlot("slip-customer-name matbu-cari-name", musteriLine)}
+              ${slipSlot("slip-customer-line", adresLine)}
+              ${slipSlot("slip-customer-line", ciftciLine)}
+              ${slipSlot("slip-customer-line", taxLine)}
+              ${slipSlot("slip-customer-line", telLine)}
+            </div>
+            <div class="matbu-dates-right">
+              <div>İrsaliye Tarihi : ${escapeHTML(upperTR(data.tarih))}</div>
+              <div>Fiili Sevk Tarihi : ${escapeHTML(upperTR(data.tarih))}</div>
+            </div>
+          </div>
+          <div class="matbu-mid">
+            ${slipSlot("slip-passport matbu-passport", passportLine)}
+            <div class="matbu-date-fiili-saat">Fiili Sevk Saati : ${escapeHTML(upperTR(data.saat))}</div>
+          </div>
+        </div>
+        <div class="matbu-table-zone">
+          <div class="matbu-thead-spacer" aria-hidden="true"></div>
+          <table class="matbu-table">
+            <colgroup>
+              <col class="col-cinsi" />
+              <col class="col-miktar" />
+              <col class="col-birim" />
+              <col class="col-viyol" />
+            </colgroup>
+            <tbody>
+              ${matbuItemRows}
+              ${matbuGapRows}
+              <tr class="matbu-total-row">
+                <td class="col-cinsi">TOPLAM</td>
+                <td class="col-miktar">${escapeHTML(upperTR(formatNumberTR(data.totalFide)))}</td>
+                <td class="col-birim">ADET</td>
+                <td class="col-viyol">${escapeHTML(upperTR(formatNumberTR(data.totalViyol)))}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="matbu-note">İşbu irsaliyede matbu olarak yazan mahkeme yetki kaydı geçersiz olup, taraflar arasındaki her türlü ihtilafta TÜRKTOB Hakem Heyeti yetkilidir.</div>
+        </div>
+        <div class="matbu-footer">
+          <div class="matbu-sigs">
+            <div class="matbu-sig matbu-sig-eden">
+              <div class="matbu-sig-label-pad" aria-hidden="true"></div>
+              <div class="sig-person">${escapeHTML(upperTR(data.teslimEden)) || "&nbsp;"}</div>
+            </div>
+            <div class="matbu-sig matbu-sig-alan">
+              <div class="matbu-sig-label-pad" aria-hidden="true"></div>
+              <div class="sig-person">${escapeHTML(upperTR(data.teslimAlan)) || "&nbsp;"}</div>
+              ${matbuAlanMeta}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
     return `
       <div class="slip-top-band">
         <div class="slip-top-left">
@@ -4513,7 +5055,7 @@
         </div>
 
         <div class="slip-center-title-block">
-          <div class="slip-doc-title">MAL TESLİM FİŞİ</div>
+          <div class="slip-doc-title">${escapeHTML(data.docTitle || docCfg().slipTitle)}</div>
           <div class="slip-seri-inline">Seri: ${escapeHTML(upperTR(data.seri || "A"))}</div>
           <div class="slip-seri-inline">Sıra No: ${escapeHTML(String(data.sira || ""))}</div>
         </div>
@@ -4641,6 +5183,8 @@
     document.getElementById("totalFideDisplay").textContent = `Toplam: ${formatNumberTR(totalFide)} fide`;
 
     const data = {
+      docMode: currentDocMode,
+      docTitle: docCfg().slipTitle,
       seri: readSeri(),
       sira: readSira(),
       tarih: document.getElementById("inpTarih").value,
@@ -4671,17 +5215,23 @@
   }
 
   function scaleA4Preview() {
+    var wrap = document.querySelector(".preview-wrapper");
     var fit = document.getElementById("a4Fit");
     var sheet = document.getElementById("a4Sheet");
     if (!fit || !sheet) return;
     sheet.style.transform = "none";
+    sheet.style.marginBottom = "0";
     fit.style.height = "";
     var naturalW = sheet.offsetWidth;
     var naturalH = sheet.offsetHeight;
-    var avail = fit.clientWidth;
-    if (!naturalW || !avail) return;
-    var s = Math.min(1, avail / naturalW);
+    if (!naturalW || !naturalH) return;
+    var availW = fit.clientWidth;
+    var pad = 28;
+    var availH = wrap ? Math.max(120, wrap.clientHeight - pad) : naturalH;
+    if (!availW) return;
+    var s = Math.min(1, availW / naturalW, availH / naturalH);
     sheet.style.transform = "scale(" + s + ")";
+    sheet.style.marginBottom = (-(1 - s) * naturalH) + "px";
     fit.style.height = Math.ceil(naturalH * s) + "px";
   }
 
@@ -4724,21 +5274,16 @@
     clearPrintCopies();
     printCopiesAsked = false;
     if (pendingPrintedSira == null) return;
-    var rec = pendingPrintRecord;
     var n = pendingPrintedSira;
     var s = pendingPrintedSeri;
     pendingPrintRecord = null;
     pendingPrintedSira = null;
     pendingPrintedSeri = null;
-    function finishPrint() {
-      bumpSiraAfterPrint(n, s);
+    bumpSiraAfterPrint(n, s).then(function () {
       resetForm();
-    }
-    if (rec) {
-      saveMalTeslimKayit(rec, true).then(finishPrint, finishPrint);
-    } else {
-      finishPrint();
-    }
+    }, function () {
+      resetForm();
+    });
   });
 
   window.addEventListener("keydown", (e) => {
@@ -4750,6 +5295,8 @@
       closePrintCopiesModal();
       closeTakenSiraModal();
       closeInceleModal();
+      closeAlertModal();
+      cancelConfirmModal();
       closeTeslimAlanSuggest();
     } else if (e.key === "F5") {
       e.preventDefault();
@@ -4780,10 +5327,16 @@
     if (saatEl) saatEl.value = `${hh}:${mm}`;
   })();
   renderVarieties();
+  applyDocModeUi();
   updatePreview();
   window.addEventListener("resize", scaleA4Preview);
+  if (typeof ResizeObserver !== "undefined") {
+    var previewWrapEl = document.querySelector(".preview-wrapper");
+    if (previewWrapEl) {
+      new ResizeObserver(function () { scaleA4Preview(); }).observe(previewWrapEl);
+    }
+  }
   applySiraLock();
-  loadMalTeslimSira(true);
   if (window.meldusAuth && typeof window.meldusAuth.whenReady === "function") {
     window.meldusAuth.whenReady(function () {
       applySiraLock();

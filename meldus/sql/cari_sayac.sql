@@ -1,4 +1,4 @@
--- Mal teslim: seri harfi (on_ek) + sıra sayısı. Varsayılan A / 100.
+-- Mal teslim / İrsaliye: seri harfi (on_ek) + sıra sayısı. Varsayılan A / 100.
 -- Supabase SQL Editor’da çalıştırın.
 
 create table if not exists public.cari_sayac (
@@ -11,7 +11,9 @@ alter table public.cari_sayac add column if not exists on_ek text default 'A';
 alter table public.cari_sayac alter column sira set default 100;
 
 insert into public.cari_sayac (id, sira, on_ek)
-values ('mal_teslim', 100, 'A')
+values
+  ('mal_teslim', 100, 'A'),
+  ('irsaliye', 100, 'A')
 on conflict (id) do nothing;
 
 update public.cari_sayac
