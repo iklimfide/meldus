@@ -1115,12 +1115,82 @@
     });
   }
 
+  function isMeldusMaster() {
+    return !!(window.meldusAuth && typeof window.meldusAuth.isMaster === 'function' && window.meldusAuth.isMaster());
+  }
+
+  function deleteByIdsIn(table, col, ids) {
+    var i = 0;
+    var size = 80;
+    function next() {
+      if (i >= ids.length) return Promise.resolve({ error: null });
+      var chunk = ids.slice(i, i + size);
+      i += size;
+      return supabase.from(table).delete().in(col, chunk).then(function (res) {
+        if (res.error) return res;
+        return next();
+      });
+    }
+    return next();
+  }
+
+  function hardDeleteStokByIds(ids, done) {
+    ids = (ids || []).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+    if (!supabase || !ids.length) {
+      if (done) done({ error: { message: 'Kayıt yok.' } });
+      return;
+    }
+    function fail(res) {
+      if (done) done(res && res.error ? res : { error: { message: 'Kalıcı silinemedi.' } });
+    }
+    deleteByIdsIn('extra_aktar_hareketleri', 'kaynak_fide_id', ids).then(function (a) {
+      if (a.error) { fail(a); return; }
+      return deleteByIdsIn('extra_aktar_hareketleri', 'hedef_fide_id', ids).then(function (b) {
+        if (b.error) { fail(b); return; }
+        return deleteByIdsIn('cop_kayitlari', 'fide_id', ids).then(function (c) {
+          if (c.error) { fail(c); return; }
+          return deleteByIdsIn('satislar', 'fide_id', ids).then(function (d) {
+            if (d.error) { fail(d); return; }
+            return deleteByIdsIn('fide_stok', 'id', ids).then(function (e) {
+              if (done) done(e && e.error ? e : { error: null });
+            });
+          });
+        });
+      });
+    }).catch(function (err) {
+      fail({ error: err || { message: 'Kalıcı silinemedi.' } });
+    });
+  }
+
+  function hardDeleteStokById(id, done) {
+    hardDeleteStokByIds([id], done);
+  }
+
   var silinenlerCache = {};
+
+  function getSelectedSilinenIds() {
+    var body = document.getElementById('modal-silinenler-body');
+    if (!body) return [];
+    return Array.prototype.map.call(body.querySelectorAll('.silinen-row-select:checked'), function (el) {
+      return el.getAttribute('data-id');
+    }).filter(Boolean);
+  }
+
+  function syncSilinenTopluBtn() {
+    var btn = document.getElementById('btn-silinen-toplu-kalici');
+    if (!btn) return;
+    var n = getSelectedSilinenIds().length;
+    var master = isMeldusMaster();
+    btn.hidden = !master;
+    btn.disabled = !master || n === 0;
+    btn.textContent = n ? ('Seçilenleri kalıcı sil (' + n + ')') : 'Seçilenleri kalıcı sil';
+  }
 
   function loadSilinenlerInto(hostEl) {
     if (!hostEl) return;
     if (!supabase) {
       hostEl.innerHTML = '<p class="px-4 py-2">Bağlantı yok.</p>';
+      syncSilinenTopluBtn();
       return;
     }
     hostEl.innerHTML = '<p class="px-4 py-2">Yükleniyor…</p>';
@@ -1134,12 +1204,14 @@
         } else {
           hostEl.innerHTML = '<p class="px-4 py-2">Liste yüklenemedi: ' + errMsg.replace(/</g, '&lt;') + '</p>';
         }
+        syncSilinenTopluBtn();
         return;
       }
       var rows = res.data || [];
       silinenlerCache = {};
       if (rows.length === 0) {
         hostEl.innerHTML = '<p class="px-4 py-2">Silinen kayıt yok.</p>';
+        syncSilinenTopluBtn();
         return;
       }
       var inner = rows.map(function (r) {
@@ -1150,12 +1222,24 @@
         var silStr = formatDate(r.deleted_at);
         var viyol = formatNum(r.ekilen_miktar);
         var extra = formatNum(r.extra_fide);
+        var master = isMeldusMaster();
+        var kalici = master
+          ? ' <button type="button" class="btn-silinen-kalici-sil" data-id="' + id + '">Kalıcı sil</button>'
+          : '';
+        var sec = master
+          ? '<td class="td-sec"><input type="checkbox" class="silinen-row-select" data-id="' + id + '" aria-label="Seç" /></td>'
+          : '';
         return '<tr data-silinen-id="' + id + '"><td class="px-4 py-2">' + silStr + '</td><td class="px-4 py-2">' + cesit +
           '</td><td class="px-4 py-2">' + ekimStr + '</td><td class="px-4 py-2">' + viyol +
           '</td><td class="px-4 py-2">' + extra +
-          '</td><td class="px-4 py-2"><button type="button" class="btn-silinen-detay" data-id="' + id + '">Detay</button> <button type="button" class="btn-silinen-geri-al" data-id="' + id + '">Geri al</button></td></tr>';
+          '</td><td class="px-4 py-2"><button type="button" class="btn-silinen-detay" data-id="' + id + '">Detay</button> <button type="button" class="btn-silinen-geri-al" data-id="' + id + '">Geri al</button>' + kalici + '</td>' + sec + '</tr>';
       }).join('');
-      hostEl.innerHTML = '<table class="panel-table"><thead><tr><th>Silinme</th><th>Çeşit</th><th>Ekim tarihi</th><th>Ekilen</th><th>Extra</th><th>İşlem</th></tr></thead><tbody>' + inner + '</tbody></table>';
+      var master = isMeldusMaster();
+      var headSec = master
+        ? '<th class="th-sec"><input type="checkbox" id="silinen-sec-all" aria-label="Tümünü seç" /></th>'
+        : '';
+      hostEl.innerHTML = '<table class="panel-table"><thead><tr><th>Silinme</th><th>Çeşit</th><th>Ekim tarihi</th><th>Ekilen</th><th>Extra</th><th>İşlem</th>' + headSec + '</tr></thead><tbody>' + inner + '</tbody></table>';
+      syncSilinenTopluBtn();
     });
   }
 
@@ -1199,7 +1283,7 @@
     });
     var detayTr = document.createElement('tr');
     detayTr.className = 'silinen-detay-row';
-    detayTr.innerHTML = '<td colspan="6" class="silinen-detay-cell">Yükleniyor…</td>';
+    detayTr.innerHTML = '<td colspan="' + (isMeldusMaster() ? '7' : '6') + '" class="silinen-detay-cell">Yükleniyor…</td>';
     if (tr.nextSibling) tbody.insertBefore(detayTr, tr.nextSibling);
     else tbody.appendChild(detayTr);
     btn.textContent = 'Gizle';
@@ -1231,6 +1315,7 @@
     if (!modal || !body) return;
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
+    syncSilinenTopluBtn();
     loadSilinenlerInto(body);
   }
 
@@ -4968,11 +5053,60 @@
   }
   var modalSilinenlerBody = document.getElementById('modal-silinenler-body');
   if (modalSilinenlerBody) {
+    modalSilinenlerBody.addEventListener('change', function (e) {
+      var all = e.target.closest('#silinen-sec-all');
+      if (all) {
+        modalSilinenlerBody.querySelectorAll('.silinen-row-select').forEach(function (cb) {
+          cb.checked = all.checked;
+        });
+        syncSilinenTopluBtn();
+        return;
+      }
+      if (e.target && e.target.classList.contains('silinen-row-select')) {
+        var boxes = modalSilinenlerBody.querySelectorAll('.silinen-row-select');
+        var checked = modalSilinenlerBody.querySelectorAll('.silinen-row-select:checked');
+        var head = document.getElementById('silinen-sec-all');
+        if (head) head.checked = boxes.length > 0 && checked.length === boxes.length;
+        syncSilinenTopluBtn();
+      }
+    });
     modalSilinenlerBody.addEventListener('click', function (e) {
       var detayBtn = e.target.closest('.btn-silinen-detay');
       if (detayBtn) {
         e.preventDefault();
         toggleSilinenDetay(detayBtn);
+        return;
+      }
+      var hardBtn = e.target.closest('.btn-silinen-kalici-sil');
+      if (hardBtn) {
+        e.preventDefault();
+        if (!isMeldusMaster()) {
+          openModalUyari('Kalıcı silme yalnızca master kullanıcıya açık.');
+          return;
+        }
+        var hid = hardBtn.getAttribute('data-id');
+        if (!hid) return;
+        openModalOnay('Bu kayıt kalıcı silinecek. Satış, çöp ve aktarım kayıtları da silinir. Geri alınamaz. Emin misiniz?', function () {
+          var unlock = submitLock(hardBtn);
+          var row = silinenlerCache[hid] || {};
+          hardDeleteStokById(hid, function (res) {
+            try {
+              if (!res.error) {
+                logIslem('Stok kalıcı sil', joinLogDetay([
+                  stokLogLabel(row) || ('id ' + hid),
+                  'kalıcı'
+                ]));
+                refreshSilinenlerModalIfOpen();
+                loadStok();
+              } else {
+                var msg = (res.error && res.error.message) ? res.error.message : 'Kalıcı silinemedi.';
+                openModalUyari('Kalıcı silinemedi: ' + msg);
+              }
+            } finally {
+              unlock();
+            }
+          });
+        }, { confirmText: 'Kalıcı sil' });
         return;
       }
       var btn = e.target.closest('.btn-silinen-geri-al');
@@ -5002,6 +5136,43 @@
           });
         });
       }, { confirmText: 'Geri al' });
+    });
+  }
+  var btnSilinenTopluKalici = document.getElementById('btn-silinen-toplu-kalici');
+  if (btnSilinenTopluKalici) {
+    btnSilinenTopluKalici.addEventListener('click', function () {
+      if (!isMeldusMaster()) {
+        openModalUyari('Kalıcı silme yalnızca master kullanıcıya açık.');
+        return;
+      }
+      var ids = getSelectedSilinenIds();
+      if (!ids.length) {
+        openModalUyari('Kalıcı silmek için kayıt seçin.');
+        return;
+      }
+      openModalOnay(ids.length + ' kayıt kalıcı silinecek. Satış, çöp ve aktarım kayıtları da silinir. Geri alınamaz. Emin misiniz?', function () {
+        var unlock = submitLock(btnSilinenTopluKalici);
+        var labels = ids.map(function (hid) {
+          return stokLogLabel(silinenlerCache[hid] || {}) || ('id ' + hid);
+        });
+        hardDeleteStokByIds(ids, function (res) {
+          try {
+            if (!res.error) {
+              logIslem('Stok kalıcı sil', joinLogDetay([
+                labels.join(', '),
+                ids.length + ' kayıt'
+              ]));
+              refreshSilinenlerModalIfOpen();
+              loadStok();
+            } else {
+              var msg = (res.error && res.error.message) ? res.error.message : 'Kalıcı silinemedi.';
+              openModalUyari('Kalıcı silinemedi: ' + msg);
+            }
+          } finally {
+            unlock();
+          }
+        });
+      }, { confirmText: 'Kalıcı sil' });
     });
   }
   var silOnayPendingId = null;

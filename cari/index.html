@@ -474,10 +474,16 @@
   }
 
   .variety-row {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: 1fr 70px 76px 22px;
     align-items: center;
     gap: 6px;
+  }
+  .variety-row:focus-within,
+  .variety-row:has(.cari-dropdown.open) {
+    z-index: 40;
   }
 
   .variety-label-box {
@@ -544,13 +550,19 @@
   }
   .viyol-ac-wrap {
     position: relative;
+    z-index: 1;
     width: 100%;
     max-width: 76px;
     justify-self: center;
   }
+  .viyol-ac-wrap:focus-within,
+  .viyol-ac-wrap:has(.cari-dropdown.open) {
+    z-index: 50;
+  }
   .viyol-ac-wrap .teslim-ac-dd {
-    min-width: 76px;
+    min-width: 92px;
     max-height: 200px;
+    z-index: 90;
   }
 
   .btn-del-variety {
@@ -1264,8 +1276,22 @@
   }
 
   #reprintModalBackdrop,
-  #takenSiraModalBackdrop {
+  #takenSiraModalBackdrop,
+  #printCopiesModalBackdrop {
     z-index: 220;
+  }
+  #printCopiesInput {
+    width: 5.5rem;
+    margin-top: 0.5rem;
+    padding: 0.45rem 0.55rem;
+    font-size: 1.1rem;
+    font-weight: 800;
+    text-align: center;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+  }
+  .a4-sheet.a4-print-copy {
+    display: none !important;
   }
   #inceleModalBackdrop {
     z-index: 230;
@@ -1430,7 +1456,7 @@
       min-height: 0 !important;
       margin: 0 !important;
       padding: 0 !important;
-      overflow: hidden !important;
+      overflow: visible !important;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
@@ -1447,7 +1473,7 @@
       padding: 0 !important;
       margin: 0 !important;
       height: auto !important;
-      overflow: hidden !important;
+      overflow: visible !important;
     }
     .preview-wrapper {
       display: block !important;
@@ -1456,7 +1482,7 @@
       border: none !important;
       padding: 0 !important;
       margin: 0 !important;
-      overflow: hidden !important;
+      overflow: visible !important;
       height: auto !important;
     }
     .a4-fit {
@@ -1481,8 +1507,15 @@
       overflow: hidden !important;
       page-break-inside: avoid !important;
       break-inside: avoid !important;
-      page-break-after: avoid !important;
-      break-after: avoid !important;
+      page-break-after: always !important;
+      break-after: page !important;
+    }
+    .a4-sheet:last-child {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
+    .a4-sheet.a4-print-copy {
+      display: flex !important;
     }
     .slip-copy {
       min-height: 0 !important;
@@ -1708,6 +1741,8 @@
         <p class="auth-sub">Kayıt kodunu ekibinizden alın.</p>
         <label for="meldus-reg-user">Kullanıcı adı</label>
         <input type="text" id="meldus-reg-user" autocomplete="username" />
+        <label for="meldus-reg-ad-soyad">Ad soyad</label>
+        <input type="text" id="meldus-reg-ad-soyad" autocomplete="name" />
         <label for="meldus-reg-pass">Şifre</label>
         <input type="password" id="meldus-reg-pass" autocomplete="new-password" />
         <label for="meldus-reg-pass2">Şifre (tekrar)</label>
@@ -1941,7 +1976,7 @@
         <div class="form-row-2">
           <div>
             <label for="inpTeslimEden">Teslim Eden</label>
-            <input type="text" id="inpTeslimEden" value="RASİH ÇELİK" placeholder="Ad Soyad" oninput="handleTeslimEdenInput()" />
+            <input type="text" id="inpTeslimEden" value="" placeholder="Ad Soyad" oninput="handleTeslimEdenInput()" />
           </div>
           <div class="teslim-ac-wrap">
             <label for="inpTeslimAlan">Teslim Alan <span class="req-star">*</span></label>
@@ -2110,6 +2145,23 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-modal-save" onclick="closeRequiredErrorModal()">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="printCopiesModalBackdrop" onclick="if(event.target===this) cancelPrintCopiesModal()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="printCopiesModalTitle">
+      <div class="modal-header">
+        <div class="modal-title" id="printCopiesModalTitle">Yazdır</div>
+        <button type="button" class="modal-close" onclick="cancelPrintCopiesModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <label for="printCopiesInput" style="display:block;font-size:14px;font-weight:700;color:#0f172a;">Kaç sayfa yazdırılsın?</label>
+        <input type="text" inputmode="numeric" id="printCopiesInput" value="2" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmPrintCopies();}" />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-modal-cancel" onclick="cancelPrintCopiesModal()">İptal</button>
+        <button type="button" class="btn-modal-save" onclick="confirmPrintCopies()">Yazdır</button>
       </div>
     </div>
   </div>
@@ -2598,6 +2650,68 @@
   }
 
   var pendingReprintKey = null;
+  var pendingPrintCopies = 2;
+  var printCopiesAsked = false;
+
+  function parsePrintCopies(raw) {
+    var n = parseInt(String(raw == null ? "" : raw).replace(/\D/g, ""), 10);
+    if (isNaN(n) || n < 1) return 2;
+    if (n > 20) return 20;
+    return n;
+  }
+
+  function clearPrintCopies() {
+    document.querySelectorAll(".a4-sheet.a4-print-copy").forEach(function (el) {
+      el.parentNode.removeChild(el);
+    });
+  }
+
+  function applyPrintCopies(n) {
+    clearPrintCopies();
+    n = parsePrintCopies(n);
+    pendingPrintCopies = n;
+    var fit = document.getElementById("a4Fit");
+    var sheet = document.getElementById("a4Sheet");
+    if (!fit || !sheet || n < 2) return;
+    for (var i = 1; i < n; i++) {
+      var clone = sheet.cloneNode(true);
+      clone.id = "";
+      clone.classList.add("a4-print-copy");
+      clone.querySelectorAll("[id]").forEach(function (el) { el.removeAttribute("id"); });
+      fit.appendChild(clone);
+    }
+  }
+
+  function openPrintCopiesModal() {
+    var inp = document.getElementById("printCopiesInput");
+    if (inp) {
+      inp.value = String(pendingPrintCopies || 2);
+    }
+    document.getElementById("printCopiesModalBackdrop").classList.add("open");
+    if (inp) {
+      inp.focus();
+      inp.select();
+    }
+  }
+
+  function closePrintCopiesModal() {
+    var el = document.getElementById("printCopiesModalBackdrop");
+    if (el) el.classList.remove("open");
+  }
+
+  function cancelPrintCopiesModal() {
+    printCopiesAsked = false;
+    closePrintCopiesModal();
+  }
+
+  function confirmPrintCopies() {
+    var inp = document.getElementById("printCopiesInput");
+    pendingPrintCopies = parsePrintCopies(inp ? inp.value : 2);
+    if (inp) inp.value = String(pendingPrintCopies);
+    printCopiesAsked = true;
+    closePrintCopiesModal();
+    handlePrintAction({ skipCopiesPrompt: true, skipReprintConfirm: true, copies: pendingPrintCopies });
+  }
 
   function openReprintModal(key, count) {
     pendingReprintKey = key || null;
@@ -2627,7 +2741,11 @@
     if (el) el.classList.remove("open");
     pendingReprintKey = null;
     if (key) loadMalTeslimKayit(key, { forPrint: true });
-    handlePrintAction({ skipReprintConfirm: true });
+    handlePrintAction({
+      skipReprintConfirm: true,
+      skipCopiesPrompt: printCopiesAsked,
+      copies: pendingPrintCopies
+    });
   }
 
   function handlePrintAction(opts) {
@@ -2643,19 +2761,23 @@
     var existing = findMalTeslimKayit(key);
     var already = existing ? getPrintCount(existing) : 0;
     var sameOpen = editingKey && editingKey === key;
+    if (!opts.skipCopiesPrompt && !sameOpen && existing && rejectTakenSayac(rec.seri, rec.sira)) {
+      return;
+    }
     if (!opts.skipReprintConfirm && already >= 1 && sameOpen) {
       openReprintModal(key, already);
       return;
     }
-    if (!sameOpen && existing && rejectTakenSayac(rec.seri, rec.sira)) {
+    if (!opts.skipCopiesPrompt && !printCopiesAsked) {
+      openPrintCopiesModal();
       return;
     }
-    saveMalTeslimKayit(rec, true).then(function () {
-      pendingPrintedSira = rec.sira;
-      pendingPrintedSeri = rec.seri;
-      pendingPrintedWasEdit = editingKey != null;
-      window.print();
-    });
+    pendingPrintRecord = rec;
+    pendingPrintedSira = rec.sira;
+    pendingPrintedSeri = rec.seri;
+    pendingPrintedWasEdit = editingKey != null;
+    applyPrintCopies(opts.copies != null ? opts.copies : pendingPrintCopies);
+    window.print();
   }
 
   function bumpSiraAfterPrint(printedSira, printedSeri) {
@@ -2741,6 +2863,7 @@
   var pendingPrintedSira = null;
   var pendingPrintedSeri = null;
   var pendingPrintedWasEdit = false;
+  var pendingPrintRecord = null;
   var editingKey = null;
 
   function isCariMaster() {
@@ -3090,7 +3213,11 @@
     }
     unmarkSilinenKayit(kayitKey(rec));
     upsertKayitLocal(rec);
-    if (fromPrint) rememberTeslimAlanFromRec(rec);
+    if (fromPrint) {
+      rebuildUsageMaps();
+      rememberTeslimAlanFromRec(rec);
+      rememberViyolFromRec(rec);
+    }
     renderKayitlarList();
     if (fromPrint) showToast("Mal teslim kaydedildi · " + rec.siraText);
     var client = getCariClient();
@@ -3176,6 +3303,7 @@
     });
     try { localStorage.setItem(KAYITLAR_KEY, JSON.stringify(malTeslimKayitlar)); } catch (e) {}
     loadTeslimAlanMemory();
+    loadViyolMemory();
     renderKayitlarList();
     if (editingKey == null) loadMalTeslimSira(true);
   }
@@ -3469,6 +3597,44 @@
   var teslimAlanMemory = [];
   var teslimAlanAcList = [];
   var teslimAlanAcIndex = -1;
+  var cariUsageMap = {};
+  var teslimAlanUsageMap = {};
+
+  function teslimAlanRecKey(rec) {
+    var name = String((rec && rec.teslimAlan) || (rec && rec.name) || "").trim();
+    var tel = String((rec && rec.teslimAlanTel) || (rec && rec.tel) || "").replace(/\D/g, "");
+    var p1 = normalizeTR((rec && rec.teslimAlanPlaka) || (rec && rec.plaka) || "");
+    var p2 = normalizeTR((rec && rec.teslimAlanPlaka2) || (rec && rec.plaka2) || "");
+    return normalizeTR(name) + "|" + tel + "|" + p1 + "|" + p2;
+  }
+
+  function rebuildUsageMaps() {
+    cariUsageMap = {};
+    teslimAlanUsageMap = {};
+    (malTeslimKayitlar || []).forEach(function (r) {
+      var cn = normalizeTR(r && r.musteri);
+      if (cn) cariUsageMap[cn] = (cariUsageMap[cn] || 0) + 1;
+      var tk = teslimAlanRecKey(r);
+      if (tk && tk !== "|||") teslimAlanUsageMap[tk] = (teslimAlanUsageMap[tk] || 0) + 1;
+    });
+  }
+
+  function cariUsageCount(name) {
+    return cariUsageMap[normalizeTR(name)] || 0;
+  }
+
+  function teslimAlanUsageCount(rec) {
+    return teslimAlanUsageMap[teslimAlanRecKey(rec)] || 0;
+  }
+
+  function sortCarilerByUsage(list) {
+    return (list || []).slice().sort(function (a, b) {
+      var da = cariUsageCount(a && a.name);
+      var db = cariUsageCount(b && b.name);
+      if (db !== da) return db - da;
+      return normalizeTR(a && a.name).localeCompare(normalizeTR(b && b.name), "tr");
+    });
+  }
 
   function teslimAlanDdId(field) {
     if (field === "tel") return "teslimAlanDdTel";
@@ -3515,12 +3681,16 @@
       plaka2: String((rec && rec.teslimAlanPlaka2) || rec.plaka2 || "").trim()
     };
     if (!item.name && !item.tel && !item.plaka && !item.plaka2) return;
-    var key = normalizeTR(item.name) + "|" + item.tel.replace(/\D/g, "") + "|" + normalizeTR(item.plaka) + "|" + normalizeTR(item.plaka2);
+    var key = teslimAlanRecKey(item);
     teslimAlanMemory = teslimAlanMemory.filter(function (r) {
-      var k = normalizeTR(r.name) + "|" + String(r.tel || "").replace(/\D/g, "") + "|" + normalizeTR(r.plaka) + "|" + normalizeTR(r.plaka2);
-      return k !== key;
+      return teslimAlanRecKey(r) !== key;
     });
     teslimAlanMemory.unshift(item);
+    teslimAlanMemory.sort(function (a, b) {
+      var d = teslimAlanUsageCount(b) - teslimAlanUsageCount(a);
+      if (d) return d;
+      return 0;
+    });
     if (teslimAlanMemory.length > 80) teslimAlanMemory.length = 80;
     try { localStorage.setItem(TESLIM_ALAN_MEM_KEY, JSON.stringify(teslimAlanMemory)); } catch (e) {}
     persistTeslimAlanLast();
@@ -3528,6 +3698,7 @@
 
   function loadTeslimAlanMemory() {
     teslimAlanMemory = [];
+    rebuildUsageMaps();
     try {
       var raw = JSON.parse(localStorage.getItem(TESLIM_ALAN_MEM_KEY) || "[]");
       if (Array.isArray(raw)) teslimAlanMemory = raw;
@@ -3583,15 +3754,18 @@
       seen[key] = true;
       out.push(rec);
     });
-    if (q) {
-      out.sort(function (a, b) {
+    out.sort(function (a, b) {
+      if (q) {
         var av = field === "tel" ? teslimAlanFieldValue(a, field).replace(/\D/g, "") : normalizeTR(teslimAlanFieldValue(a, field));
         var bv = field === "tel" ? teslimAlanFieldValue(b, field).replace(/\D/g, "") : normalizeTR(teslimAlanFieldValue(b, field));
         var as = av.indexOf(q) === 0 ? 0 : 1;
         var bs = bv.indexOf(q) === 0 ? 0 : 1;
-        return as - bs;
-      });
-    }
+        if (as !== bs) return as - bs;
+      }
+      var d = teslimAlanUsageCount(b) - teslimAlanUsageCount(a);
+      if (d) return d;
+      return normalizeTR(a.name).localeCompare(normalizeTR(b.name), "tr");
+    });
     return out.slice(0, 24);
   }
 
@@ -3657,25 +3831,28 @@
     }
   }
 
-  function loadSavedTeslimEden() {
-    const saved = localStorage.getItem("iklim_teslim_eden");
-    const inp = document.getElementById("inpTeslimEden");
-    if (saved !== null && saved.trim() !== "") {
-      inp.value = saved;
-    } else {
-      inp.value = "RASİH ÇELİK";
+  function currentUserAdSoyad() {
+    if (window.meldusAuth && typeof window.meldusAuth.getUser === "function") {
+      return String(window.meldusAuth.getUser() || "").trim();
     }
+    return "";
+  }
+
+  function applyTeslimEdenFromUser() {
+    var inp = document.getElementById("inpTeslimEden");
+    if (!inp) return;
+    var name = currentUserAdSoyad();
+    if (name) inp.value = name;
+    updatePreview();
   }
 
   function handleTeslimEdenInput() {
-    const val = document.getElementById("inpTeslimEden").value;
-    localStorage.setItem("iklim_teslim_eden", val);
     updatePreview();
   }
 
   function renderCariDropdownList(list) {
     const dropdown = document.getElementById("cariDropdown");
-    const shownList = list.slice(0, 60);
+    const shownList = sortCarilerByUsage(list).slice(0, 60);
     currentFilteredCariler = shownList;
     activeDropdownIndex = -1;
 
@@ -4030,6 +4207,41 @@
     updatePreview();
   }
 
+  var VIYOL_MEM_KEY = "iklim_viyol_mem_v1";
+  var viyolMemory = {};
+
+  function varietyNamesMatch(a, b) {
+    var na = normalizeTR(a);
+    var nb = normalizeTR(b);
+    if (!na || !nb) return false;
+    if (na === nb) return true;
+    return na.indexOf(nb) === 0 || nb.indexOf(na) === 0;
+  }
+
+  function rememberViyolFromRec(rec) {
+    function add(name, n) {
+      var v = parseInt(n, 10);
+      if (!name || isNaN(v) || v <= 0) return;
+      var key = normalizeTR(name);
+      if (!viyolMemory[key]) viyolMemory[key] = [];
+      viyolMemory[key] = viyolMemory[key].filter(function (x) { return x !== v; });
+      viyolMemory[key].unshift(v);
+      if (viyolMemory[key].length > 24) viyolMemory[key].length = 24;
+    }
+    (rec && rec.items || []).forEach(function (it) { add(it.name, it.viyol); });
+    (rec && rec.varieties || []).forEach(function (it) { add(it.name, it.viyol); });
+    try { localStorage.setItem(VIYOL_MEM_KEY, JSON.stringify(viyolMemory)); } catch (e) {}
+  }
+
+  function loadViyolMemory() {
+    viyolMemory = {};
+    try {
+      var raw = JSON.parse(localStorage.getItem(VIYOL_MEM_KEY) || "{}");
+      if (raw && typeof raw === "object") viyolMemory = raw;
+    } catch (e) {}
+    (malTeslimKayitlar || []).forEach(function (r) { rememberViyolFromRec(r); });
+  }
+
   function collectViyolSuggestions(varietyName, typed) {
     var key = normalizeTR(varietyName);
     var seen = {};
@@ -4041,15 +4253,27 @@
       seen[v] = true;
       out.push(v);
     }
+    Object.keys(viyolMemory).forEach(function (k) {
+      if (key && !varietyNamesMatch(k, key)) return;
+      (viyolMemory[k] || []).forEach(add);
+    });
     (malTeslimKayitlar || []).forEach(function (r) {
       (r.items || []).forEach(function (it) {
-        if (!key || normalizeTR(it.name) === key) add(it.viyol);
+        if (!key || varietyNamesMatch(it.name, key)) add(it.viyol);
       });
       (r.varieties || []).forEach(function (it) {
-        if (!key || normalizeTR(it.name) === key) add(it.viyol);
+        if (!key || varietyNamesMatch(it.name, key)) add(it.viyol);
       });
     });
-    varieties.forEach(function (v) { add(v.viyol); });
+    if (!out.length) {
+      Object.keys(viyolMemory).forEach(function (k) {
+        (viyolMemory[k] || []).forEach(add);
+      });
+      (malTeslimKayitlar || []).forEach(function (r) {
+        (r.items || []).forEach(function (it) { add(it.viyol); });
+        (r.varieties || []).forEach(function (it) { add(it.viyol); });
+      });
+    }
     var q = String(typed || "").replace(/\D/g, "");
     if (q) out = out.filter(function (n) { return String(n).indexOf(q) === 0; });
     out.sort(function (a, b) { return b - a; });
@@ -4478,6 +4702,7 @@
     document.getElementById("inpTeslimAlanTel").value = "";
     document.getElementById("inpTeslimAlanPlaka").value = "";
     document.getElementById("inpTeslimAlanPlaka2").value = "";
+    applyTeslimEdenFromUser();
     document.getElementById("inpTeslimAlan").classList.remove("input-error");
     closeTeslimAlanSuggest();
     document.getElementById("inpAciklama").value = "";
@@ -4496,13 +4721,24 @@
   }
 
   window.addEventListener("afterprint", function () {
+    clearPrintCopies();
+    printCopiesAsked = false;
     if (pendingPrintedSira == null) return;
+    var rec = pendingPrintRecord;
     var n = pendingPrintedSira;
     var s = pendingPrintedSeri;
+    pendingPrintRecord = null;
     pendingPrintedSira = null;
     pendingPrintedSeri = null;
-    bumpSiraAfterPrint(n, s);
-    resetForm();
+    function finishPrint() {
+      bumpSiraAfterPrint(n, s);
+      resetForm();
+    }
+    if (rec) {
+      saveMalTeslimKayit(rec, true).then(finishPrint, finishPrint);
+    } else {
+      finishPrint();
+    }
   });
 
   window.addEventListener("keydown", (e) => {
@@ -4511,6 +4747,7 @@
       closeKayitlarModal();
       closeRequiredErrorModal();
       closeReprintModal();
+      closePrintCopiesModal();
       closeTakenSiraModal();
       closeInceleModal();
       closeTeslimAlanSuggest();
@@ -4521,7 +4758,8 @@
   });
 
   loadTeslimAlanMemory();
-  loadSavedTeslimEden();
+  loadViyolMemory();
+  applyTeslimEdenFromUser();
 
   document.addEventListener("mousedown", function (e) {
     if (!e.target.closest(".teslim-ac-wrap")) {
@@ -4549,11 +4787,17 @@
   if (window.meldusAuth && typeof window.meldusAuth.whenReady === "function") {
     window.meldusAuth.whenReady(function () {
       applySiraLock();
+      applyTeslimEdenFromUser();
       renderKayitlarList();
       loadCarilerFromDb();
       loadMalTeslimSira(false);
       loadMalTeslimKayitlarFromDb();
     });
+    if (typeof window.meldusAuth.whenUsersReady === "function") {
+      window.meldusAuth.whenUsersReady(function () {
+        applyTeslimEdenFromUser();
+      });
+    }
   } else {
     loadCarilerFromDb();
     loadMalTeslimSira(false);

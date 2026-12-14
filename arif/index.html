@@ -61,9 +61,149 @@
     }
     .topbar a:hover, .topbar button:hover { background: rgba(255,255,255,0.22); }
     .wrap {
-      max-width: 1500px;
+      max-width: min(1760px, 98vw);
       margin: 0 auto;
       padding: 1rem;
+    }
+    .arif-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin: 0 0 1rem;
+    }
+    .arif-tab {
+      padding: 0.45rem 0.95rem;
+      border: 1px solid #d1d5db;
+      border-radius: 9999px;
+      background: #fff;
+      color: #334155;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .arif-tab:hover { background: #f8fafc; }
+    .arif-tab.is-active {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+    .ekim-report-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.85rem 1rem;
+      margin-bottom: 0.65rem;
+    }
+    .ekim-report-table th.th-filter {
+      vertical-align: bottom;
+      min-width: 5.4rem;
+      padding: 0.4rem 0.3rem 0.45rem;
+      overflow: visible;
+    }
+    .ekim-report-table th.th-filter.num { min-width: 5.1rem; }
+    .ekim-multi {
+      position: relative;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-height: 3.6rem;
+    }
+    .ekim-multi > span {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      min-height: 1.7em;
+      font-weight: 700;
+      color: #334155;
+      font-size: 0.85rem;
+      margin-bottom: 0.3rem;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+    .ekim-multi > span:hover { color: #15803d; }
+    .ekim-multi > span.sort-asc::after { content: ' \25B2'; font-size: 0.7em; }
+    .ekim-multi > span.sort-desc::after { content: ' \25BC'; font-size: 0.7em; }
+    .ekim-multi-btn {
+      width: 100%;
+      height: 2rem;
+      box-sizing: border-box;
+      text-align: left;
+      padding: 0.25rem 0.4rem;
+      border: 1px solid #d1d5db;
+      border-radius: 0.45rem;
+      background: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ekim-multi-btn:hover { background: #f8fafc; }
+    .ekim-multi-panel {
+      position: absolute;
+      z-index: 20;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 14rem;
+      max-height: 18rem;
+      overflow: auto;
+      background: #fff;
+      border: 1px solid #d1d5db;
+      border-radius: 0.5rem;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+      padding: 0.35rem 0;
+    }
+    .ekim-multi-panel label {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .ekim-multi-panel label:hover { background: #f1f5f9; }
+    .ekim-report-table th,
+    .ekim-report-table td {
+      text-align: center;
+    }
+    .ekim-report-table th.num,
+    .ekim-report-table td.num {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .ekim-report-table th.head-2 {
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+    .ekim-report-table tfoot td {
+      font-weight: 800;
+      background: #ecfdf5;
+    }
+    .ekim-report-table td.fark-pos {
+      color: #b91c1c;
+      font-weight: 800;
+      background: #fef2f2;
+    }
+    .ekim-report-table td.fark-neg {
+      color: #1d4ed8;
+      font-weight: 800;
+      background: #eff6ff;
+    }
+    .ekim-cutoff-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      user-select: none;
     }
     .card {
       background: #fff;
@@ -96,6 +236,7 @@
     th { background: #f3f4f6; font-weight: 700; }
     tr:nth-child(even) td { background: #f9fafb; }
     .table-wrap { overflow-x: auto; }
+    .table-wrap.ekim-table-wrap { overflow: visible; }
     .logs-table,
     .logs-table select,
     .logs-table input {
@@ -274,29 +415,14 @@
     </header>
 
     <div class="wrap">
-      <section class="card">
-        <h2>Kullanıcılar</h2>
-        <p class="sub">Veritabanındaki hesaplar. Kullanıcı adı / şifre değiştirilebilir. Master hesabı silinemez.</p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Kullanıcı</th>
-                <th>Tür</th>
-                <th>İşlem</th>
-              </tr>
-            </thead>
-            <tbody id="arif-users-tbody"></tbody>
-          </table>
-        </div>
-      </section>
-
       <div id="arif-edit-modal" class="modal-backdrop" aria-hidden="true">
         <div class="modal-box" role="dialog" aria-labelledby="arif-edit-title">
           <h3 id="arif-edit-title">Kullanıcıyı düzenle</h3>
           <input type="hidden" id="arif-edit-old" />
           <label for="arif-edit-user">Kullanıcı adı</label>
           <input type="text" id="arif-edit-user" autocomplete="off" />
+          <label for="arif-edit-ad-soyad">Ad soyad</label>
+          <input type="text" id="arif-edit-ad-soyad" autocomplete="name" />
           <label for="arif-edit-pass">Yeni şifre</label>
           <input type="text" id="arif-edit-pass" autocomplete="off" />
           <p class="hint">Şifreyi değiştirmek istemiyorsanız boş bırakın.</p>
@@ -309,30 +435,203 @@
       </div>
 
       <section class="card">
-        <h2>Son işlemler</h2>
-        <p class="sub">Tüm log kayıtları (en yeni üstte, son 300). Modal hangi pencerede yapıldığını gösterir. Detay 1 işlem satırı, Detay 2 önceki → sonraki değer.</p>
-        <div class="table-wrap">
-          <table class="logs-table">
-            <thead>
-              <tr>
-                <th>ZAMAN</th>
-                <th>KULLANICI</th>
-                <th>MODAL</th>
-                <th>DETAY 1</th>
-                <th>DETAY 2</th>
-              </tr>
-              <tr class="filter-row">
-                <td><select id="log-filter-tarih" aria-label="Tarih filtresi"><option value="">TÜMÜ</option></select></td>
-                <td><select id="log-filter-kullanici" aria-label="Kullanıcı filtresi"><option value="">TÜMÜ</option></select></td>
-                <td><select id="log-filter-modal" aria-label="Modal filtresi"><option value="">TÜMÜ</option></select></td>
-                <td><input type="search" id="log-filter-detay1" aria-label="Detay 1 filtresi" placeholder="ARA" /></td>
-                <td><input type="search" id="log-filter-detay2" aria-label="Detay 2 filtresi" placeholder="ARA" /></td>
-              </tr>
-            </thead>
-            <tbody id="arif-logs-tbody">
-              <tr><td colspan="5" class="empty">Yükleniyor…</td></tr>
-            </tbody>
-          </table>
+        <h2>Raporlar</h2>
+        <div class="arif-tabs" role="tablist">
+          <button type="button" class="arif-tab is-active" id="arif-tab-btn-log" data-tab="log" role="tab" aria-selected="true">İşlem kayıtları</button>
+          <button type="button" class="arif-tab" id="arif-tab-btn-ekim" data-tab="ekim" role="tab" aria-selected="false">Ekim raporu</button>
+          <button type="button" class="arif-tab" id="arif-tab-btn-users" data-tab="users" role="tab" aria-selected="false">Kullanıcılar</button>
+        </div>
+
+        <div id="arif-tab-ekim" role="tabpanel" hidden>
+          <p class="sub">Süzgeçler sütun başlıklarında (çoklu seçim). Boş bırakılan süzgeç tümünü kapsar.</p>
+          <div class="ekim-report-bar">
+            <label class="ekim-cutoff-wrap">
+              <input type="checkbox" id="ekim-rapor-show-before-cutoff" />
+              <span>1 Haz. 2026 öncesini göster</span>
+            </label>
+          </div>
+          <div class="table-wrap ekim-table-wrap">
+            <table class="ekim-report-table">
+              <thead>
+                <tr>
+                  <th class="th-filter">
+                    <div class="ekim-multi" data-filter="cesit">
+                      <span id="ekim-filter-cesit-label">Çeşit</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-cesit-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-cesit-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="th-filter">
+                    <div class="ekim-multi" data-filter="tarih">
+                      <span id="ekim-filter-tarih-label">Ekim tarihi</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-tarih-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-tarih-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="th-filter">
+                    <div class="ekim-multi" data-filter="no">
+                      <span id="ekim-filter-no-label">Ekim no</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-no-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-no-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num th-filter">
+                    <div class="ekim-multi" data-filter="ekilen">
+                      <span>Ekilen</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-ekilen-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-ekilen-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num th-filter">
+                    <div class="ekim-multi" data-filter="cikan">
+                      <span>Çıkan</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-cikan-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-cikan-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num th-filter">
+                    <div class="ekim-multi" data-filter="cikanFide">
+                      <span>Çıkan fide</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-cikanFide-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-cikanFide-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num th-filter">
+                    <div class="ekim-multi" data-filter="satis">
+                      <span>Satılan</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-satis-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-satis-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num head-2 th-filter">
+                    <div class="ekim-multi" data-filter="sonrakine">
+                      <span>Sonrakine<br>aktarılan</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-sonrakine-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-sonrakine-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num head-2 th-filter">
+                    <div class="ekim-multi" data-filter="oncekine">
+                      <span>Öncekine<br>aktarılan</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-oncekine-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-oncekine-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num head-2 th-filter">
+                    <div class="ekim-multi" data-filter="sonrakinden">
+                      <span>Sonrakinden<br>aktarılan</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-sonrakinden-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-sonrakinden-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num head-2 th-filter">
+                    <div class="ekim-multi" data-filter="oncekinden">
+                      <span>Öncekinden<br>aktarılan</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-oncekinden-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-oncekinden-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num head-2 th-filter">
+                    <div class="ekim-multi" data-filter="cop">
+                      <span>Çöpe<br>atılan</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-cop-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-cop-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num th-filter">
+                    <div class="ekim-multi" data-filter="extra">
+                      <span>Extra</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-extra-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-extra-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num th-filter">
+                    <div class="ekim-multi" data-filter="teslimEdilen">
+                      <span data-full="Teslim edilen">T edilen</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-teslimEdilen-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-teslimEdilen-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="th-filter">
+                    <div class="ekim-multi" data-filter="teslimDurum">
+                      <span>Teslim</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-teslimDurum-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-teslimDurum-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num th-filter">
+                    <div class="ekim-multi" data-filter="havuz">
+                      <span>Havuz</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-havuz-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-havuz-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num th-filter">
+                    <div class="ekim-multi" data-filter="havuz2">
+                      <span data-full="Havuz 2">H 2</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-havuz2-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-havuz2-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                  <th class="num th-filter">
+                    <div class="ekim-multi" data-filter="fark">
+                      <span>Fark</span>
+                      <button type="button" class="ekim-multi-btn" id="ekim-filter-fark-btn" aria-haspopup="listbox" aria-expanded="false">Tümü</button>
+                      <div class="ekim-multi-panel" id="ekim-filter-fark-panel" hidden role="listbox" aria-multiselectable="true"></div>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="ekim-rapor-tbody">
+                <tr><td colspan="18" class="empty">Yükleniyor…</td></tr>
+              </tbody>
+              <tfoot id="ekim-rapor-tfoot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div id="arif-tab-users" role="tabpanel" hidden>
+          <p class="sub">Veritabanındaki hesaplar. Ad soyad, kullanıcı adı ve şifre değiştirilebilir. Master hesabı silinemez.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kullanıcı</th>
+                  <th>Ad soyad</th>
+                  <th>Tür</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="arif-users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="arif-tab-log" role="tabpanel">
+          <p class="sub">Tüm log kayıtları (en yeni üstte, son 300). Modal hangi pencerede yapıldığını gösterir. Detay 1 işlem satırı, Detay 2 önceki → sonraki değer.</p>
+          <div class="table-wrap">
+            <table class="logs-table">
+              <thead>
+                <tr>
+                  <th>ZAMAN</th>
+                  <th>KULLANICI</th>
+                  <th>MODAL</th>
+                  <th>DETAY 1</th>
+                  <th>DETAY 2</th>
+                </tr>
+                <tr class="filter-row">
+                  <td><select id="log-filter-tarih" aria-label="Tarih filtresi"><option value="">TÜMÜ</option></select></td>
+                  <td><select id="log-filter-kullanici" aria-label="Kullanıcı filtresi"><option value="">TÜMÜ</option></select></td>
+                  <td><select id="log-filter-modal" aria-label="Modal filtresi"><option value="">TÜMÜ</option></select></td>
+                  <td><input type="search" id="log-filter-detay1" aria-label="Detay 1 filtresi" placeholder="ARA" /></td>
+                  <td><input type="search" id="log-filter-detay2" aria-label="Detay 2 filtresi" placeholder="ARA" /></td>
+                </tr>
+              </thead>
+              <tbody id="arif-logs-tbody">
+                <tr><td colspan="5" class="empty">Yükleniyor…</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
     </div>

@@ -859,7 +859,31 @@
       min-width: 320px;
     }
     .modal-silinenler-box .modal-list-body { max-height: 72vh; overflow: auto; }
-    .modal-silinenler-box .modal-list-body .panel-table { width: 100%; min-width: 640px; }
+    .modal-silinenler-box .modal-list-body .panel-table { width: 100%; min-width: 760px; table-layout: auto; }
+    .modal-silinenler-box .panel-table th:nth-child(6),
+    .modal-silinenler-box .panel-table td:nth-child(6) {
+      width: 1%;
+      white-space: nowrap;
+    }
+    .modal-silinenler-box .panel-table th.th-sec,
+    .modal-silinenler-box .panel-table td.td-sec {
+      width: 1%;
+      min-width: 2.5rem;
+      max-width: 2.75rem;
+      padding-left: 0.2rem;
+      padding-right: 0.2rem;
+      text-align: center;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .modal-silinenler-box .panel-table th.th-sec input,
+    .modal-silinenler-box .panel-table td.td-sec input {
+      display: block;
+      margin: 0 auto;
+      width: 1.1rem;
+      height: 1.1rem;
+      cursor: pointer;
+    }
     #modal-cimlenme .modal-box {
       max-width: min(96vw, 1320px);
       width: 96%;
@@ -891,7 +915,8 @@
       .cimlenme-filters { flex-wrap: wrap; }
     }
     .btn-silinen-geri-al,
-    .btn-silinen-detay {
+    .btn-silinen-detay,
+    .btn-silinen-kalici-sil {
       padding: 0.35rem 0.75rem;
       border-radius: 0.375rem;
       font-size: 0.95rem;
@@ -904,6 +929,8 @@
     .btn-silinen-geri-al:hover { background: #0f766e; }
     .btn-silinen-detay { background: #475569; }
     .btn-silinen-detay:hover { background: #334155; }
+    .btn-silinen-kalici-sil { background: #dc2626; }
+    .btn-silinen-kalici-sil:hover { background: #b91c1c; }
     .silinen-detay-cell { background: #f8fafc; padding: 0.85rem 1rem; }
     .silinen-detay-grid {
       display: grid;
@@ -1790,6 +1817,8 @@
         <p class="auth-sub">Kendi kullanıcı adı ve şifrenizi oluşturun. Kayıt kodunu ekibinizden alın.</p>
         <label for="meldus-reg-user">Kullanıcı adı</label>
         <input type="text" id="meldus-reg-user" autocomplete="username" />
+        <label for="meldus-reg-ad-soyad">Ad soyad</label>
+        <input type="text" id="meldus-reg-ad-soyad" autocomplete="name" />
         <label for="meldus-reg-pass">Şifre</label>
         <input type="password" id="meldus-reg-pass" autocomplete="new-password" />
         <label for="meldus-reg-pass2">Şifre (tekrar)</label>
@@ -1885,7 +1914,7 @@
             <button type="button" id="btn-toolbar-cimlenme" class="btn-toolbar-cimlenme" title="Çimlenme oranları">Çimlenme</button>
             <button type="button" id="btn-toolbar-silinenler" class="btn-toolbar-silinenler" title="Silinen stok kayıtlarını geri al">Silinenler</button>
             <button type="button" id="btn-toolbar-cop" class="btn-toolbar-cop" title="Çöp kayıtları">Çöp Kaydı</button>
-            <button type="button" id="btn-son-islemler" class="btn-son-islemler" title="Master: Son işlemler" hidden>Son işlemler</button>
+            <button type="button" id="btn-son-islemler" class="btn-son-islemler" title="Master: Raporlar" hidden>Raporlar</button>
             <button type="button" id="btn-stok-jpg-indir" title="Çeşit, teslim, extra fide JPG">JPG indir</button>
             <button type="button" id="btn-stok-yazdir" title="Stok tablosunu yazdır">Yazdır</button>
           </div>
@@ -2386,9 +2415,10 @@
   <div id="modal-silinenler" class="modal-backdrop" aria-hidden="true">
     <div class="modal-box modal-list-box modal-silinenler-box">
       <h3 id="modal-silinenler-title" style="color: #475569;">Silinenler</h3>
-      <p style="margin: 0 0 0.75rem; color: #64748b; font-size: 0.95rem;">Soft silinen stok kayıtları. Geri al ile listeye döner.</p>
+      <p style="margin: 0 0 0.75rem; color: #64748b; font-size: 0.95rem;">Soft silinen stok kayıtları. Geri al listeye döner. Kalıcı sil yalnızca master kullanıcıya açık; satış / çöp / aktarım kayıtları da gider ve geri alınamaz.</p>
       <div id="modal-silinenler-body" class="modal-list-body"></div>
       <div class="actions">
+        <button type="button" id="btn-silinen-toplu-kalici" class="btn-silinen-kalici-sil" hidden>Seçilenleri kalıcı sil</button>
         <button type="button" data-modal-close="silinenler" style="background: #15803d; color: #fff;">Kapat</button>
       </div>
     </div>

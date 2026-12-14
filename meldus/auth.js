@@ -6,7 +6,7 @@
     ? String(window.MELDUS_REGISTER_CODE)
     : 'iklim2026';
   var MASTER_USER = 'arif';
-  var MASTER_USER_LABEL = 'ARİF';
+  var MASTER_USER_LABEL = 'ARİF GÜVENÇ';
   var MASTER_PASS = '5391';
   var USERS_KEY = 'meldus-local-users';
   var SESSION_KEY = 'meldus-local-session';
@@ -26,8 +26,15 @@
       .toLocaleLowerCase('tr-TR');
   }
 
+  function normalizeAdSoyad(name) {
+    return String(name || '').replace(/\s+/g, ' ').trim();
+  }
+
   function displayUser(username) {
-    return isMasterUser(username) ? MASTER_USER_LABEL : normalizeUser(username);
+    if (isMasterUser(username)) return MASTER_USER_LABEL;
+    var row = findUser(username);
+    var ad = row && normalizeAdSoyad(row.ad_soyad);
+    return ad || normalizeUser(username);
   }
 
   function getClient() {
@@ -86,16 +93,26 @@
   function refreshUsers() {
     var sb = getClient();
     if (!sb) return Promise.reject(new Error('Veritabanı bağlantısı yok.'));
-    return sb.from(USERS_TABLE).select('id, username, password').order('username', { ascending: true }).then(function (res) {
-      if (res.error) throw res.error;
-      usersCache = (res.data || []).map(function (row) {
+    function mapRows(data) {
+      usersCache = (data || []).map(function (row) {
         return {
           id: row.id,
           username: normalizeUser(row.username),
-          password: row.password
+          password: row.password,
+          ad_soyad: normalizeAdSoyad(row.ad_soyad)
         };
       });
       return loadUsers();
+    }
+    return sb.from(USERS_TABLE).select('id, username, password, ad_soyad').order('username', { ascending: true }).then(function (res) {
+      if (res.error && /ad_soyad|column/i.test(res.error.message || '')) {
+        return sb.from(USERS_TABLE).select('id, username, password').order('username', { ascending: true }).then(function (res2) {
+          if (res2.error) throw res2.error;
+          return mapRows(res2.data);
+        });
+      }
+      if (res.error) throw res.error;
+      return mapRows(res.data);
     });
   }
 
@@ -208,6 +225,7 @@
 
     var nextUser = row.username;
     var nextPass = null;
+    var nextAd = row.ad_soyad || '';
 
     if (fields.username != null) {
       var nu = normalizeUser(fields.username);
@@ -222,15 +240,26 @@
       if (!np || np.length < 4) return Promise.resolve({ ok: false, reason: 'pass-short' });
       nextPass = np;
     }
+    if (fields.ad_soyad != null) {
+      var ad = normalizeAdSoyad(fields.ad_soyad);
+      if (!ad || ad.length < 3) return Promise.resolve({ ok: false, reason: 'ad-short' });
+      nextAd = ad;
+    }
 
     var sb = getClient();
     if (!sb) return Promise.reject(new Error('Veritabanı bağlantısı yok.'));
 
     var hashStep = nextPass != null ? hashPassword(nextPass) : Promise.resolve(null);
     return hashStep.then(function (hashed) {
-      var patch = { username: nextUser };
+      var patch = { username: nextUser, ad_soyad: nextAd };
       if (hashed) patch.password = hashed;
-      return sb.from(USERS_TABLE).update(patch).eq('username', key);
+      return sb.from(USERS_TABLE).update(patch).eq('username', key).then(function (res) {
+        if (res.error && /ad_soyad|column/i.test(res.error.message || '')) {
+          delete patch.ad_soyad;
+          return sb.from(USERS_TABLE).update(patch).eq('username', key);
+        }
+        return res;
+      });
     }).then(function (res) {
       if (res.error) {
         if (res.error.code === '23505') return { ok: false, reason: 'taken' };
@@ -257,6 +286,7 @@
   var loginPass = document.getElementById('meldus-login-pass');
   var loginErr = document.getElementById('meldus-login-error');
   var regUser = document.getElementById('meldus-reg-user');
+  var regAdSoyad = document.getElementById('meldus-reg-ad-soyad');
   var regPass = document.getElementById('meldus-reg-pass');
   var regPass2 = document.getElementById('meldus-reg-pass2');
   var regCode = document.getElementById('meldus-reg-code');
@@ -355,6 +385,11 @@
       showError(regErr, 'Bu kullanıcı adı kullanılamaz.');
       return;
     }
+    var adSoyad = normalizeAdSoyad(regAdSoyad && regAdSoyad.value);
+    if (!adSoyad || adSoyad.length < 3) {
+      showError(regErr, 'Ad soyad giriniz.');
+      return;
+    }
     if (!p || p.length < 4) {
       showError(regErr, 'Şifre en az 4 karakter olmalı.');
       return;
@@ -378,7 +413,12 @@
         return null;
       }
       return hashPassword(p).then(function (hashed) {
-        return sb.from(USERS_TABLE).insert({ username: u, password: hashed });
+        return sb.from(USERS_TABLE).insert({ username: u, password: hashed, ad_soyad: adSoyad }).then(function (ins) {
+          if (ins.error && /ad_soyad|column/i.test(ins.error.message || '')) {
+            return sb.from(USERS_TABLE).insert({ username: u, password: hashed });
+          }
+          return ins;
+        });
       });
     }).then(function (res) {
       if (!res) return;
@@ -395,6 +435,7 @@
         if (regPass) regPass.value = '';
         if (regPass2) regPass2.value = '';
         if (regCode) regCode.value = '';
+        if (regAdSoyad) regAdSoyad.value = '';
         unlockApp(u);
       });
     }).catch(function (err) {
@@ -450,7 +491,7 @@
         if (e.key === 'Enter') { e.preventDefault(); tryLogin(); }
       });
     });
-    [regUser, regPass, regPass2, regCode].forEach(function (el) {
+    [regUser, regAdSoyad, regPass, regPass2, regCode].forEach(function (el) {
       if (!el) return;
       el.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); tryRegister(); }

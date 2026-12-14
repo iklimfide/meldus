@@ -5,11 +5,14 @@ create table if not exists public.users (
   id uuid primary key default gen_random_uuid(),
   username text not null,
   password text not null,
+  ad_soyad text,
   created_at timestamptz default now(),
   updated_at timestamptz default now(),
   constraint users_username_key unique (username),
   constraint users_username_len check (char_length(username) >= 2)
 );
+
+alter table public.users add column if not exists ad_soyad text;
 
 create index if not exists idx_users_username on public.users (username);
 
