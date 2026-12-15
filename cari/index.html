@@ -2420,6 +2420,259 @@
   html.meldus-has-session body.meldus-locked .topbar { display: flex !important; }
   html.meldus-has-session body.meldus-locked .tabs-bar { display: flex !important; }
   html.meldus-has-session body.meldus-locked .workspace { display: grid !important; }
+
+  /* ——— MOBİL: 1 → 2 → 3 alt alta ——— */
+  @media (max-width: 960px) {
+    body {
+      height: auto;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .topbar {
+      height: auto;
+      min-height: 46px;
+      padding: 8px 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .brand-title {
+      font-size: 15px;
+      line-height: 1.2;
+    }
+    .topbar-right {
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      justify-content: flex-start;
+    }
+    .printer-status {
+      display: none;
+    }
+    .topbar-nav-link,
+    .btn-records,
+    label.btn-records {
+      padding: 6px 10px;
+      font-size: 11px;
+    }
+
+    .tabs-bar {
+      padding: 6px 8px 0;
+      gap: 3px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+    .tab {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .workspace {
+      display: flex !important;
+      flex-direction: column;
+      grid-template-columns: none;
+      gap: 10px;
+      padding: 10px;
+      overflow: visible;
+      height: auto;
+      min-height: 0;
+    }
+    html.meldus-has-session body.meldus-locked .workspace {
+      display: flex !important;
+      flex-direction: column !important;
+    }
+
+    .panel,
+    .preview-wrapper {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      overflow: visible;
+      height: auto;
+      max-height: none;
+    }
+    .panel {
+      padding: 12px;
+    }
+    .preview-wrapper {
+      order: 3;
+      min-height: 360px;
+      padding: 10px 8px 16px;
+    }
+    .panel-col-1 { order: 1; }
+    .panel-col-2 { order: 2; }
+    .panel-col-3 { order: 3; }
+
+    .panel-col-1::before,
+    .panel-col-2::before,
+    .panel-col-3::before {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: #15803d;
+      background: #eaf6ed;
+      border: 1px solid #cbe7d2;
+      border-radius: 6px;
+      padding: 7px 10px;
+      margin: -2px 0 10px;
+    }
+    .panel-col-1::before { content: "1 · Belge / Cari"; }
+    .panel-col-2::before { content: "2 · İçerik / Yazdır"; }
+    .panel-col-3::before { content: "3 · Önizleme"; }
+
+    .form-row-2 {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .seri-sira-pair {
+      grid-template-columns: 72px 1fr;
+    }
+    .section-header-row {
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    .section-header-actions {
+      width: 100%;
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      font-size: 16px; /* iOS zoom engeli */
+      padding: 8px 10px;
+      min-height: 40px;
+    }
+    textarea {
+      min-height: 72px;
+    }
+
+    .variety-cols-head,
+    .variety-row {
+      grid-template-columns: minmax(0, 1fr) 58px 64px 28px;
+      gap: 4px;
+    }
+    .variety-name {
+      font-size: 11px;
+    }
+    .tray-size-select,
+    .variety-input {
+      font-size: 14px !important;
+      min-height: 36px;
+    }
+
+    .tahsilat-form-box {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tahsilat-cek-table {
+      min-width: 640px;
+    }
+    .tahsilat-cek-table input {
+      font-size: 14px;
+      min-height: 34px;
+    }
+    .odeme-type-row {
+      gap: 8px 10px;
+    }
+    .odeme-type-row label {
+      font-size: 13px;
+      padding: 4px 0;
+    }
+
+    .btn-print,
+    .btn-secondary,
+    .btn-pdf,
+    .btn-pdf-share {
+      min-height: 44px;
+      font-size: 13px;
+      padding: 12px 10px;
+    }
+    .pdf-actions {
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      background: linear-gradient(to top, #fff 70%, rgba(255, 255, 255, 0.92));
+      padding-top: 6px;
+    }
+    .panel-col-2 .btn-print {
+      position: sticky;
+      bottom: 0;
+      z-index: 6;
+      box-shadow: 0 -6px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    .a4-fit {
+      width: 100%;
+      overflow: visible;
+    }
+    .preview-wrapper {
+      background-size: 12px 12px;
+    }
+
+    .modal-card {
+      width: min(100vw - 16px, 520px);
+      max-height: calc(100dvh - 24px);
+      margin: 8px;
+    }
+    .modal-card.kayitlar-card,
+    .modal-card.incele-card {
+      width: min(100vw - 12px, 96vw);
+      max-width: 96vw;
+      max-height: calc(100dvh - 16px);
+    }
+    .kayitlar-table-wrap {
+      max-height: calc(100dvh - 200px);
+    }
+    .kayitlar-toolbar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .kayitlar-date-filter {
+      flex-wrap: wrap;
+    }
+    .toast {
+      left: 12px;
+      right: 12px;
+      transform: none;
+      bottom: 12px;
+      text-align: center;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .brand-title {
+      font-size: 14px;
+    }
+    .meldus-auth-userbar #meldus-auth-user {
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: inline-block;
+      vertical-align: bottom;
+    }
+    .variety-cols-head span:nth-child(1) {
+      font-size: 9px;
+    }
+    .panel-col-1::before { content: "1 · Belge / Cari"; }
+    .panel-col-2::before { content: "2 · Yazdır"; }
+    .panel-col-3::before { content: "3 · Önizleme"; }
+    .preview-wrapper {
+      min-height: 300px;
+    }
+  }
   #meldus-auth-gate {
     position: fixed;
     inset: 0;
@@ -2542,7 +2795,7 @@
   <main class="workspace">
 
     <!-- 1. SÜTUN (SOL PANEL): BELGE & TESLİM / CARİ -->
-    <section class="panel">
+    <section class="panel panel-col-1" data-mobile-step="1">
       <div class="section-box">
         <div class="section-header-row">
           <div class="section-title">BELGE</div>
@@ -2668,7 +2921,7 @@
     </section>
 
     <!-- 2. SÜTUN (ORTA PANEL): ÇEŞİT / TAHSİLAT -> TESLİM EDEN/ALAN -> YAZDIR -->
-    <section class="panel">
+    <section class="panel panel-col-2" data-mobile-step="2">
       <div class="viyol-card doc-only-mal">
         <div class="variety-cols-head">
           <span>Çeşit <span class="req-star">*</span></span>
@@ -2892,7 +3145,7 @@
     </section>
 
     <!-- 3. SÜTUN (SAĞ PANEL): CANLI ÖNİZLEME -->
-    <section class="preview-wrapper">
+    <section class="preview-wrapper panel-col-3" data-mobile-step="3">
       <div class="a4-fit" id="a4Fit">
         <div class="a4-sheet" id="a4Sheet">
           <div class="slip-copy slip-copy-asil" id="copyAsil"></div>
