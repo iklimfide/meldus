@@ -797,6 +797,46 @@
     background: #cbd5e1;
   }
 
+  .pdf-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  body:not([data-doc-mode="tahsilat"]):not([data-doc-mode="tediye"]) .pdf-actions {
+    display: none !important;
+  }
+  .btn-pdf,
+  .btn-pdf-share {
+    border: none;
+    border-radius: 6px;
+    padding: 10px 8px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: background 0.15s, opacity 0.15s;
+  }
+  .btn-pdf {
+    background: #1d4ed8;
+    color: #ffffff;
+  }
+  .btn-pdf:hover {
+    background: #1e40af;
+  }
+  .btn-pdf-share {
+    background: #0f766e;
+    color: #ffffff;
+  }
+  .btn-pdf-share:hover {
+    background: #0d9488;
+  }
+  .btn-pdf:disabled,
+  .btn-pdf-share:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+
   /* SAĞ PANEL - A4 ÖNİZLEME ALANI */
   .preview-wrapper {
     background-color: #cbd5e1;
@@ -1080,6 +1120,338 @@
     white-space: nowrap;
     overflow: hidden;
     text-transform: none;
+  }
+
+  /* Tahsilat makbuzu (A4’te 2 nüsha) */
+  .slip-tahsilat {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    color: #000000;
+    padding: 1.5mm 1mm 1mm;
+  }
+  .tahsilat-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 3mm;
+    flex-shrink: 0;
+  }
+  .tahsilat-head-left {
+    flex: 0 1 auto;
+    min-width: 0;
+    text-align: left;
+    padding-top: 0.5mm;
+  }
+  .tahsilat-head-gr {
+    justify-content: flex-start;
+  }
+  .tahsilat-head-gr .tahsilat-head-left {
+    flex: 0 0 auto;
+  }
+  .tahsilat-head-right {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 2mm;
+    margin-left: auto;
+    text-align: right;
+    flex: 0 0 auto;
+  }
+  .tahsilat-title {
+    font-size: 11pt;
+    font-weight: 800;
+    color: #000000;
+    letter-spacing: 0.3px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .tahsilat-no {
+    margin-top: 1.2mm;
+    font-size: 9pt;
+    font-weight: 800;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .tahsilat-no-val {
+    color: #000000;
+    font-weight: 800;
+  }
+  .tahsilat-date {
+    font-size: 9pt;
+    font-weight: 700;
+    text-align: right;
+    margin: 0 0 1.4mm 0;
+  }
+  .tahsilat-company {
+    text-align: right;
+    font-size: 7pt;
+    line-height: 1.25;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tahsilat-company strong {
+    display: block;
+    font-size: 7.5pt;
+    font-weight: 800;
+    margin-bottom: 0.5mm;
+    white-space: nowrap;
+  }
+  .tahsilat-company span {
+    display: block;
+    white-space: nowrap;
+  }
+  .tahsilat-logo {
+    flex-shrink: 0;
+    width: 22mm;
+    height: 22mm;
+  }
+  .tahsilat-logo img,
+  .tahsilat-logo > div {
+    width: 22mm !important;
+    height: 22mm !important;
+  }
+  .tahsilat-main {
+    margin-top: auto;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .tahsilat-sayin,
+  .tahsilat-yalniz {
+    display: flex;
+    align-items: baseline;
+    gap: 1.5mm;
+    margin-top: 1.6mm;
+    font-size: 9.5pt;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .tahsilat-main > .tahsilat-sayin {
+    margin-top: 0;
+  }
+  .tahsilat-label {
+    color: #000000;
+    flex-shrink: 0;
+  }
+  .tahsilat-line {
+    flex: 1 1 auto;
+    border-bottom: 1px solid #000000;
+    min-height: 4.2mm;
+    padding: 0 1mm 0.4mm;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .tahsilat-suffix {
+    flex-shrink: 0;
+    font-weight: 800;
+  }
+  .tahsilat-odeme {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2.2mm 3.5mm;
+    margin-top: 2mm;
+    font-size: 8.5pt;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .tahsilat-odeme-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 1mm;
+    white-space: nowrap;
+  }
+  .tahsilat-check {
+    display: inline-block;
+    width: 3.2mm;
+    height: 3.2mm;
+    border: 1.4px solid #000;
+    text-align: center;
+    line-height: 2.8mm;
+    font-size: 8pt;
+    font-weight: 900;
+    color: #000;
+    flex-shrink: 0;
+  }
+  .tahsilat-odeme-end {
+    margin-left: auto;
+    font-weight: 800;
+  }
+  .tahsilat-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-top: 2mm;
+    flex: 0 0 auto;
+    font-size: 8pt;
+  }
+  .tahsilat-table th,
+  .tahsilat-table td {
+    border: 1px solid #000000;
+    padding: 0.25mm 1mm;
+    vertical-align: middle;
+    text-align: center;
+    font-weight: 700;
+    text-transform: uppercase;
+    height: 4.4mm;
+    line-height: 1.05;
+    color: #000000;
+  }
+  .tahsilat-table th {
+    color: #000000;
+    background: transparent;
+    font-size: 7pt;
+    height: 4.4mm;
+  }
+  .tahsilat-table col.col-banka { width: 16%; }
+  .tahsilat-table col.col-sube { width: 14%; }
+  .tahsilat-table col.col-kesideci { width: 20%; }
+  .tahsilat-table col.col-cekno { width: 13%; }
+  .tahsilat-table col.col-vade { width: 20%; }
+  .tahsilat-table col.col-tutari { width: 17%; }
+  .tahsilat-table tr.tahsilat-empty td,
+  .tahsilat-table tr.tahsilat-total td {
+    height: 4.4mm;
+    max-height: 4.4mm;
+    padding-top: 0.2mm;
+    padding-bottom: 0.2mm;
+  }
+  .tahsilat-table tr.tahsilat-total td {
+    font-weight: 800;
+    color: #000000;
+  }
+  .tahsilat-table td.col-total-label {
+    text-align: right;
+    border-left-color: transparent;
+    border-bottom-color: transparent;
+    color: #000000;
+  }
+  .tahsilat-table td.col-vade-date {
+    text-transform: none;
+    font-variant-numeric: tabular-nums;
+  }
+  #tahsilatCekBody input[data-cek="vade"] {
+    letter-spacing: 0.02em;
+  }
+  .tahsilat-sigs {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2.5mm;
+    margin-bottom: 24mm; /* SAYIN bloğu toplam ~7 satır yukarı */
+    padding: 0 8mm 0;
+    flex-shrink: 0;
+  }
+  .tahsilat-sig {
+    text-align: center;
+    min-width: 42mm;
+    font-size: 8.5pt;
+    font-weight: 700;
+  }
+  .tahsilat-sig-title {
+    color: #000000;
+    margin-bottom: 1.5mm;
+  }
+  .tahsilat-sig-name {
+    text-transform: uppercase;
+    min-height: 4mm;
+  }
+
+  body[data-doc-mode="tahsilat"] .doc-only-mal,
+  body[data-doc-mode="tediye"] .doc-only-mal,
+  body[data-doc-mode="gr"] .doc-only-mal,
+  body:not([data-doc-mode="tahsilat"]):not([data-doc-mode="tediye"]):not([data-doc-mode="gr"]) .doc-only-odeme {
+    display: none !important;
+  }
+  body[data-doc-mode="tahsilat"] .doc-only-odeme,
+  body[data-doc-mode="tediye"] .doc-only-odeme,
+  body[data-doc-mode="gr"] .doc-only-odeme {
+    display: block !important;
+  }
+  body[data-doc-mode="tahsilat"] label > .doc-only-odeme,
+  body[data-doc-mode="tahsilat"] span.doc-only-odeme,
+  body[data-doc-mode="tediye"] label > .doc-only-odeme,
+  body[data-doc-mode="tediye"] span.doc-only-odeme,
+  body[data-doc-mode="gr"] label > .doc-only-odeme,
+  body[data-doc-mode="gr"] span.doc-only-odeme {
+    display: inline !important;
+  }
+  body[data-doc-mode="tediye"] .label-tahsilat-only,
+  body:not([data-doc-mode="tediye"]) .label-tediye-only {
+    display: none !important;
+  }
+  body[data-doc-mode="tediye"] .label-tediye-only,
+  body:not([data-doc-mode="tediye"]) .label-tahsilat-only {
+    display: inline !important;
+  }
+  .tahsilat-form-box {
+    background: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .tahsilat-form-box .section-title {
+    margin-bottom: 8px;
+  }
+  .odeme-type-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin: 6px 0 10px;
+  }
+  .odeme-type-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .cek-seri-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1d4ed8;
+    cursor: pointer;
+    user-select: none;
+  }
+  .tahsilat-ac-wrap {
+    position: relative;
+  }
+  .tahsilat-ac-wrap .cari-dropdown {
+    z-index: 80;
+    min-width: 140px;
+  }
+  .tahsilat-cek-table td.tahsilat-ac-wrap {
+    overflow: visible;
+  }
+  .tahsilat-cek-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  .tahsilat-cek-table th,
+  .tahsilat-cek-table td {
+    border: 1px solid #cbd5e1;
+    padding: 4px;
+  }
+  .tahsilat-cek-table th {
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 10px;
+  }
+  .tahsilat-cek-table input {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-size: 11px;
+    font-weight: 600;
+    background: transparent;
   }
   .matbu-footer {
     flex-shrink: 0;
@@ -1676,6 +2048,7 @@
     .panel,
     .toast,
     .modal-backdrop,
+    .pdf-actions,
     #meldus-auth-gate {
       display: none !important;
     }
@@ -1868,6 +2241,74 @@
       white-space: nowrap !important;
       overflow: hidden !important;
       text-transform: none !important;
+    }
+    .slip-tahsilat {
+      height: 100% !important;
+      padding: 1mm !important;
+    }
+    .tahsilat-title { font-size: 12pt !important; color: #000000 !important; }
+    .tahsilat-no-val { color: #000000 !important; }
+    .tahsilat-label,
+    .tahsilat-sig-title,
+    .tahsilat-table th,
+    .tahsilat-table tr.tahsilat-total td,
+    .tahsilat-table td.col-total-label { color: #000000 !important; }
+    .tahsilat-main {
+      margin-top: auto !important;
+    }
+    .tahsilat-head-left {
+      text-align: left !important;
+    }
+    .tahsilat-head-right {
+      text-align: right !important;
+    }
+    .tahsilat-company {
+      text-align: right !important;
+      white-space: nowrap !important;
+      font-size: 7pt !important;
+    }
+    .tahsilat-company strong,
+    .tahsilat-company span {
+      display: block !important;
+      white-space: nowrap !important;
+    }
+    .tahsilat-date {
+      text-align: right !important;
+    }
+    .tahsilat-table {
+      margin-top: 2mm !important;
+      flex: 0 0 auto !important;
+    }
+    .tahsilat-table th,
+    .tahsilat-table td {
+      border-color: #000000 !important;
+      color: #000000 !important;
+      background: transparent !important;
+      height: 4.4mm !important;
+      max-height: 4.4mm !important;
+      padding-top: 0.2mm !important;
+      padding-bottom: 0.2mm !important;
+    }
+    .tahsilat-table tr.tahsilat-total td {
+      height: 4.4mm !important;
+      max-height: 4.4mm !important;
+    }
+    .tahsilat-sigs {
+      margin-top: 2.5mm !important;
+      margin-bottom: 24mm !important;
+      padding-top: 0 !important;
+    }
+    .tahsilat-check {
+      border-color: #000 !important;
+      color: #000 !important;
+      font-weight: 900 !important;
+    }
+    .tahsilat-company,
+    .tahsilat-sayin,
+    .tahsilat-yalniz,
+    .tahsilat-odeme,
+    .tahsilat-sig-name {
+      color: #000 !important;
     }
     .matbu-footer {
       margin-top: auto !important;
@@ -2089,8 +2530,9 @@
   <nav class="tabs-bar">
     <div class="tab" data-doc-mode="irsaliye" onclick="switchDocMode('irsaliye')">İrsaliye</div>
     <div class="tab active" data-doc-mode="mal_teslim" onclick="switchDocMode('mal_teslim')">Mal Teslim</div>
-    <div class="tab">Tahsilat Makbuzu</div>
-    <div class="tab">Tediye Makbuzu</div>
+    <div class="tab" data-doc-mode="tahsilat" onclick="switchDocMode('tahsilat')">Tahsilat Makbuzu</div>
+    <div class="tab" data-doc-mode="tediye" onclick="switchDocMode('tediye')">Tediye Makbuzu</div>
+    <div class="tab" data-doc-mode="gr" onclick="switchDocMode('gr')">GR</div>
   </nav>
 
   <!-- ANA ÇALIŞMA ALANI -->
@@ -2116,11 +2558,11 @@
             </div>
           </div>
           <div>
-            <label for="inpTarih">Teslim Tarihi</label>
+            <label for="inpTarih"><span class="doc-only-mal">Teslim Tarihi</span><span class="doc-only-odeme" style="display:none;">Tarih</span></label>
             <input type="text" id="inpTarih" value="10/12/2026" oninput="updatePreview()" />
           </div>
         </div>
-        <div class="form-row-2">
+        <div class="form-row-2 doc-only-mal">
           <div>
             <label for="inpSaat">Fiili Sevk Saati</label>
             <input type="text" id="inpSaat" value="15:30" oninput="updatePreview()" />
@@ -2165,13 +2607,13 @@
                    onclick="focusPhoneStart(this)"
                    oninput="formatPhoneInput(this); updatePreview();" />
           </div>
-          <div>
+          <div class="doc-only-mal">
             <label for="inpCiftci">Çiftçi Adı</label>
             <input type="text" id="inpCiftci" placeholder="Çiftçi Adı Soyadı" oninput="updatePreview()" />
           </div>
         </div>
 
-        <div class="form-row-2">
+        <div class="form-row-2 doc-only-mal">
           <div>
             <label for="inpIlgiliKisi">İlgili Kişi (İsim)</label>
             <input type="text" id="inpIlgiliKisi" placeholder="Ad Soyad" oninput="handleIlgiliKisiChange()" />
@@ -2222,9 +2664,9 @@
       </div>
     </section>
 
-    <!-- 2. SÜTUN (ORTA PANEL): ÇEŞİT LİSTESİ -> VİYOL TOPLAMI -> + ÇEŞİT EKLE -> TESLİM EDEN/ALAN -> YAZDIR -->
+    <!-- 2. SÜTUN (ORTA PANEL): ÇEŞİT / TAHSİLAT -> TESLİM EDEN/ALAN -> YAZDIR -->
     <section class="panel">
-      <div class="viyol-card">
+      <div class="viyol-card doc-only-mal">
         <div class="variety-cols-head">
           <span>Çeşit <span class="req-star">*</span></span>
           <span>Göz</span>
@@ -2275,6 +2717,111 @@
         </div>
       </div>
 
+      <div class="tahsilat-form-box doc-only-odeme" style="display:none;">
+        <div class="section-title">Ödeme Şekli</div>
+        <div class="odeme-type-row" id="odemeTypeRow">
+          <label><input type="checkbox" name="odemeTipi" value="nakit" onchange="handleOdemeTipiChange()" /> Nakit</label>
+          <label><input type="checkbox" name="odemeTipi" value="cek" checked onchange="handleOdemeTipiChange()" /> Çek</label>
+          <label><input type="checkbox" name="odemeTipi" value="senet" onchange="handleOdemeTipiChange()" /> Senet</label>
+          <label><input type="checkbox" name="odemeTipi" value="kkarti" onchange="handleOdemeTipiChange()" /> K. Kartı</label>
+        </div>
+        <div class="section-header-row" style="margin-top:4px;margin-bottom:6px;">
+          <div class="section-title" style="margin:0;">Çek / Senet Detayı</div>
+          <label class="cek-seri-check" title="İlk satırdaki banka/şube/keşideci/çek no ile seri doldurur">
+            <input type="checkbox" id="inpCekSeri" onchange="handleCekSeriToggle(this)" />
+            Seri çek
+          </label>
+        </div>
+        <table class="tahsilat-cek-table" id="tahsilatCekTable">
+          <thead>
+            <tr>
+              <th>Banka</th>
+              <th>Şube</th>
+              <th>Keşideci</th>
+              <th>Çek No</th>
+              <th>Vade Tarihi</th>
+              <th>Tutarı (TL)</th>
+            </tr>
+          </thead>
+          <tbody id="tahsilatCekBody">
+            <tr>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="banka" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="sube" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="kesideci" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td><input type="text" data-cek="cekNo" oninput="updatePreview()" /></td>
+              <td><input type="text" data-cek="vade" inputmode="numeric" placeholder="GG/AA/YYYY" maxlength="10" autocomplete="off" oninput="handleVadeInput(this)" onblur="formatVadeField(this)" /></td>
+              <td><input type="text" data-cek="tutari" inputmode="decimal" placeholder="0,00 TL" oninput="syncTahsilatToplamFromRows()" onblur="handleTahsilatTutariBlur(this)" /></td>
+            </tr>
+            <tr>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="banka" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="sube" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="kesideci" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td><input type="text" data-cek="cekNo" oninput="updatePreview()" /></td>
+              <td><input type="text" data-cek="vade" inputmode="numeric" placeholder="GG/AA/YYYY" maxlength="10" autocomplete="off" oninput="handleVadeInput(this)" onblur="formatVadeField(this)" /></td>
+              <td><input type="text" data-cek="tutari" inputmode="decimal" placeholder="0,00 TL" oninput="syncTahsilatToplamFromRows()" onblur="handleTahsilatTutariBlur(this)" /></td>
+            </tr>
+            <tr>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="banka" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="sube" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="kesideci" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td><input type="text" data-cek="cekNo" oninput="updatePreview()" /></td>
+              <td><input type="text" data-cek="vade" inputmode="numeric" placeholder="GG/AA/YYYY" maxlength="10" autocomplete="off" oninput="handleVadeInput(this)" onblur="formatVadeField(this)" /></td>
+              <td><input type="text" data-cek="tutari" inputmode="decimal" placeholder="0,00 TL" oninput="syncTahsilatToplamFromRows()" onblur="handleTahsilatTutariBlur(this)" /></td>
+            </tr>
+            <tr>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="banka" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="sube" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="kesideci" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td><input type="text" data-cek="cekNo" oninput="updatePreview()" /></td>
+              <td><input type="text" data-cek="vade" inputmode="numeric" placeholder="GG/AA/YYYY" maxlength="10" autocomplete="off" oninput="handleVadeInput(this)" onblur="formatVadeField(this)" /></td>
+              <td><input type="text" data-cek="tutari" inputmode="decimal" placeholder="0,00 TL" oninput="syncTahsilatToplamFromRows()" onblur="handleTahsilatTutariBlur(this)" /></td>
+            </tr>
+            <tr>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="banka" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="sube" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="kesideci" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td><input type="text" data-cek="cekNo" oninput="updatePreview()" /></td>
+              <td><input type="text" data-cek="vade" inputmode="numeric" placeholder="GG/AA/YYYY" maxlength="10" autocomplete="off" oninput="handleVadeInput(this)" onblur="formatVadeField(this)" /></td>
+              <td><input type="text" data-cek="tutari" inputmode="decimal" placeholder="0,00 TL" oninput="syncTahsilatToplamFromRows()" onblur="handleTahsilatTutariBlur(this)" /></td>
+            </tr>
+            <tr>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="banka" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="sube" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="kesideci" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td><input type="text" data-cek="cekNo" oninput="updatePreview()" /></td>
+              <td><input type="text" data-cek="vade" inputmode="numeric" placeholder="GG/AA/YYYY" maxlength="10" autocomplete="off" oninput="handleVadeInput(this)" onblur="formatVadeField(this)" /></td>
+              <td><input type="text" data-cek="tutari" inputmode="decimal" placeholder="0,00 TL" oninput="syncTahsilatToplamFromRows()" onblur="handleTahsilatTutariBlur(this)" /></td>
+            </tr>
+            <tr>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="banka" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="sube" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="kesideci" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td><input type="text" data-cek="cekNo" oninput="updatePreview()" /></td>
+              <td><input type="text" data-cek="vade" inputmode="numeric" placeholder="GG/AA/YYYY" maxlength="10" autocomplete="off" oninput="handleVadeInput(this)" onblur="formatVadeField(this)" /></td>
+              <td><input type="text" data-cek="tutari" inputmode="decimal" placeholder="0,00 TL" oninput="syncTahsilatToplamFromRows()" onblur="handleTahsilatTutariBlur(this)" /></td>
+            </tr>
+            <tr>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="banka" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="sube" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td class="tahsilat-ac-wrap"><input type="text" data-cek="kesideci" autocomplete="off" onfocus="handleTahsilatFieldSuggest(this, true)" onclick="handleTahsilatFieldSuggest(this, true)" oninput="handleTahsilatFieldSuggest(this, false); updatePreview();" onblur="rememberTahsilatFieldFromInput(this); scheduleCloseTahsilatFieldSuggest();" /></td>
+              <td><input type="text" data-cek="cekNo" oninput="updatePreview()" /></td>
+              <td><input type="text" data-cek="vade" inputmode="numeric" placeholder="GG/AA/YYYY" maxlength="10" autocomplete="off" oninput="handleVadeInput(this)" onblur="formatVadeField(this)" /></td>
+              <td><input type="text" data-cek="tutari" inputmode="decimal" placeholder="0,00 TL" oninput="syncTahsilatToplamFromRows()" onblur="handleTahsilatTutariBlur(this)" /></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="cari-dropdown" id="tahsilatFieldDd"></div>
+        <div class="section-title" style="margin-top:12px;" id="odemeToplamTitle">TAHSİLAT</div>
+        <div class="form-group">
+          <label for="inpTutar">Toplam (TL) <span class="req-star">*</span></label>
+          <input type="text" id="inpTutar" inputmode="decimal" placeholder="Satır tutarlarından otomatik" readonly />
+        </div>
+        <div class="form-group">
+          <label for="inpYalniz">Yalnız (yazı ile)</label>
+          <input type="text" id="inpYalniz" placeholder="Otomatik dolar" readonly />
+        </div>
+      </div>
+
       <div class="delivery-people-box">
         <div class="form-row-2">
           <div>
@@ -2282,11 +2829,11 @@
             <input type="text" id="inpTeslimEden" value="" placeholder="Ad Soyad" oninput="handleTeslimEdenInput()" />
           </div>
           <div class="teslim-ac-wrap">
-            <label for="inpTeslimAlan">Teslim Alan <span class="req-star">*</span></label>
+            <label for="inpTeslimAlan">Teslim Alan <span class="req-star" id="teslimAlanReqStar">*</span></label>
             <input type="text" id="inpTeslimAlan" placeholder="Ad Soyad" autocomplete="off"
-                   oninput="this.classList.remove('input-error'); handleTeslimAlanSuggest('name');"
-                   onfocus="handleTeslimAlanSuggest('name')"
-                   onclick="handleTeslimAlanSuggest('name')"
+                   oninput="this.classList.remove('input-error'); handleTeslimAlanSuggest('name', false);"
+                   onfocus="handleTeslimAlanSuggest('name', true)"
+                   onclick="handleTeslimAlanSuggest('name', true)"
                    onkeydown="handleTeslimAlanKey(event, 'name')"
                    onblur="maybeRememberTeslimAlan()" />
             <div class="cari-dropdown teslim-ac-dd" id="teslimAlanDdName"></div>
@@ -2294,30 +2841,36 @@
         </div>
         <div class="form-row-2">
           <div class="teslim-ac-wrap">
-            <label for="inpTeslimAlanTel">Teslim Alan Tel <span style="font-weight:600;color:#64748b;font-size:10px;">(tercihen)</span></label>
+            <label for="inpTeslimAlanTel">
+              <span class="label-tahsilat-only">Teslim Eden Tel</span>
+              <span class="label-tediye-only">Teslim Alan Tel</span>
+              <span style="font-weight:600;color:#64748b;font-size:10px;">(tercihen)</span>
+            </label>
             <input type="tel" id="inpTeslimAlanTel" class="phone-input-large" maxlength="12" placeholder="5XX XXX XXXX" autocomplete="off"
-                   onfocus="focusPhoneStart(this); handleTeslimAlanSuggest('tel');"
-                   onclick="focusPhoneStart(this); handleTeslimAlanSuggest('tel');"
-                   oninput="formatPhoneInput(this); handleTeslimAlanSuggest('tel');"
+                   onfocus="focusPhoneStart(this); handleTeslimAlanSuggest('tel', true);"
+                   onclick="focusPhoneStart(this); handleTeslimAlanSuggest('tel', true);"
+                   oninput="formatPhoneInput(this); handleTeslimAlanSuggest('tel', false);"
                    onkeydown="handleTeslimAlanKey(event, 'tel')"
                    onblur="maybeRememberTeslimAlan()" />
             <div class="cari-dropdown teslim-ac-dd" id="teslimAlanDdTel"></div>
           </div>
-          <div>
+          <div class="doc-only-mal">
             <label>Plaka <span style="font-weight:600;color:#64748b;font-size:10px;">(tercihen · dorse için çift)</span></label>
             <div class="plaka-duo">
               <div class="teslim-ac-wrap">
                 <input type="text" id="inpTeslimAlanPlaka" maxlength="12" placeholder="Çekici 07 ABC 123" autocomplete="off"
-                       oninput="formatPlakaInput(this); handleTeslimAlanSuggest('plaka');"
-                       onfocus="handleTeslimAlanSuggest('plaka')"
+                       oninput="formatPlakaInput(this); handleTeslimAlanSuggest('plaka', false);"
+                       onfocus="handleTeslimAlanSuggest('plaka', true)"
+                       onclick="handleTeslimAlanSuggest('plaka', true)"
                        onkeydown="handleTeslimAlanKey(event, 'plaka')"
                        onblur="maybeRememberTeslimAlan()" />
                 <div class="cari-dropdown teslim-ac-dd" id="teslimAlanDdPlaka"></div>
               </div>
               <div class="teslim-ac-wrap">
                 <input type="text" id="inpTeslimAlanPlaka2" maxlength="12" placeholder="Dorse 07 XYZ 456" autocomplete="off"
-                       oninput="formatPlakaInput(this); handleTeslimAlanSuggest('plaka2');"
-                       onfocus="handleTeslimAlanSuggest('plaka2')"
+                       oninput="formatPlakaInput(this); handleTeslimAlanSuggest('plaka2', false);"
+                       onfocus="handleTeslimAlanSuggest('plaka2', true)"
+                       onclick="handleTeslimAlanSuggest('plaka2', true)"
                        onkeydown="handleTeslimAlanKey(event, 'plaka2')"
                        onblur="maybeRememberTeslimAlan()" />
                 <div class="cari-dropdown teslim-ac-dd" id="teslimAlanDdPlaka2"></div>
@@ -2328,6 +2881,10 @@
       </div>
 
       <button type="button" class="btn-print" onclick="handlePrintAction()">YAZDIR</button>
+      <div class="pdf-actions">
+        <button type="button" class="btn-pdf" id="btnOdemePdfOpen" onclick="handleOdemePdfOpen()">PDF AÇ</button>
+        <button type="button" class="btn-pdf-share" id="btnOdemePdfShare" onclick="handleOdemePdfShare()">PDF PAYLAŞ</button>
+      </div>
       <button type="button" class="btn-secondary" onclick="resetForm()">YENİ (F5)</button>
     </section>
 
@@ -2465,6 +3022,25 @@
       <div class="modal-footer">
         <button type="button" class="btn-modal-cancel" onclick="cancelPrintCopiesModal()">İptal</button>
         <button type="button" class="btn-modal-save" onclick="confirmPrintCopies()">Yazdır</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="cekSeriModalBackdrop" onclick="if(event.target===this) cancelCekSeriModal()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cekSeriModalTitle">
+      <div class="modal-header">
+        <div class="modal-title" id="cekSeriModalTitle">Seri çek</div>
+        <button type="button" class="modal-close" onclick="cancelCekSeriModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <label for="cekSeriAdetInput" style="display:block;font-size:14px;font-weight:700;color:#0f172a;">Kaç adet çek?</label>
+        <input type="text" inputmode="numeric" id="cekSeriAdetInput" value="2" maxlength="2" autocomplete="off"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();confirmCekSeriModal();}" />
+        <p style="margin:8px 0 0;font-size:12px;color:#64748b;">İlk satırdaki banka, şube, keşideci ve çek no kullanılır. Çek no 1’er artar; vade ve tutar boş kalır. En fazla 8.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-modal-cancel" onclick="cancelCekSeriModal()">İptal</button>
+        <button type="button" class="btn-modal-save" onclick="confirmCekSeriModal()">Doldur</button>
       </div>
     </div>
   </div>
@@ -3138,12 +3714,208 @@
     });
   }
 
+  var pdfLibsPromise = null;
+  var pdfBusy = false;
+
+  function isTahsilatTediyePdfMode() {
+    return currentDocMode === "tahsilat" || currentDocMode === "tediye";
+  }
+
+  function loadPdfLibs() {
+    if (window.html2canvas && window.jspdf && window.jspdf.jsPDF) {
+      return Promise.resolve();
+    }
+    if (pdfLibsPromise) return pdfLibsPromise;
+    pdfLibsPromise = Promise.all([
+      new Promise(function (resolve, reject) {
+        if (window.html2canvas) { resolve(); return; }
+        var s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+        s.onload = resolve;
+        s.onerror = function () { reject(new Error("html2canvas yüklenemedi")); };
+        document.head.appendChild(s);
+      }),
+      new Promise(function (resolve, reject) {
+        if (window.jspdf && window.jspdf.jsPDF) { resolve(); return; }
+        var s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+        s.onload = resolve;
+        s.onerror = function () { reject(new Error("jsPDF yüklenemedi")); };
+        document.head.appendChild(s);
+      })
+    ]).catch(function (err) {
+      pdfLibsPromise = null;
+      throw err;
+    });
+    return pdfLibsPromise;
+  }
+
+  function odemePdfFileName() {
+    var cfg = docCfg();
+    var seri = readSeri();
+    var siraEl = document.getElementById("inpSira");
+    var sira = siraEl ? String(siraEl.value || "").trim() : "";
+    var base = currentDocMode === "tediye" ? "Tediye" : "Tahsilat";
+    var parts = [base, seri, sira].filter(Boolean);
+    return parts.join("_").replace(/[^\w\-ÇĞİÖŞÜçğıöşü]+/gi, "_") + ".pdf";
+  }
+
+  function setOdemePdfBusy(busy) {
+    pdfBusy = !!busy;
+    ["btnOdemePdfOpen", "btnOdemePdfShare"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.disabled = pdfBusy;
+    });
+  }
+
+  function downloadPdfBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename || "makbuz.pdf";
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+
+  function openPdfBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var opened = window.open(url, "_blank");
+    if (!opened) {
+      downloadPdfBlob(blob, filename);
+      showToast("Açılır pencere engellendi — PDF indirildi");
+      return;
+    }
+    setTimeout(function () { URL.revokeObjectURL(url); }, 120000);
+  }
+
+  async function buildOdemePdfBlob() {
+    if (!isTahsilatTediyePdfMode()) {
+      throw new Error("PDF yalnızca Tahsilat / Tediye için");
+    }
+    if (!validateMalTeslimRequired()) return null;
+    if (!requireCariClient()) return null;
+
+    updatePreview();
+    clearPrintCopies();
+    await loadPdfLibs();
+
+    var sheet = document.getElementById("a4Sheet");
+    if (!sheet) throw new Error("Önizleme bulunamadı");
+
+    var host = document.createElement("div");
+    host.setAttribute("aria-hidden", "true");
+    host.style.cssText = "position:fixed;left:-12000px;top:0;width:192mm;background:#ffffff;z-index:-1;pointer-events:none;opacity:1;";
+    var clone = sheet.cloneNode(true);
+    clone.id = "a4SheetPdfClone";
+    clone.classList.remove("a4-print-copy");
+    clone.style.transform = "none";
+    clone.style.marginBottom = "0";
+    clone.style.boxShadow = "none";
+    clone.style.width = "192mm";
+    clone.style.height = "281mm";
+    clone.querySelectorAll("[id]").forEach(function (el) { el.removeAttribute("id"); });
+    host.appendChild(clone);
+    document.body.appendChild(host);
+
+    var canvas;
+    try {
+      var imgs = Array.prototype.slice.call(clone.querySelectorAll("img"));
+      await Promise.all(imgs.map(function (img) {
+        if (img.complete && img.naturalWidth) return Promise.resolve();
+        return new Promise(function (resolve) {
+          img.onload = resolve;
+          img.onerror = resolve;
+          setTimeout(resolve, 4000);
+        });
+      }));
+      await new Promise(function (r) { setTimeout(r, 40); });
+      canvas = await window.html2canvas(clone, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: "#ffffff",
+        logging: false,
+        imageTimeout: 15000
+      });
+    } finally {
+      if (host.parentNode) host.parentNode.removeChild(host);
+    }
+
+    var imgData = canvas.toDataURL("image/jpeg", 0.93);
+    var JsPDF = window.jspdf.jsPDF;
+    var pdf = new JsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+    var pageW = pdf.internal.pageSize.getWidth();
+    var pageH = pdf.internal.pageSize.getHeight();
+    var contentW = 192;
+    var contentH = 281;
+    var x = (pageW - contentW) / 2;
+    var y = (pageH - contentH) / 2;
+    pdf.addImage(imgData, "JPEG", x, y, contentW, contentH, undefined, "FAST");
+    return pdf.output("blob");
+  }
+
+  async function handleOdemePdfOpen() {
+    if (pdfBusy || !isTahsilatTediyePdfMode()) return;
+    setOdemePdfBusy(true);
+    showToast("PDF hazırlanıyor…");
+    try {
+      var blob = await buildOdemePdfBlob();
+      if (!blob) return;
+      openPdfBlob(blob, odemePdfFileName());
+      showToast("PDF açıldı");
+    } catch (err) {
+      console.error(err);
+      showToast((err && err.message) || "PDF oluşturulamadı");
+    } finally {
+      setOdemePdfBusy(false);
+    }
+  }
+
+  async function handleOdemePdfShare() {
+    if (pdfBusy || !isTahsilatTediyePdfMode()) return;
+    setOdemePdfBusy(true);
+    showToast("PDF hazırlanıyor…");
+    try {
+      var blob = await buildOdemePdfBlob();
+      if (!blob) return;
+      var filename = odemePdfFileName();
+      var file = new File([blob], filename, { type: "application/pdf" });
+      var shareData = { files: [file], title: filename, text: docCfg().slipTitle || "Makbuz" };
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share(shareData);
+          showToast("Paylaşım açıldı");
+          return;
+        } catch (shareErr) {
+          if (shareErr && (shareErr.name === "AbortError" || shareErr.name === "NotAllowedError")) {
+            showToast("Paylaşım iptal edildi");
+            return;
+          }
+          console.warn(shareErr);
+        }
+      }
+
+      // Dosya paylaşımı yoksa indir — WP / mail’e eklemek için
+      downloadPdfBlob(blob, filename);
+      showToast("PDF indirildi — WhatsApp veya e-postaya ekleyebilirsiniz");
+    } catch (err) {
+      console.error(err);
+      showToast((err && err.message) || "PDF oluşturulamadı");
+    } finally {
+      setOdemePdfBusy(false);
+    }
+  }
+
   async function handlePrintAction(opts) {
     opts = opts || {};
     if (!validateMalTeslimRequired()) {
       return;
     }
-    if (!validateIlgiliKisiPhone(true)) {
+    if (!isOdemeMakbuzMode() && !validateIlgiliKisiPhone(true)) {
       return;
     }
     if (!requireCariClient()) return;
@@ -3205,6 +3977,563 @@
     });
   }
 
+  function formatVadeTarihiDisplay(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+    var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) return iso[3] + "/" + iso[2] + "/" + iso[1];
+    var tr = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})$/);
+    if (tr) {
+      var d = String(tr[1]).padStart(2, "0");
+      var m = String(tr[2]).padStart(2, "0");
+      var y = tr[3].length === 2 ? ("20" + tr[3]) : tr[3];
+      return d + "/" + m + "/" + y;
+    }
+    return s;
+  }
+
+  function toVadeInputValue(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    var tr = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})$/);
+    if (tr) {
+      var d = String(tr[1]).padStart(2, "0");
+      var m = String(tr[2]).padStart(2, "0");
+      var y = tr[3].length === 2 ? ("20" + tr[3]) : tr[3];
+      return y + "-" + m + "-" + d;
+    }
+    return "";
+  }
+
+  function handleVadeInput(inp) {
+    if (!inp) return;
+    var digits = String(inp.value || "").replace(/\D/g, "").slice(0, 8);
+    var out = digits;
+    if (digits.length > 4) out = digits.slice(0, 2) + "/" + digits.slice(2, 4) + "/" + digits.slice(4);
+    else if (digits.length > 2) out = digits.slice(0, 2) + "/" + digits.slice(2);
+    inp.value = out;
+    updatePreview();
+  }
+
+  function formatVadeField(inp) {
+    if (!inp) return;
+    var disp = formatVadeTarihiDisplay(inp.value);
+    if (disp) inp.value = disp;
+    updatePreview();
+  }
+
+  function parseTutarNumber(raw) {
+    var s = String(raw || "").trim().replace(/\s/g, "").replace(/₺/gi, "").replace(/TL/gi, "");
+    if (!s) return 0;
+    if (s.indexOf(",") >= 0 && s.indexOf(".") >= 0) {
+      s = s.replace(/\./g, "").replace(",", ".");
+    } else if (s.indexOf(",") >= 0) {
+      s = s.replace(",", ".");
+    }
+    var n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function formatTutarTR(n) {
+    var num = Number(n) || 0;
+    return num.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function formatTutarTL(n) {
+    var num = Number(n) || 0;
+    if (!(num > 0)) return "";
+    return formatTutarTR(num) + " TL";
+  }
+
+  function formatTahsilatTutariInput(inp) {
+    if (!inp) return;
+    var n = parseTutarNumber(inp.value);
+    inp.value = n > 0 ? formatTutarTL(n) : "";
+  }
+
+  function sayiYaziylaTR(n) {
+    n = Math.floor(Math.abs(Number(n) || 0));
+    if (n === 0) return "SIFIR";
+    var birler = ["", "BİR", "İKİ", "ÜÇ", "DÖRT", "BEŞ", "ALTI", "YEDİ", "SEKİZ", "DOKUZ"];
+    var onlar = ["", "ON", "YİRMİ", "OTUZ", "KIRK", "ELLİ", "ALTMIŞ", "YETMİŞ", "SEKSEN", "DOKSAN"];
+    function u3(x) {
+      var yuz = Math.floor(x / 100);
+      var on = Math.floor((x % 100) / 10);
+      var bir = x % 10;
+      var out = "";
+      if (yuz) out += (yuz === 1 ? "YÜZ" : birler[yuz] + "YÜZ");
+      if (on) out += onlar[on];
+      if (bir) out += birler[bir];
+      return out;
+    }
+    var parts = [];
+    var milyar = Math.floor(n / 1000000000);
+    var milyon = Math.floor((n % 1000000000) / 1000000);
+    var bin = Math.floor((n % 1000000) / 1000);
+    var kalan = n % 1000;
+    if (milyar) parts.push(u3(milyar) + "MİLYAR");
+    if (milyon) parts.push(u3(milyon) + "MİLYON");
+    if (bin) parts.push((bin === 1 ? "BİN" : u3(bin) + "BİN"));
+    if (kalan) parts.push(u3(kalan));
+    return parts.join("") || "SIFIR";
+  }
+
+  function tutarYaziylaTR(n) {
+    var num = Math.abs(Number(n) || 0);
+    var tl = Math.floor(num + 1e-9);
+    var kr = Math.round((num - tl) * 100);
+    if (kr === 100) { tl += 1; kr = 0; }
+    // Örn: YÜZBİNTLONBİRKURUŞ (boşluksuz; makbuzda #...# ile sarılır)
+    var out = sayiYaziylaTR(tl) + "TL";
+    if (kr > 0) out += sayiYaziylaTR(kr) + "KURUŞ";
+    return out.replace(/\s+/g, "");
+  }
+
+  function sumTahsilatRowTutarlari() {
+    var total = 0;
+    document.querySelectorAll('#tahsilatCekBody input[data-cek="tutari"]').forEach(function (inp) {
+      total += parseTutarNumber(inp && inp.value);
+    });
+    return Math.round((total + Number.EPSILON) * 100) / 100;
+  }
+
+  var NAKIT_TAHSILAT_LIMIT = 29999;
+  var nakitLimitWarned = false;
+
+  function isNakitOdemeSecili() {
+    var el = document.querySelector('input[name="odemeTipi"][value="nakit"]');
+    return !!(el && el.checked);
+  }
+
+  function nakitLimitAsildi(n) {
+    var tutar = n != null ? Number(n) : sumTahsilatRowTutarlari();
+    return isNakitOdemeSecili() && tutar > NAKIT_TAHSILAT_LIMIT;
+  }
+
+  function warnNakitTahsilatLimit(force) {
+    if (!isOdemeMakbuzMode()) return false;
+    if (!nakitLimitAsildi()) {
+      nakitLimitWarned = false;
+      return false;
+    }
+    if (!force && nakitLimitWarned) return true;
+    nakitLimitWarned = true;
+    var n = sumTahsilatRowTutarlari();
+    showAlertModal(
+      "Kanun gereği nakit işlem 29.999 TL’yi geçemez.\nGirilen toplam: " + formatTutarTL(n),
+      "Nakit limiti"
+    );
+    return true;
+  }
+
+  function syncTahsilatToplamFromRows() {
+    var n = sumTahsilatRowTutarlari();
+    var tutar = document.getElementById("inpTutar");
+    var yalniz = document.getElementById("inpYalniz");
+    if (tutar) {
+      tutar.classList.remove("input-error");
+      tutar.value = n > 0 ? formatTutarTL(n) : "";
+      if (nakitLimitAsildi(n)) tutar.classList.add("input-error");
+    }
+    if (yalniz) yalniz.value = n > 0 ? tutarYaziylaTR(n) : "";
+    updatePreview();
+  }
+
+  function handleTahsilatTutariBlur(inp) {
+    formatTahsilatTutariInput(inp);
+    syncTahsilatToplamFromRows();
+    warnNakitTahsilatLimit(true);
+  }
+
+  var ODEME_AUTO_BANKA = {
+    nakit: "NAKİT",
+    senet: "SENET",
+    kkarti: "K. KARTI"
+  };
+
+  function isOdemeAutoBankaLabel(val) {
+    var v = normalizeTR(val);
+    return v === "NAKİT" || v === "SENET" || v === "K. KARTI" || v === "K.KARTI" || v === "KREDI KARTI" || v === "KREDİ KARTI";
+  }
+
+  function syncOdemeTipiToFirstRows() {
+    if (!isOdemeMakbuzMode()) return;
+    var wanted = [];
+    ["nakit", "senet", "kkarti"].forEach(function (id) {
+      var el = document.querySelector('input[name="odemeTipi"][value="' + id + '"]');
+      if (el && el.checked) wanted.push(ODEME_AUTO_BANKA[id]);
+    });
+    var trs = document.querySelectorAll("#tahsilatCekBody tr");
+    if (!trs.length) return;
+
+    // İşaret kalkmış otomatik etiketleri temizle
+    trs.forEach(function (tr) {
+      var row = readTahsilatCekRowAt(tr);
+      if (!isOdemeAutoBankaLabel(row.banka)) return;
+      var stillWanted = wanted.some(function (w) {
+        return normalizeTR(w) === normalizeTR(row.banka);
+      });
+      if (stillWanted) return;
+      var bankaInp = tr.querySelector('input[data-cek="banka"]');
+      if (bankaInp) bankaInp.value = "";
+    });
+
+    // Her etiket ayrı satıra — dolu / başka otomatik etiket ezilmez
+    var occupied = {};
+    for (var i = 0; i < trs.length; i++) {
+      var existing = readTahsilatCekRowAt(trs[i]).banka;
+      if (!existing) continue;
+      occupied[i] = true;
+    }
+    wanted.forEach(function (label) {
+      for (var a = 0; a < trs.length; a++) {
+        if (normalizeTR(readTahsilatCekRowAt(trs[a]).banka) === normalizeTR(label)) {
+          occupied[a] = true;
+          return;
+        }
+      }
+      for (var j = 0; j < trs.length; j++) {
+        if (occupied[j]) continue;
+        var row = readTahsilatCekRowAt(trs[j]);
+        var bankaInp = trs[j].querySelector('input[data-cek="banka"]');
+        if (!bankaInp || row.banka) continue;
+        bankaInp.value = label;
+        occupied[j] = true;
+        return;
+      }
+    });
+  }
+
+  function handleOdemeTipiChange() {
+    syncOdemeTipiToFirstRows();
+    syncTahsilatToplamFromRows();
+    warnNakitTahsilatLimit(true);
+  }
+
+  function getTahsilatCekRowCount() {
+    return document.querySelectorAll("#tahsilatCekBody tr").length || 8;
+  }
+
+  function readTahsilatCekRowAt(tr) {
+    var get = function (k) {
+      var inp = tr.querySelector('input[data-cek="' + k + '"]');
+      return inp ? String(inp.value || "").trim() : "";
+    };
+    return {
+      banka: get("banka"),
+      sube: get("sube"),
+      kesideci: get("kesideci"),
+      cekNo: get("cekNo"),
+      vade: get("vade"),
+      tutari: get("tutari")
+    };
+  }
+
+  function writeTahsilatCekRowAt(tr, row) {
+    ["banka", "sube", "kesideci", "cekNo", "vade", "tutari"].forEach(function (k) {
+      var inp = tr.querySelector('input[data-cek="' + k + '"]');
+      if (!inp) return;
+      if (k === "vade") inp.value = formatVadeTarihiDisplay(row[k] || "");
+      else if (k === "tutari") {
+        var tn = parseTutarNumber(row[k] || "");
+        inp.value = tn > 0 ? formatTutarTL(tn) : "";
+      } else inp.value = row[k] || "";
+    });
+  }
+
+  function incrementCekNo(base, offset) {
+    var s = String(base || "").trim();
+    if (!s) return "";
+    var m = s.match(/^(.*?)(\d+)(\D*)$/);
+    if (!m) return s;
+    var next = String(parseInt(m[2], 10) + offset);
+    if (m[2].length > next.length) next = next.padStart(m[2].length, "0");
+    return m[1] + next + m[3];
+  }
+
+  function openCekSeriModal() {
+    var inp = document.getElementById("cekSeriAdetInput");
+    if (inp) inp.value = "2";
+    var el = document.getElementById("cekSeriModalBackdrop");
+    if (el) el.classList.add("open");
+    if (inp) setTimeout(function () { inp.focus(); inp.select(); }, 30);
+  }
+
+  function cancelCekSeriModal() {
+    var el = document.getElementById("cekSeriModalBackdrop");
+    if (el) el.classList.remove("open");
+    var chk = document.getElementById("inpCekSeri");
+    if (chk) chk.checked = false;
+  }
+
+  function confirmCekSeriModal() {
+    var inp = document.getElementById("cekSeriAdetInput");
+    var maxRows = getTahsilatCekRowCount();
+    var adet = parseInt(String((inp && inp.value) || "").replace(/\D/g, ""), 10);
+    if (isNaN(adet) || adet < 2) {
+      showToast("Seri çek için en az 2 adet girin.");
+      return;
+    }
+    if (adet > maxRows) {
+      showToast("En fazla " + maxRows + " satır doldurulabilir.");
+      adet = maxRows;
+    }
+    var trs = document.querySelectorAll("#tahsilatCekBody tr");
+    var first = trs[0] ? readTahsilatCekRowAt(trs[0]) : null;
+    if (!first || !first.cekNo) {
+      showToast("İlk satıra başlangıç çek no yazın.");
+      return;
+    }
+    if (!first.banka && !first.sube && !first.kesideci) {
+      showToast("İlk satırda banka / şube / keşideci bilgisinden en az birini doldurun.");
+      return;
+    }
+    for (var i = 0; i < adet; i++) {
+      writeTahsilatCekRowAt(trs[i], {
+        banka: first.banka,
+        sube: first.sube,
+        kesideci: first.kesideci,
+        cekNo: incrementCekNo(first.cekNo, i),
+        // İlk çek: vade/tutar korunur; diğer seri satırlar boş kalır
+        vade: i === 0 ? first.vade : "",
+        tutari: i === 0 ? first.tutari : ""
+      });
+    }
+    for (var j = adet; j < trs.length; j++) {
+      writeTahsilatCekRowAt(trs[j], { banka: "", sube: "", kesideci: "", cekNo: "", vade: "", tutari: "" });
+    }
+    var cekOpt = document.querySelector('input[name="odemeTipi"][value="cek"]');
+    if (cekOpt) cekOpt.checked = true;
+    var el = document.getElementById("cekSeriModalBackdrop");
+    if (el) el.classList.remove("open");
+    syncTahsilatToplamFromRows();
+  }
+
+  function handleCekSeriToggle(chk) {
+    if (chk && chk.checked) openCekSeriModal();
+  }
+
+  var TAHSILAT_FIELD_MEM_KEY = "iklim_tahsilat_fields_v1";
+  var tahsilatFieldMem = { banka: [], sube: [], kesideci: [] };
+  var tahsilatFieldSuggestList = [];
+  var tahsilatFieldSuggestTimer = null;
+  var tahsilatFieldActiveInp = null;
+
+  function loadTahsilatFieldMemory() {
+    tahsilatFieldMem = { banka: [], sube: [], kesideci: [] };
+    try {
+      var raw = JSON.parse(localStorage.getItem(TAHSILAT_FIELD_MEM_KEY) || "null");
+      if (raw && typeof raw === "object") {
+        ["banka", "sube", "kesideci"].forEach(function (k) {
+          if (Array.isArray(raw[k])) tahsilatFieldMem[k] = raw[k];
+        });
+      }
+    } catch (e) {}
+    (malTeslimKayitlar || []).forEach(function (r) {
+      rememberTahsilatFieldsFromRec(r);
+    });
+  }
+
+  function persistTahsilatFieldMemory() {
+    try {
+      localStorage.setItem(TAHSILAT_FIELD_MEM_KEY, JSON.stringify(tahsilatFieldMem));
+    } catch (e) {}
+  }
+
+  function rememberTahsilatFieldValue(kind, value) {
+    var v = String(value || "").trim();
+    if (!v || !tahsilatFieldMem[kind]) return;
+    var key = normalizeTR(v);
+    tahsilatFieldMem[kind] = tahsilatFieldMem[kind].filter(function (x) {
+      return normalizeTR(x) !== key;
+    });
+    tahsilatFieldMem[kind].unshift(v);
+    if (tahsilatFieldMem[kind].length > 40) tahsilatFieldMem[kind] = tahsilatFieldMem[kind].slice(0, 40);
+    persistTahsilatFieldMemory();
+  }
+
+  function rememberTahsilatFieldFromInput(inp) {
+    if (!inp) return;
+    var kind = inp.getAttribute("data-cek");
+    if (kind === "banka" || kind === "sube" || kind === "kesideci") {
+      rememberTahsilatFieldValue(kind, inp.value);
+    }
+  }
+
+  function rememberTahsilatFieldsFromRows(rows) {
+    (rows || readTahsilatCekRows()).forEach(function (r) {
+      rememberTahsilatFieldValue("banka", r.banka);
+      rememberTahsilatFieldValue("sube", r.sube);
+      rememberTahsilatFieldValue("kesideci", r.kesideci);
+    });
+  }
+
+  function rememberTahsilatFieldsFromRec(rec) {
+    if (!rec) return;
+    if (Array.isArray(rec.cekRows)) rememberTahsilatFieldsFromRows(rec.cekRows);
+  }
+
+  function filterTahsilatFieldMemory(kind, query) {
+    var q = normalizeTR(query);
+    var list = tahsilatFieldMem[kind] || [];
+    var out = [];
+    var seen = {};
+    list.forEach(function (v) {
+      var raw = String(v || "").trim();
+      if (!raw) return;
+      var key = normalizeTR(raw);
+      if (seen[key]) return;
+      if (q && key.indexOf(q) === -1) return;
+      seen[key] = true;
+      out.push(raw);
+    });
+    if (q) {
+      out.sort(function (a, b) {
+        var ak = normalizeTR(a);
+        var bk = normalizeTR(b);
+        var as = ak.indexOf(q) === 0 ? 0 : 1;
+        var bs = bk.indexOf(q) === 0 ? 0 : 1;
+        if (as !== bs) return as - bs;
+        return ak.localeCompare(bk, "tr");
+      });
+    }
+    return out.slice(0, 24);
+  }
+
+  function closeTahsilatFieldSuggest() {
+    var dd = document.getElementById("tahsilatFieldDd");
+    if (dd) {
+      dd.classList.remove("open");
+      dd.innerHTML = "";
+      var box = document.querySelector(".tahsilat-form-box");
+      if (box && dd.parentElement !== box) box.appendChild(dd);
+    }
+    tahsilatFieldActiveInp = null;
+    tahsilatFieldSuggestList = [];
+  }
+
+  function scheduleCloseTahsilatFieldSuggest() {
+    if (tahsilatFieldSuggestTimer) clearTimeout(tahsilatFieldSuggestTimer);
+    tahsilatFieldSuggestTimer = setTimeout(closeTahsilatFieldSuggest, 180);
+  }
+
+  function handleTahsilatFieldSuggest(inp, isFocusOrClick) {
+    if (!inp) return;
+    var kind = inp.getAttribute("data-cek");
+    if (kind !== "banka" && kind !== "sube" && kind !== "kesideci") return;
+    if (tahsilatFieldSuggestTimer) clearTimeout(tahsilatFieldSuggestTimer);
+    tahsilatFieldActiveInp = inp;
+    var wrap = inp.closest(".tahsilat-ac-wrap");
+    var dd = document.getElementById("tahsilatFieldDd");
+    if (!wrap || !dd) return;
+    wrap.appendChild(dd);
+    // İlk tıklama / focus: sık kullanılanlar; yazarken filtre
+    var q = isFocusOrClick ? "" : inp.value;
+    tahsilatFieldSuggestList = filterTahsilatFieldMemory(kind, q);
+    if (!tahsilatFieldSuggestList.length) {
+      dd.classList.remove("open");
+      dd.innerHTML = "";
+      return;
+    }
+    dd.innerHTML = tahsilatFieldSuggestList.map(function (v, idx) {
+      return '<div class="cari-dropdown-item" data-idx="' + idx + '" onmousedown="selectTahsilatFieldSuggest(event,' + idx + ')">' +
+        '<div class="cari-dd-name">' + escapeHTML(v) + "</div></div>";
+    }).join("");
+    dd.classList.add("open");
+  }
+
+  function selectTahsilatFieldSuggest(ev, idx) {
+    if (ev) ev.preventDefault();
+    var inp = tahsilatFieldActiveInp;
+    var val = tahsilatFieldSuggestList[idx];
+    if (!inp || val == null) return;
+    inp.value = val;
+    rememberTahsilatFieldFromInput(inp);
+    closeTahsilatFieldSuggest();
+    updatePreview();
+  }
+
+  function handleTutarInput() {
+    syncTahsilatToplamFromRows();
+  }
+
+  function normalizeOdemeTipleri(val) {
+    if (Array.isArray(val)) {
+      return val.map(function (v) { return String(v || "").trim(); }).filter(Boolean);
+    }
+    var s = String(val || "").trim();
+    if (!s) return ["cek"];
+    if (s.indexOf(",") >= 0) {
+      return s.split(",").map(function (v) { return v.trim(); }).filter(Boolean);
+    }
+    return [s];
+  }
+
+  function readOdemeTipi() {
+    var selected = [];
+    document.querySelectorAll('input[name="odemeTipi"]:checked').forEach(function (el) {
+      selected.push(el.value);
+    });
+    return selected.length ? selected : [];
+  }
+
+  function setOdemeTipi(val) {
+    var selected = normalizeOdemeTipleri(val);
+    var map = {};
+    selected.forEach(function (v) { map[v] = true; });
+    document.querySelectorAll('input[name="odemeTipi"]').forEach(function (el) {
+      el.checked = !!map[el.value];
+    });
+  }
+
+  function readTahsilatCekRows() {
+    var rows = [];
+    var trs = document.querySelectorAll("#tahsilatCekBody tr");
+    trs.forEach(function (tr) {
+      var get = function (k) {
+        var inp = tr.querySelector('input[data-cek="' + k + '"]');
+        return inp ? String(inp.value || "").trim() : "";
+      };
+      var row = {
+        banka: get("banka"),
+        sube: get("sube"),
+        kesideci: get("kesideci"),
+        cekNo: get("cekNo"),
+        vade: get("vade"),
+        tutari: get("tutari")
+      };
+      if (row.banka || row.sube || row.kesideci || row.cekNo || row.vade || row.tutari) rows.push(row);
+    });
+    return rows;
+  }
+
+  function fillTahsilatCekRows(rows) {
+    var trs = document.querySelectorAll("#tahsilatCekBody tr");
+    var list = Array.isArray(rows) ? rows : [];
+    trs.forEach(function (tr, i) {
+      var row = list[i] || {};
+      ["banka", "sube", "kesideci", "cekNo", "vade", "tutari"].forEach(function (k) {
+        var inp = tr.querySelector('input[data-cek="' + k + '"]');
+        if (!inp) return;
+        if (k === "vade") inp.value = formatVadeTarihiDisplay(row[k] || "");
+        else if (k === "tutari") {
+          var tn = parseTutarNumber(row[k] || "");
+          inp.value = tn > 0 ? formatTutarTL(tn) : (row[k] || "");
+        } else inp.value = row[k] || "";
+      });
+    });
+    syncTahsilatToplamFromRows();
+  }
+
+  function clearTahsilatFields() {
+    setOdemeTipi("cek");
+    nakitLimitWarned = false;
+    var seriChk = document.getElementById("inpCekSeri");
+    if (seriChk) seriChk.checked = false;
+    fillTahsilatCekRows([]);
+  }
+
   function closeRequiredErrorModal() {
     var el = document.getElementById("requiredErrorBackdrop");
     if (el) el.classList.remove("open");
@@ -3224,19 +4553,33 @@
     var musteri = document.getElementById("inpMusteri");
     var teslimAlan = document.getElementById("inpTeslimAlan");
     var varietyBox = document.getElementById("varietyListContainer");
+    var tutarInp = document.getElementById("inpTutar");
     var missing = [];
     var focusEl = null;
 
     musteri.classList.remove("input-error");
     teslimAlan.classList.remove("input-error");
     if (varietyBox) varietyBox.classList.remove("input-error");
+    if (tutarInp) tutarInp.classList.remove("input-error");
 
     if (!String(musteri.value || "").trim()) {
       missing.push("Cari (müşteri unvanı)");
       musteri.classList.add("input-error");
       if (!focusEl) focusEl = musteri;
     }
-    if (!hasFilledVariety()) {
+    if (isOdemeMakbuzMode()) {
+      var tutar = sumTahsilatRowTutarlari();
+      if (!(tutar > 0)) {
+        missing.push("En az 1 satır tutarı (çek / nakit vb.)");
+        if (tutarInp) tutarInp.classList.add("input-error");
+        var firstTutar = document.querySelector('#tahsilatCekBody input[data-cek="tutari"]');
+        if (!focusEl) focusEl = firstTutar || tutarInp;
+      } else if (nakitLimitAsildi(tutar)) {
+        missing.push("Nakit işlem 29.999 TL’yi geçemez (girilen: " + formatTutarTL(tutar) + ")");
+        if (tutarInp) tutarInp.classList.add("input-error");
+        if (!focusEl) focusEl = tutarInp;
+      }
+    } else if (!hasFilledVariety()) {
       missing.push("En az 1 adet çeşit (viyol miktarı)");
       if (varietyBox) varietyBox.classList.add("input-error");
       if (!focusEl) {
@@ -3244,7 +4587,7 @@
         focusEl = firstViyol || varietyBox;
       }
     }
-    if (!String(teslimAlan.value || "").trim()) {
+    if (!(docCfg().alanOptional) && !String(teslimAlan.value || "").trim()) {
       missing.push("Teslim alan adı");
       teslimAlan.classList.add("input-error");
       if (!focusEl) focusEl = teslimAlan;
@@ -3288,13 +4631,74 @@
       sayacId: "irsaliye",
       table: "irsaliyeler",
       sqlHint: "meldus/sql/irsaliyeler.sql"
+    },
+    tahsilat: {
+      id: "tahsilat",
+      tab: "Tahsilat Makbuzu",
+      slipTitle: "TAHSİLAT MAKBUZU",
+      kayitlarTitle: "Tahsilat Kayıtları",
+      inceleTitle: "Tahsilat önizleme",
+      emptyKayit: "Henüz tahsilat kaydı yok. Yalnızca Yazdır ile veritabanına eklenir.",
+      savedToast: "Tahsilat kaydedildi",
+      reprintOne: "Bu tahsilat daha önce yazdırıldı.",
+      reprintMany: "Bu tahsilat",
+      sayacId: "tahsilat",
+      table: "tahsilatlar",
+      sqlHint: "meldus/sql/tahsilatlar.sql",
+      odemeTitle: "TAHSİLAT",
+      sayinSuffix: "'dan",
+      odemeEndText: "Olarak Tahsil Edilmiştir.",
+      dateLabel: "Makbuz Tarihi",
+      userAsAlan: true,
+      hideCompany: false
+    },
+    tediye: {
+      id: "tediye",
+      tab: "Tediye Makbuzu",
+      slipTitle: "TEDİYE MAKBUZU",
+      kayitlarTitle: "Tediye Kayıtları",
+      inceleTitle: "Tediye önizleme",
+      emptyKayit: "Henüz tediye kaydı yok. Yalnızca Yazdır ile veritabanına eklenir.",
+      savedToast: "Tediye kaydedildi",
+      reprintOne: "Bu tediye daha önce yazdırıldı.",
+      reprintMany: "Bu tediye",
+      sayacId: "tediye",
+      table: "tediyeler",
+      sqlHint: "meldus/sql/tediyeler.sql",
+      odemeTitle: "TEDİYE",
+      sayinSuffix: "'a",
+      odemeEndText: "olarak ödenmiştir.",
+      dateLabel: "Makbuz Tarihi",
+      userAsAlan: false,
+      hideCompany: false
+    },
+    gr: {
+      id: "gr",
+      tab: "GR",
+      slipTitle: "TAHSİLAT MAKBUZU",
+      kayitlarTitle: "GR Tahsilat Kayıtları",
+      inceleTitle: "GR tahsilat önizleme",
+      emptyKayit: "Henüz GR tahsilat kaydı yok. Yalnızca Yazdır ile veritabanına eklenir.",
+      savedToast: "GR tahsilat kaydedildi",
+      reprintOne: "Bu GR tahsilat daha önce yazdırıldı.",
+      reprintMany: "Bu GR tahsilat",
+      sayacId: "gr",
+      table: "tahsilatlar_gr",
+      sqlHint: "meldus/sql/tahsilatlar_gr.sql",
+      odemeTitle: "TAHSİLAT",
+      sayinSuffix: "'dan",
+      odemeEndText: "Olarak Tahsil Edilmiştir.",
+      dateLabel: "Makbuz Tarihi",
+      userAsAlan: false,
+      hideCompany: true,
+      alanOptional: true
     }
   };
   var currentDocMode = "mal_teslim";
   var SAYAC_ID = DOC_MODES.mal_teslim.sayacId;
   var KAYIT_TABLE = DOC_MODES.mal_teslim.table;
   var KAYIT_SQL_HINT = DOC_MODES.mal_teslim.sqlHint;
-  var tableWarnedByMode = { mal_teslim: false, irsaliye: false };
+  var tableWarnedByMode = { mal_teslim: false, irsaliye: false, tahsilat: false, tediye: false, gr: false };
   var pendingPrintedSira = null;
   var pendingPrintedSeri = null;
   var pendingPrintedWasEdit = false;
@@ -3312,8 +4716,14 @@
     KAYIT_SQL_HINT = c.sqlHint;
   }
 
+  function isOdemeMakbuzMode(mode) {
+    var m = mode || currentDocMode;
+    return m === "tahsilat" || m === "tediye" || m === "gr";
+  }
+
   function applyDocModeUi() {
     var c = docCfg();
+    document.body.setAttribute("data-doc-mode", currentDocMode);
     document.querySelectorAll(".tabs-bar .tab[data-doc-mode]").forEach(function (el) {
       el.classList.toggle("active", el.getAttribute("data-doc-mode") === currentDocMode);
     });
@@ -3321,6 +4731,10 @@
     if (kayitTitle) kayitTitle.textContent = c.kayitlarTitle;
     var inceleTitle = document.getElementById("inceleModalTitle");
     if (inceleTitle) inceleTitle.textContent = c.inceleTitle;
+    var odemeTitle = document.getElementById("odemeToplamTitle");
+    if (odemeTitle) odemeTitle.textContent = c.odemeTitle || "TAHSİLAT";
+    var alanStar = document.getElementById("teslimAlanReqStar");
+    if (alanStar) alanStar.style.display = c.alanOptional ? "none" : "";
     var isMatbu = currentDocMode === "irsaliye";
     ["a4Sheet", "inceleA4Sheet"].forEach(function (id) {
       var el = document.getElementById(id);
@@ -3347,8 +4761,10 @@
     applySiraLock();
     renderKayitlarList();
     loadMalTeslimSira(false);
-    loadMalTeslimKayitlarFromDb();
-    updatePreview();
+    loadMalTeslimKayitlarFromDb().then(function () {
+      if (isOdemeMakbuzMode()) ensureMalTeslimCariUsageWarm();
+    });
+    applyTeslimEdenFromUser();
   }
 
   function isCariMaster() {
@@ -3595,6 +5011,7 @@
       vkn: document.getElementById("inpVkn").value,
       teslimEden: document.getElementById("inpTeslimEden").value,
       teslimAlan: document.getElementById("inpTeslimAlan").value,
+      teslimEdenTel: document.getElementById("inpTeslimAlanTel").value,
       teslimAlanTel: document.getElementById("inpTeslimAlanTel").value,
       teslimAlanPlaka: document.getElementById("inpTeslimAlanPlaka").value,
       teslimAlanPlaka2: document.getElementById("inpTeslimAlanPlaka2").value,
@@ -3612,7 +5029,15 @@
       }),
       items: items,
       totalViyol: totalViyol,
-      totalFide: totalFide
+      totalFide: totalFide,
+      tutar: sumTahsilatRowTutarlari(),
+      tutarText: formatTutarTR(sumTahsilatRowTutarlari()),
+      yalniz: (function () {
+        var n = sumTahsilatRowTutarlari();
+        return n > 0 ? tutarYaziylaTR(n) : "";
+      })(),
+      odemeTipi: readOdemeTipi(),
+      cekRows: readTahsilatCekRows()
     };
   }
 
@@ -3700,6 +5125,7 @@
       rebuildUsageMaps();
       rememberTeslimAlanFromRec(rec);
       rememberViyolFromRec(rec);
+      rememberTahsilatFieldsFromRec(rec);
       showToast(docCfg().savedToast + " · " + rec.siraText);
     }
     renderKayitlarList();
@@ -3762,6 +5188,7 @@
     });
     loadTeslimAlanMemory();
     loadViyolMemory();
+    loadTahsilatFieldMemory();
     renderKayitlarList();
     return true;
   }
@@ -3907,13 +5334,19 @@
       vkn: rec.vkn || "",
       teslimEden: rec.teslimEden || "",
       teslimAlan: rec.teslimAlan || "",
-      teslimAlanTel: rec.teslimAlanTel || "",
+      teslimEdenTel: rec.teslimEdenTel || rec.teslimAlanTel || "",
+      teslimAlanTel: rec.teslimEdenTel || rec.teslimAlanTel || "",
       teslimAlanPlaka: rec.teslimAlanPlaka || "",
       teslimAlanPlaka2: rec.teslimAlanPlaka2 || "",
       aciklama: rec.aciklama || "",
       totalViyol: totalViyol,
       totalFide: totalFide,
-      items: items
+      items: items,
+      tutar: rec.tutar != null ? Number(rec.tutar) : 0,
+      tutarText: rec.tutarText || formatTutarTR(rec.tutar || 0),
+      yalniz: rec.yalniz || "",
+      odemeTipi: normalizeOdemeTipleri(rec.odemeTipi),
+      cekRows: Array.isArray(rec.cekRows) ? rec.cekRows : []
     };
   }
 
@@ -3978,7 +5411,7 @@
     document.getElementById("inpVkn").value = rec.vkn || "";
     document.getElementById("inpTeslimEden").value = rec.teslimEden || "";
     document.getElementById("inpTeslimAlan").value = rec.teslimAlan || "";
-    document.getElementById("inpTeslimAlanTel").value = rec.teslimAlanTel || "";
+    document.getElementById("inpTeslimAlanTel").value = rec.teslimEdenTel || rec.teslimAlanTel || "";
     document.getElementById("inpTeslimAlanPlaka").value = rec.teslimAlanPlaka || "";
     document.getElementById("inpTeslimAlanPlaka2").value = rec.teslimAlanPlaka2 || "";
     document.getElementById("inpAciklama").value = rec.aciklama || "";
@@ -3995,6 +5428,12 @@
         };
       });
     }
+    var tutarEl = document.getElementById("inpTutar");
+    var yalnizEl = document.getElementById("inpYalniz");
+    if (tutarEl) tutarEl.value = rec.tutar != null && Number(rec.tutar) > 0 ? String(rec.tutar) : "";
+    if (yalnizEl) yalnizEl.value = rec.yalniz || (rec.tutar ? tutarYaziylaTR(rec.tutar) : "");
+    setOdemeTipi(rec.odemeTipi);
+    fillTahsilatCekRows(rec.cekRows || []);
     var extra = document.getElementById("cariExtraFields");
     if (extra && (rec.adres || rec.vd || rec.vkn || rec.ilce || rec.il)) extra.classList.add("visible");
     validateIlgiliKisiPhone(false);
@@ -4054,6 +5493,10 @@
   var teslimAlanAcList = [];
   var teslimAlanAcIndex = -1;
   var cariUsageMap = {};
+  var cariUsageByMode = {};
+  var cariUsageStoreLoaded = false;
+  var cariUsageWarmPromise = null;
+  var CARI_USAGE_STORE_KEY = "iklim_cari_usage_by_mode_v1";
   var teslimAlanUsageMap = {};
 
   function teslimAlanRecKey(rec) {
@@ -4064,15 +5507,79 @@
     return normalizeTR(name) + "|" + tel + "|" + p1 + "|" + p2;
   }
 
-  function rebuildUsageMaps() {
+  function loadCariUsageStore() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(CARI_USAGE_STORE_KEY) || "{}");
+      if (raw && typeof raw === "object") cariUsageByMode = raw;
+      else cariUsageByMode = {};
+    } catch (e) {
+      cariUsageByMode = {};
+    }
+    cariUsageStoreLoaded = true;
+  }
+
+  function persistCariUsageStore() {
+    try { localStorage.setItem(CARI_USAGE_STORE_KEY, JSON.stringify(cariUsageByMode)); } catch (e) {}
+  }
+
+  function mergeCariUsageMap() {
     cariUsageMap = {};
+    Object.keys(cariUsageByMode || {}).forEach(function (mode) {
+      var m = cariUsageByMode[mode] || {};
+      Object.keys(m).forEach(function (cn) {
+        var n = Number(m[cn]) || 0;
+        if (!cn || n <= 0) return;
+        cariUsageMap[cn] = (cariUsageMap[cn] || 0) + n;
+      });
+    });
+  }
+
+  function rebuildUsageMaps() {
+    if (!cariUsageStoreLoaded) loadCariUsageStore();
+    var modeMap = {};
     teslimAlanUsageMap = {};
     (malTeslimKayitlar || []).forEach(function (r) {
       var cn = normalizeTR(r && r.musteri);
-      if (cn) cariUsageMap[cn] = (cariUsageMap[cn] || 0) + 1;
+      if (cn) modeMap[cn] = (modeMap[cn] || 0) + 1;
       var tk = teslimAlanRecKey(r);
       if (tk && tk !== "|||") teslimAlanUsageMap[tk] = (teslimAlanUsageMap[tk] || 0) + 1;
     });
+    cariUsageByMode[currentDocMode] = modeMap;
+    persistCariUsageStore();
+    mergeCariUsageMap();
+  }
+
+  function ensureMalTeslimCariUsageWarm() {
+    if (!cariUsageStoreLoaded) loadCariUsageStore();
+    var existing = cariUsageByMode.mal_teslim;
+    if (existing && typeof existing === "object" && Object.keys(existing).length) {
+      mergeCariUsageMap();
+      return Promise.resolve();
+    }
+    if (cariUsageWarmPromise) return cariUsageWarmPromise;
+    var client = requireCariClient(true);
+    if (!client) return Promise.resolve();
+    cariUsageWarmPromise = client
+      .from("mal_teslimler")
+      .select("musteri")
+      .limit(8000)
+      .then(function (res) {
+        if (res && !res.error) {
+          var map = {};
+          (res.data || []).forEach(function (row) {
+            var cn = normalizeTR(row && row.musteri);
+            if (cn) map[cn] = (map[cn] || 0) + 1;
+          });
+          cariUsageByMode.mal_teslim = map;
+          persistCariUsageStore();
+          mergeCariUsageMap();
+        }
+      })
+      .catch(function () {})
+      .then(function () {
+        cariUsageWarmPromise = null;
+      });
+    return cariUsageWarmPromise;
   }
 
   function cariUsageCount(name) {
@@ -4225,7 +5732,7 @@
     return out.slice(0, 24);
   }
 
-  function handleTeslimAlanSuggest(field) {
+  function handleTeslimAlanSuggest(field, isFocusOrClick) {
     closeViyolSuggest();
     persistTeslimAlanLast();
     updatePreview();
@@ -4234,7 +5741,9 @@
     var inp = document.getElementById(teslimAlanInputId(field));
     var dd = document.getElementById(ddId);
     if (!inp || !dd) return;
-    teslimAlanAcList = filterTeslimAlanMemory(field, inp.value);
+    // İlk tıklama / focus: sık kullanılanlar; yazarken filtre
+    var q = isFocusOrClick ? "" : inp.value;
+    teslimAlanAcList = filterTeslimAlanMemory(field, q);
     teslimAlanAcIndex = -1;
     if (!teslimAlanAcList.length) {
       dd.classList.remove("open");
@@ -4295,10 +5804,31 @@
   }
 
   function applyTeslimEdenFromUser() {
-    var inp = document.getElementById("inpTeslimEden");
-    if (!inp) return;
     var name = currentUserAdSoyad();
-    if (name) inp.value = name;
+    var eden = document.getElementById("inpTeslimEden");
+    var alan = document.getElementById("inpTeslimAlan");
+    var cfg = docCfg();
+    if (cfg.alanOptional) {
+      // GR: Teslim Alan boş / isteğe bağlı; kullanıcı adı otomatik yazılmaz
+      if (alan && name && String(alan.value || "").trim() === name) alan.value = "";
+      if (eden && name && String(eden.value || "").trim() === name) eden.value = "";
+      if (alan) alan.classList.remove("input-error");
+      updatePreview();
+      return;
+    }
+    if (!name) {
+      updatePreview();
+      return;
+    }
+    if (cfg.userAsAlan) {
+      // Tahsilat: kullanıcı alan tarafı
+      if (alan) alan.value = name;
+      if (eden && String(eden.value || "").trim() === name) eden.value = "";
+    } else {
+      // Mal teslim / irsaliye / tediye: kullanıcı eden tarafı
+      if (eden) eden.value = name;
+      if (currentDocMode === "tediye" && alan && String(alan.value || "").trim() === name) alan.value = "";
+    }
     updatePreview();
   }
 
@@ -4352,6 +5882,26 @@
     const musteriInp = document.getElementById("inpMusteri");
     if (query) musteriInp.classList.remove("input-error");
 
+    // İlk tıklama / focus: sık kullanılanlar (kullanım sırası)
+    if (isFocusOrClick) {
+      if (!query) {
+        badge.textContent = "Seçim / Manuel";
+        badge.className = "cari-status-badge";
+      } else {
+        const exactMatch = cariler.find(c => normalizeTR(c.name) === query);
+        if (exactMatch) {
+          badge.textContent = "Kayıtlı Cari";
+          badge.className = "cari-status-badge registered";
+        } else {
+          badge.textContent = "Manuel Giriş";
+          badge.className = "cari-status-badge manual";
+        }
+      }
+      renderCariDropdownList(cariler);
+      updatePreview();
+      return;
+    }
+
     if (!query) {
       badge.textContent = "Seçim / Manuel";
       badge.className = "cari-status-badge";
@@ -4371,7 +5921,7 @@
 
     const matchingCariler = cariler.filter(c => normalizeTR(c.name).startsWith(query));
 
-    if (matchingCariler.length > 0 && (!exactMatch || isFocusOrClick)) {
+    if (matchingCariler.length > 0) {
       renderCariDropdownList(matchingCariler);
     } else {
       dropdown.classList.remove("open");
@@ -4639,9 +6189,9 @@
           <div class="viyol-ac-wrap teslim-ac-wrap">
             <input type="text" inputmode="numeric" class="variety-input" value="${v.viyol}"
                    autocomplete="off"
-                   oninput="updateVarietyValue(${idx}, this.value); handleViyolSuggest(${idx})"
-                   onfocus="handleViyolSuggest(${idx})"
-                   onclick="handleViyolSuggest(${idx})" />
+                   oninput="updateVarietyValue(${idx}, this.value); handleViyolSuggest(${idx}, false)"
+                   onfocus="handleViyolSuggest(${idx}, true)"
+                   onclick="handleViyolSuggest(${idx}, true)" />
             <div class="cari-dropdown teslim-ac-dd" id="viyolDd${idx}"></div>
           </div>
           ${v.custom
@@ -4744,13 +6294,15 @@
     }
   }
 
-  function handleViyolSuggest(index) {
+  function handleViyolSuggest(index, isFocusOrClick) {
     closeTeslimAlanSuggest();
     closeViyolSuggest(index);
     var v = varieties[index];
     var dd = document.getElementById("viyolDd" + index);
     if (!v || !dd) return;
-    var list = collectViyolSuggestions(v.name, v.viyol);
+    // İlk tıklama / focus: sık kullanılanlar; yazarken filtre
+    var typed = isFocusOrClick ? "" : v.viyol;
+    var list = collectViyolSuggestions(v.name, typed);
     if (!list.length) {
       dd.classList.remove("open");
       dd.innerHTML = "";
@@ -4910,7 +6462,152 @@
     return `<div class="slip-slot ${cls}">${val ? val : "&nbsp;"}</div>`;
   }
 
+  function renderTahsilatSlipHTML(uniqueKey, data) {
+    const mode = data.docMode || currentDocMode;
+    const cfg = DOC_MODES[mode] || DOC_MODES.tahsilat;
+    const isTediye = mode === "tediye";
+    const odemeSelected = {};
+    normalizeOdemeTipleri(data.odemeTipi).forEach(function (v) { odemeSelected[v] = true; });
+    const odemeOpts = [
+      { id: "nakit", label: "Nakit" },
+      { id: "cek", label: "Çek" },
+      { id: "senet", label: "Senet" },
+      { id: "kkarti", label: "K. Kartı" }
+    ];
+    const odemeHTML = odemeOpts.map(function (o) {
+      return `<span class="tahsilat-odeme-item"><span class="tahsilat-check">${odemeSelected[o.id] ? "✓" : ""}</span>${o.label}</span>`;
+    }).join("");
+
+    const rows = Array.isArray(data.cekRows) ? data.cekRows.slice(0, 8) : [];
+    while (rows.length < 8) rows.push({ banka: "", sube: "", kesideci: "", cekNo: "", vade: "", tutari: "" });
+    const bodyHTML = rows.map(function (r) {
+      var rowTutar = String(r.tutari || "").trim();
+      var rowTutarDisp = "";
+      if (rowTutar) {
+        var rowNum = parseTutarNumber(rowTutar);
+        rowTutarDisp = (rowNum > 0 ? formatTutarTR(rowNum) : upperTR(rowTutar)) + " TL";
+      }
+      return `<tr class="tahsilat-empty">
+        <td>${escapeHTML(upperTR(r.banka)) || "&nbsp;"}</td>
+        <td>${escapeHTML(upperTR(r.sube)) || "&nbsp;"}</td>
+        <td>${escapeHTML(upperTR(r.kesideci)) || "&nbsp;"}</td>
+        <td>${escapeHTML(upperTR(r.cekNo)) || "&nbsp;"}</td>
+        <td class="col-vade-date">${escapeHTML(formatVadeTarihiDisplay(r.vade)) || "&nbsp;"}</td>
+        <td>${escapeHTML(rowTutarDisp) || "&nbsp;"}</td>
+      </tr>`;
+    }).join("");
+
+    const tutarText = data.tutarText || (data.tutar ? formatTutarTR(data.tutar) : "");
+    const yalnizRaw = data.tutar ? tutarYaziylaTR(data.tutar) : String(data.yalniz || "").replace(/\s+/g, "");
+    const yalniz = String(yalnizRaw || "").replace(/\s+/g, "");
+    const yalnizDisp = yalniz ? ("#" + yalniz + "#") : "";
+    const tutarDisp = tutarText ? ("#" + tutarText + " TL#") : "";
+    const sayinSuffix = cfg.sayinSuffix || (isTediye ? "'a" : "'dan");
+    const odemeEndText = cfg.odemeEndText || (isTediye ? "olarak ödenmiştir." : "Olarak Tahsil Edilmiştir.");
+    const slipTitle = cfg.slipTitle || "TAHSİLAT MAKBUZU";
+    const dateLabel = cfg.dateLabel || "Makbuz Tarihi";
+    const telText = String(data.teslimEdenTel || data.teslimAlanTel || "").trim();
+    const edenTelHtml = (!isTediye && telText)
+      ? `<div class="tahsilat-sig-name" style="margin-top:1mm;font-size:8pt;">TEL: ${escapeHTML(telText)}</div>`
+      : "";
+    const alanTelHtml = (isTediye && telText)
+      ? `<div class="tahsilat-sig-name" style="margin-top:1mm;font-size:8pt;">TEL: ${escapeHTML(telText)}</div>`
+      : "";
+
+    const companyBlock = cfg.hideCompany ? "" : `
+          <div class="tahsilat-head-right">
+            <div class="tahsilat-company">
+              <strong>ARİF GÜVENÇ TARIM TİC. SAN. LTD. ŞTİ.</strong>
+              <span>Çalkaya Mah. Bahar Sok. No:14A</span>
+              <span>Aksu / ANTALYA</span>
+              <span>Tel.: +90 533 735 9968</span>
+              <span>Ticaret Sicil No: 53055 - Antalya</span>
+              <span>Mersis No: 0-0790-3437-2600012</span>
+              <span>Antalya Kurumlar V.D.: 079 034 3726</span>
+            </div>
+            <div class="tahsilat-logo company-logo-box">
+              ${buildRealLogoHTML(uniqueKey)}
+            </div>
+          </div>`;
+
+    return `
+      <div class="slip-tahsilat${cfg.hideCompany ? " slip-tahsilat-gr" : ""}">
+        <div class="tahsilat-head${cfg.hideCompany ? " tahsilat-head-gr" : ""}">
+          <div class="tahsilat-head-left">
+            <div class="tahsilat-title">${escapeHTML(slipTitle)}</div>
+            <div class="tahsilat-no">Seri: ${escapeHTML(upperTR(data.seri || "A"))}</div>
+            <div class="tahsilat-no">Sıra No: <span class="tahsilat-no-val">${escapeHTML(String(data.sira || ""))}</span></div>
+          </div>
+          ${companyBlock}
+        </div>
+
+        <div class="tahsilat-main">
+          <div class="tahsilat-date">${escapeHTML(dateLabel)} : ${escapeHTML(data.tarih || "")}</div>
+          <div class="tahsilat-sayin">
+            <span class="tahsilat-label">SAYIN</span>
+            <span class="tahsilat-line">${escapeHTML(upperTR(data.musteri)) || "&nbsp;"}</span>
+            <span class="tahsilat-suffix">${escapeHTML(sayinSuffix)}</span>
+          </div>
+          <div class="tahsilat-yalniz">
+            <span class="tahsilat-label">YALNIZ</span>
+            <span class="tahsilat-line">${escapeHTML(yalnizDisp) || "&nbsp;"}</span>
+          </div>
+
+          <div class="tahsilat-odeme">
+            ${odemeHTML}
+            <span class="tahsilat-odeme-end">${escapeHTML(odemeEndText)}</span>
+          </div>
+
+          <table class="tahsilat-table">
+            <colgroup>
+              <col class="col-banka" />
+              <col class="col-sube" />
+              <col class="col-kesideci" />
+              <col class="col-cekno" />
+              <col class="col-vade" />
+              <col class="col-tutari" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>BANKA</th>
+                <th>ŞUBE</th>
+                <th>KEŞİDECİ</th>
+                <th>ÇEK NO</th>
+                <th>VADE TARİHİ</th>
+                <th>TUTARI</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${bodyHTML}
+              <tr class="tahsilat-total">
+                <td colspan="4" class="col-total-label"></td>
+                <td>TOPLAM</td>
+                <td>${escapeHTML(tutarDisp) || "&nbsp;"}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="tahsilat-sigs">
+          <div class="tahsilat-sig">
+            <div class="tahsilat-sig-title">TESLİM EDEN</div>
+            <div class="tahsilat-sig-name">${escapeHTML(upperTR(data.teslimEden)) || "&nbsp;"}</div>
+            ${edenTelHtml}
+          </div>
+          <div class="tahsilat-sig">
+            <div class="tahsilat-sig-title">TESLİM ALAN</div>
+            <div class="tahsilat-sig-name">${escapeHTML(upperTR(data.teslimAlan)) || "&nbsp;"}</div>
+            ${alanTelHtml}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderSlipHTML(uniqueKey, data) {
+    if (isOdemeMakbuzMode(data.docMode || currentDocMode)) {
+      return renderTahsilatSlipHTML(uniqueKey, data);
+    }
     const isMatbuIrsaliye = (data.docMode || currentDocMode) === "irsaliye";
 
     const filledRowsHTML = data.items.map(item => `
@@ -4948,7 +6645,7 @@
 
     const plaka1 = String(data.teslimAlanPlaka || "").trim();
     const plaka2 = String(data.teslimAlanPlaka2 || "").trim();
-    const teslimTel = String(data.teslimAlanTel || "").trim();
+    const teslimTel = String(data.teslimEdenTel || data.teslimAlanTel || "").trim();
 
     const noteHTML = data.aciklama
       ? `<div class="slip-note-row">Not: ${escapeHTML(upperTR(data.aciklama))}</div>`
@@ -4972,8 +6669,10 @@
       `).join("");
       // Son ürün satırından 2 satır sonra TOPLAM
       const matbuGapRows = emptyMatbuRow + emptyMatbuRow;
+      const matbuEdenMeta = teslimTel
+        ? `<div class="matbu-sig-meta">TEL: ${escapeHTML(teslimTel)}</div>`
+        : "";
       const matbuAlanMetaBits = [];
-      if (teslimTel) matbuAlanMetaBits.push("TEL: " + escapeHTML(teslimTel));
       if (plaka1) matbuAlanMetaBits.push("PLAKA: " + escapeHTML(upperTR(plaka1)));
       if (plaka2) matbuAlanMetaBits.push("DORSE: " + escapeHTML(upperTR(plaka2)));
       const matbuAlanMeta = matbuAlanMetaBits.length
@@ -5030,6 +6729,7 @@
             <div class="matbu-sig matbu-sig-eden">
               <div class="matbu-sig-label-pad" aria-hidden="true"></div>
               <div class="sig-person">${escapeHTML(upperTR(data.teslimEden)) || "&nbsp;"}</div>
+              ${matbuEdenMeta}
             </div>
             <div class="matbu-sig matbu-sig-alan">
               <div class="matbu-sig-label-pad" aria-hidden="true"></div>
@@ -5135,11 +6835,11 @@
           <div class="sig-col">
             <div class="sig-title">Teslim Eden</div>
             <div class="sig-person">${escapeHTML(upperTR(data.teslimEden)) || "&nbsp;"}</div>
+            <div class="sig-extra">${teslimTel ? "TEL: " + escapeHTML(teslimTel) : "&nbsp;"}</div>
           </div>
           <div class="sig-col">
             <div class="sig-title">Teslim Alan</div>
             <div class="sig-person">${escapeHTML(upperTR(data.teslimAlan)) || "&nbsp;"}</div>
-            <div class="sig-extra">${teslimTel ? "TEL: " + escapeHTML(teslimTel) : "&nbsp;"}</div>
             <div class="sig-extra">${plaka1 ? "PLAKA: " + escapeHTML(upperTR(plaka1)) : "&nbsp;"}</div>
             <div class="sig-extra">${plaka2 ? "DORSE: " + escapeHTML(upperTR(plaka2)) : "&nbsp;"}</div>
           </div>
@@ -5179,9 +6879,12 @@
       }
     });
 
-    document.getElementById("totalViyolDisplay").textContent = formatNumberTR(totalViyol);
-    document.getElementById("totalFideDisplay").textContent = `Toplam: ${formatNumberTR(totalFide)} fide`;
+    var totalViyolEl = document.getElementById("totalViyolDisplay");
+    var totalFideEl = document.getElementById("totalFideDisplay");
+    if (totalViyolEl) totalViyolEl.textContent = formatNumberTR(totalViyol);
+    if (totalFideEl) totalFideEl.textContent = `Toplam: ${formatNumberTR(totalFide)} fide`;
 
+    const tutarVal = sumTahsilatRowTutarlari();
     const data = {
       docMode: currentDocMode,
       docTitle: docCfg().slipTitle,
@@ -5200,13 +6903,19 @@
       vkn: document.getElementById("inpVkn").value,
       teslimEden: document.getElementById("inpTeslimEden").value,
       teslimAlan: document.getElementById("inpTeslimAlan").value,
+      teslimEdenTel: document.getElementById("inpTeslimAlanTel").value,
       teslimAlanTel: document.getElementById("inpTeslimAlanTel").value,
       teslimAlanPlaka: document.getElementById("inpTeslimAlanPlaka").value,
       teslimAlanPlaka2: document.getElementById("inpTeslimAlanPlaka2").value,
       aciklama: document.getElementById("inpAciklama").value,
       totalViyol,
       totalFide,
-      items
+      items,
+      tutar: tutarVal,
+      tutarText: formatTutarTR(tutarVal),
+      yalniz: tutarVal > 0 ? tutarYaziylaTR(tutarVal) : "",
+      odemeTipi: readOdemeTipi(),
+      cekRows: readTahsilatCekRows()
     };
 
     document.getElementById("copyAsil").innerHTML = renderSlipHTML("asil", data);
@@ -5252,11 +6961,13 @@
     document.getElementById("inpTeslimAlanTel").value = "";
     document.getElementById("inpTeslimAlanPlaka").value = "";
     document.getElementById("inpTeslimAlanPlaka2").value = "";
+    document.getElementById("inpTeslimEden").value = "";
     applyTeslimEdenFromUser();
     document.getElementById("inpTeslimAlan").classList.remove("input-error");
     closeTeslimAlanSuggest();
     document.getElementById("inpAciklama").value = "";
     varieties.forEach(v => v.viyol = "");
+    clearTahsilatFields();
 
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, "0");
@@ -5298,6 +7009,7 @@
       closeAlertModal();
       cancelConfirmModal();
       closeTeslimAlanSuggest();
+      closeTahsilatFieldSuggest();
     } else if (e.key === "F5") {
       e.preventDefault();
       resetForm();
@@ -5306,12 +7018,16 @@
 
   loadTeslimAlanMemory();
   loadViyolMemory();
+  loadTahsilatFieldMemory();
   applyTeslimEdenFromUser();
 
   document.addEventListener("mousedown", function (e) {
     if (!e.target.closest(".teslim-ac-wrap")) {
       closeTeslimAlanSuggest();
       closeViyolSuggest();
+    }
+    if (!e.target.closest(".tahsilat-ac-wrap") && !e.target.closest("#tahsilatFieldDd")) {
+      closeTahsilatFieldSuggest();
     }
   });
   (function setNowDefaults() {
