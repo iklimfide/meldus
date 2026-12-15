@@ -167,6 +167,9 @@
     top: 1px;
     border-bottom: 1px solid #ffffff;
   }
+  .tab.tab-disabled {
+    display: none !important;
+  }
 
   /* ANA 3 EŞİT KOLONLU ALAN */
   .workspace {
@@ -2528,7 +2531,7 @@
 
   <!-- SEKMELER -->
   <nav class="tabs-bar">
-    <div class="tab" data-doc-mode="irsaliye" onclick="switchDocMode('irsaliye')">İrsaliye</div>
+    <div class="tab tab-disabled" data-doc-mode="irsaliye" id="tabIrsaliye" onclick="switchDocMode('irsaliye')" title="Yalnızca master — tasarım düzeltilince herkese açılacak">İrsaliye</div>
     <div class="tab active" data-doc-mode="mal_teslim" onclick="switchDocMode('mal_teslim')">Mal Teslim</div>
     <div class="tab" data-doc-mode="tahsilat" onclick="switchDocMode('tahsilat')">Tahsilat Makbuzu</div>
     <div class="tab" data-doc-mode="tediye" onclick="switchDocMode('tediye')">Tediye Makbuzu</div>
@@ -4744,6 +4747,11 @@
 
   function switchDocMode(mode) {
     if (!DOC_MODES[mode]) return;
+    // İrsaliye: yalnızca master (tasarım hataları — geçici)
+    if (mode === "irsaliye" && !isCariMaster()) {
+      showToast("İrsaliye sekmesi şimdilik yalnızca master için açık.");
+      return;
+    }
     if (mode === currentDocMode) {
       applyDocModeUi();
       return;
@@ -4831,8 +4839,21 @@
     return true;
   }
 
+  function applyIrsaliyeTabVisibility() {
+    var tab = document.getElementById("tabIrsaliye");
+    var master = isCariMaster();
+    if (tab) {
+      tab.classList.toggle("tab-disabled", !master);
+      tab.setAttribute("aria-disabled", master ? "false" : "true");
+    }
+    if (!master && currentDocMode === "irsaliye") {
+      setTimeout(function () { switchDocMode("mal_teslim"); }, 0);
+    }
+  }
+
   function applySiraLock() {
     var master = isCariMaster();
+    applyIrsaliyeTabVisibility();
     ["inpSeri", "inpSira"].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
@@ -6485,7 +6506,8 @@
       var rowTutarDisp = "";
       if (rowTutar) {
         var rowNum = parseTutarNumber(rowTutar);
-        rowTutarDisp = (rowNum > 0 ? formatTutarTR(rowNum) : upperTR(rowTutar)) + " TL";
+        var rowAmt = (rowNum > 0 ? formatTutarTR(rowNum) : upperTR(rowTutar)) + " TL";
+        rowTutarDisp = "#" + rowAmt + "#";
       }
       return `<tr class="tahsilat-empty">
         <td>${escapeHTML(upperTR(r.banka)) || "&nbsp;"}</td>
