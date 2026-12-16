@@ -1448,6 +1448,17 @@
     color: #1d4ed8;
     font-size: 10px;
   }
+  /* Çek girişi modalı: yalnızca mobilde devreye girer (masaüstünde görünüm aynı) */
+  .cek-modal-wrap { display: contents; }
+  .cek-modal-open-row,
+  .cek-modal-head,
+  .cek-modal-more,
+  .cek-modal-foot { display: none; }
+  .tahsilat-cek-table input.input-error {
+    color: #b91c1c;
+    font-weight: 800;
+    border-radius: 4px;
+  }
   .tahsilat-cek-table input {
     width: 100%;
     border: none;
@@ -2055,6 +2066,12 @@
     #meldus-auth-gate {
       display: none !important;
     }
+    .panel-col-1::before,
+    .panel-col-2::before,
+    .panel-col-3::before {
+      content: none !important;
+      display: none !important;
+    }
     .workspace {
       display: block !important;
       padding: 0 !important;
@@ -2422,7 +2439,7 @@
   html.meldus-has-session body.meldus-locked .workspace { display: grid !important; }
 
   /* ——— MOBİL: 1 → 2 → 3 alt alta ——— */
-  @media (max-width: 960px) {
+  @media screen and (max-width: 960px) {
     body {
       height: auto;
       min-height: 100dvh;
@@ -2572,13 +2589,6 @@
       min-height: 36px;
     }
 
-    .tahsilat-form-box {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .tahsilat-cek-table {
-      min-width: 640px;
-    }
     .tahsilat-cek-table input {
       font-size: 14px;
       min-height: 34px;
@@ -2651,7 +2661,7 @@
     }
   }
 
-  @media (max-width: 560px) {
+  @media screen and (max-width: 560px) {
     .brand-title {
       font-size: 14px;
     }
@@ -2671,6 +2681,231 @@
     .panel-col-3::before { content: "3 · Önizleme"; }
     .preview-wrapper {
       min-height: 300px;
+    }
+  }
+
+  /* ——— MOBİL: çek / senet girişi tam ekran modal (masaüstü etkilenmez) ——— */
+  @media screen and (max-width: 960px) {
+    .cek-modal-open-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 6px 0 10px;
+    }
+    .btn-cek-modal-open {
+      min-height: 46px;
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cek-modal-summary {
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      text-align: center;
+    }
+
+    /* Kapalıyken satır içi: yalnızca nakit / senet / kredi kartı satırları görünür */
+    .cek-modal-wrap {
+      display: block;
+    }
+    .cek-modal-wrap.open {
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      inset: 0;
+      z-index: 190;
+      background: #ffffff;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 0 12px;
+    }
+    .cek-modal-wrap.open .cek-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      margin: 0 -12px 8px;
+      padding: 10px 12px;
+    }
+    .cek-modal-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .cek-modal-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-cek-modal-x {
+      width: 42px;
+      height: 42px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 6px;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .btn-cek-modal-close {
+      background: #15803d;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 20px;
+      min-height: 42px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cek-modal-wrap.open .cek-modal-more {
+      display: block;
+      margin: 0 0 4px;
+    }
+    .btn-cek-modal-more {
+      width: 100%;
+      min-height: 44px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px dashed #1d4ed8;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cek-modal-wrap.open .cek-modal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      bottom: 0;
+      z-index: 3;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      margin: 8px -12px 0;
+      padding: 10px 12px;
+    }
+    .cek-modal-foot-total {
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+    }
+    .cek-modal-wrap .section-header-row .section-title {
+      display: none;
+    }
+    .cek-modal-wrap .section-header-row {
+      justify-content: flex-end;
+    }
+    .cek-modal-wrap:not(.open) .section-header-row {
+      display: none;
+    }
+    .cek-modal-wrap .cek-seri-check {
+      font-size: 14px;
+      padding: 6px 0;
+    }
+
+    /* Tablo → satır kartları */
+    .cek-modal-wrap .tahsilat-cek-table,
+    .cek-modal-wrap .tahsilat-cek-table tbody {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+    .cek-modal-wrap .tahsilat-cek-table thead {
+      display: none;
+    }
+    .cek-modal-wrap .tahsilat-cek-table tbody {
+      counter-reset: cekrow;
+    }
+    .cek-modal-wrap .tahsilat-cek-table tr {
+      counter-increment: cekrow;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px 10px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+    .cek-modal-wrap .tahsilat-cek-table tr::before {
+      content: "Çek " counter(cekrow);
+      grid-column: 1 / -1;
+      font-size: 11px;
+      font-weight: 800;
+      color: #64748b;
+    }
+    .cek-modal-wrap .tahsilat-cek-table td {
+      display: block;
+      border: none;
+      padding: 0;
+      min-width: 0;
+    }
+    .cek-modal-wrap .tahsilat-cek-table td::before {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      color: #1d4ed8;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .cek-modal-wrap .tahsilat-cek-table td:nth-child(1)::before { content: "Banka"; }
+    .cek-modal-wrap .tahsilat-cek-table td:nth-child(2)::before { content: "Şube"; }
+    .cek-modal-wrap .tahsilat-cek-table td:nth-child(3)::before { content: "Keşideci"; }
+    .cek-modal-wrap .tahsilat-cek-table td:nth-child(4)::before { content: "Çek No"; }
+    .cek-modal-wrap .tahsilat-cek-table td:nth-child(5)::before { content: "Vade Tarihi"; }
+    .cek-modal-wrap .tahsilat-cek-table td:nth-child(6)::before { content: "Tutarı (TL)"; }
+    .cek-modal-wrap .tahsilat-cek-table td:nth-child(3),
+    .cek-modal-wrap .tahsilat-cek-table td:nth-child(6) {
+      grid-column: 1 / -1;
+    }
+    .cek-modal-wrap .tahsilat-cek-table td input {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      border-radius: 6px;
+      min-height: 42px;
+      font-size: 16px;
+      padding: 6px 8px;
+    }
+    .cek-modal-wrap .tahsilat-cek-table td input.input-error {
+      border-color: #dc2626 !important;
+    }
+
+    /* Satır türüne göre görünürlük (JS: row-cek / row-other / cek-shown) */
+    .cek-modal-wrap .tahsilat-cek-table tr.row-cek {
+      display: none;
+    }
+    .cek-modal-wrap.open .tahsilat-cek-table tr.row-cek.cek-shown {
+      display: grid;
+    }
+    .cek-modal-wrap.open .tahsilat-cek-table tr.row-other {
+      display: none;
+    }
+    .cek-modal-wrap:not(.open) .tahsilat-cek-table tr.row-other::before {
+      display: none;
+    }
+    .cek-modal-wrap:not(.open) .tahsilat-cek-table tr.row-other td:nth-child(2),
+    .cek-modal-wrap:not(.open) .tahsilat-cek-table tr.row-other td:nth-child(3),
+    .cek-modal-wrap:not(.open) .tahsilat-cek-table tr.row-other td:nth-child(4),
+    .cek-modal-wrap:not(.open) .tahsilat-cek-table tr.row-other td:nth-child(5) {
+      display: none;
+    }
+    .cek-modal-wrap:not(.open) .tahsilat-cek-table tr.row-other td:nth-child(1)::before {
+      content: "Ödeme Şekli";
+    }
+    .cek-modal-wrap:not(.open) .tahsilat-cek-table tr.row-other td:nth-child(6) {
+      grid-column: auto;
     }
   }
   #meldus-auth-gate {
@@ -2981,6 +3216,18 @@
           <label><input type="checkbox" name="odemeTipi" value="senet" onchange="handleOdemeTipiChange()" /> Senet</label>
           <label><input type="checkbox" name="odemeTipi" value="kkarti" onchange="handleOdemeTipiChange()" /> K. Kartı</label>
         </div>
+        <div class="cek-modal-open-row">
+          <button type="button" class="btn-cek-modal-open" id="btnCekModalOpen" onclick="openCekMobileModal()">Çek Bilgisi Gir</button>
+          <div class="cek-modal-summary" id="cekModalSummary">Henüz çek yok</div>
+        </div>
+        <div class="cek-modal-wrap" id="cekTableModalWrap">
+        <div class="cek-modal-head">
+          <div class="cek-modal-title">Çek Bilgisi</div>
+          <div class="cek-modal-head-actions">
+            <button type="button" class="btn-cek-modal-x" aria-label="Kapat" onclick="closeCekMobileModal()">×</button>
+            <button type="button" class="btn-cek-modal-close" onclick="closeCekMobileModal()">Tamam</button>
+          </div>
+        </div>
         <div class="section-header-row" style="margin-top:4px;margin-bottom:6px;">
           <div class="section-title" style="margin:0;">Çek / Senet Detayı</div>
           <label class="cek-seri-check" title="İlk satırdaki banka/şube/keşideci/çek no ile seri doldurur">
@@ -3066,6 +3313,14 @@
             </tr>
           </tbody>
         </table>
+        <div class="cek-modal-more" id="cekModalMore">
+          <button type="button" class="btn-cek-modal-more" onclick="addCekMobileRow()">+ Daha Ekle</button>
+        </div>
+        <div class="cek-modal-foot">
+          <div class="cek-modal-foot-total">Çek toplamı: <strong id="cekModalFootTotal">0,00 TL</strong></div>
+          <button type="button" class="btn-cek-modal-close btn-cek-modal-close-foot" onclick="closeCekMobileModal()">Tamam</button>
+        </div>
+        </div>
         <div class="cari-dropdown" id="tahsilatFieldDd"></div>
         <div class="section-title" style="margin-top:12px;" id="odemeToplamTitle">TAHSİLAT</div>
         <div class="form-group">
@@ -3890,7 +4145,7 @@
   function applyPrintCopies(n) {
     clearPrintCopies();
     n = parsePrintCopies(n);
-    pendingPrintCopies = n;
+    if (!isOdemeMakbuzMode()) pendingPrintCopies = n;
     var fit = document.getElementById("a4Fit");
     var sheet = document.getElementById("a4Sheet");
     if (!fit || !sheet || n < 2) return;
@@ -4193,7 +4448,9 @@
       openReprintModal(key, already);
       return;
     }
-    if (!opts.skipCopiesPrompt && !printCopiesAsked) {
+    // Tahsilat / Tediye / GR: her zaman tek sayfa, adet sorulmaz
+    var odemeSingle = isOdemeMakbuzMode();
+    if (!odemeSingle && !opts.skipCopiesPrompt && !printCopiesAsked) {
       openPrintCopiesModal();
       return;
     }
@@ -4206,7 +4463,7 @@
     pendingPrintedSira = rec.sira;
     pendingPrintedSeri = rec.seri;
     pendingPrintedWasEdit = editingKey != null;
-    applyPrintCopies(opts.copies != null ? opts.copies : pendingPrintCopies);
+    applyPrintCopies(odemeSingle ? 1 : (opts.copies != null ? opts.copies : pendingPrintCopies));
     window.print();
   }
 
@@ -4362,9 +4619,64 @@
     return !!(el && el.checked);
   }
 
-  function nakitLimitAsildi(n) {
-    var tutar = n != null ? Number(n) : sumTahsilatRowTutarlari();
-    return isNakitOdemeSecili() && tutar > NAKIT_TAHSILAT_LIMIT;
+  // Yalnızca "NAKİT" satır(lar)ının toplamı (çek / senet / kart satırları hariç)
+  function sumNakitRowTutarlari() {
+    var nakitLabel = normalizeTR("NAKİT");
+    var total = 0;
+    var hasLabeled = false;
+    document.querySelectorAll("#tahsilatCekBody tr").forEach(function (tr) {
+      var row = readTahsilatCekRowAt(tr);
+      if (normalizeTR(row.banka) !== nakitLabel) return;
+      hasLabeled = true;
+      total += parseTutarNumber(row.tutari);
+    });
+    if (!hasLabeled && isNakitOdemeSecili()) {
+      // Etiketli satır yok: yalnızca Nakit seçiliyse tüm tutar nakittir
+      var others = ["cek", "senet", "kkarti"].some(function (id) {
+        var el = document.querySelector('input[name="odemeTipi"][value="' + id + '"]');
+        return !!(el && el.checked);
+      });
+      if (!others) total = sumTahsilatRowTutarlari();
+    }
+    return Math.round((total + Number.EPSILON) * 100) / 100;
+  }
+
+  function nakitLimitAsildi() {
+    return sumNakitRowTutarlari() > NAKIT_TAHSILAT_LIMIT;
+  }
+
+  // Limit aşılınca yalnızca NAKİT satırının tutar kutusu kırmızı olur (toplam kutusu değil)
+  function nakitTutarInputs() {
+    var nakitLabel = normalizeTR("NAKİT");
+    var list = [];
+    var labeled = false;
+    document.querySelectorAll("#tahsilatCekBody tr").forEach(function (tr) {
+      var inp = tr.querySelector('input[data-cek="tutari"]');
+      if (!inp) return;
+      var banka = tr.querySelector('input[data-cek="banka"]');
+      if (banka && normalizeTR(banka.value) === nakitLabel) {
+        labeled = true;
+        list.push(inp);
+      }
+    });
+    if (!labeled) {
+      document.querySelectorAll('#tahsilatCekBody input[data-cek="tutari"]').forEach(function (inp) {
+        if (parseTutarNumber(inp.value) > 0) list.push(inp);
+      });
+    }
+    return list;
+  }
+
+  function updateNakitRowErrors() {
+    document.querySelectorAll('#tahsilatCekBody input[data-cek="tutari"]').forEach(function (inp) {
+      inp.classList.remove("input-error");
+    });
+    var tutar = document.getElementById("inpTutar");
+    if (tutar) tutar.classList.remove("input-error");
+    if (!isOdemeMakbuzMode() || !nakitLimitAsildi()) return [];
+    var inputs = nakitTutarInputs();
+    inputs.forEach(function (inp) { inp.classList.add("input-error"); });
+    return inputs;
   }
 
   function warnNakitTahsilatLimit(force) {
@@ -4375,9 +4687,9 @@
     }
     if (!force && nakitLimitWarned) return true;
     nakitLimitWarned = true;
-    var n = sumTahsilatRowTutarlari();
+    var n = sumNakitRowTutarlari();
     showAlertModal(
-      "Kanun gereği nakit işlem 29.999 TL’yi geçemez.\nGirilen toplam: " + formatTutarTL(n),
+      "Kanun gereği nakit işlem 29.999 TL’yi geçemez.\nGirilen nakit tutar: " + formatTutarTL(n),
       "Nakit limiti"
     );
     return true;
@@ -4388,10 +4700,10 @@
     var tutar = document.getElementById("inpTutar");
     var yalniz = document.getElementById("inpYalniz");
     if (tutar) {
-      tutar.classList.remove("input-error");
       tutar.value = n > 0 ? formatTutarTL(n) : "";
-      if (nakitLimitAsildi(n)) tutar.classList.add("input-error");
     }
+    updateNakitRowErrors();
+    updateCekMobileSummary();
     if (yalniz) yalniz.value = n > 0 ? tutarYaziylaTR(n) : "";
     updatePreview();
   }
@@ -4405,7 +4717,7 @@
   var ODEME_AUTO_BANKA = {
     nakit: "NAKİT",
     senet: "SENET",
-    kkarti: "K. KARTI"
+    kkarti: "KREDİ KARTI"
   };
 
   function isOdemeAutoBankaLabel(val) {
@@ -4714,6 +5026,164 @@
     syncTahsilatToplamFromRows();
   }
 
+  // Mobil: çek / senet girişi tam ekran modal (masaüstünde hiçbir şey değişmez)
+  function isCekMobileLayout() {
+    return !!(window.matchMedia && window.matchMedia("(max-width: 960px)").matches);
+  }
+
+  // NAKİT / SENET / KREDİ KARTI satırları modala girmez; modal yalnızca çek satırları içindir
+  var cekVisibleCount = 1;
+
+  function isOtherOdemeBanka(val) {
+    var v = normalizeTR(val);
+    return v === "NAKİT" || v === "SENET" || v === "KREDİ KARTI" || v === "K. KARTI" || v === "K.KARTI";
+  }
+
+  function updateCekMobileSummary() {
+    var wrap = document.getElementById("cekTableModalWrap");
+    var sumEl = document.getElementById("cekModalSummary");
+    var footEl = document.getElementById("cekModalFootTotal");
+    var openRow = document.querySelector(".cek-modal-open-row");
+    var moreEl = document.getElementById("cekModalMore");
+    var cekRows = [];
+    document.querySelectorAll("#tahsilatCekBody tr").forEach(function (tr) {
+      var r = readTahsilatCekRowAt(tr);
+      var other = isOtherOdemeBanka(r.banka);
+      tr.classList.toggle("row-other", other);
+      tr.classList.toggle("row-cek", !other);
+      if (!other) cekRows.push({ tr: tr, r: r });
+    });
+
+    var filled = 0;
+    var lastFilled = -1;
+    var total = 0;
+    cekRows.forEach(function (o, i) {
+      var r = o.r;
+      if (r.banka || r.sube || r.kesideci || r.cekNo || r.vade || r.tutari) {
+        filled++;
+        lastFilled = i;
+      }
+      total += parseTutarNumber(r.tutari);
+    });
+    total = Math.round((total + Number.EPSILON) * 100) / 100;
+
+    // Modal açıkken görünür çek sayısı korunur; kapalıyken dolu satır kadar (en az 1)
+    var isOpen = !!(wrap && wrap.classList.contains("open"));
+    var need = Math.max(1, lastFilled + 1);
+    cekVisibleCount = isOpen ? Math.max(cekVisibleCount, need) : need;
+    cekVisibleCount = Math.min(cekVisibleCount, Math.max(cekRows.length, 1));
+    cekRows.forEach(function (o, i) {
+      o.tr.classList.toggle("cek-shown", i < cekVisibleCount);
+    });
+
+    // Buton: yalnızca Çek seçiliyse (ya da çek verisi varsa) görünür
+    var cekChk = document.querySelector('input[name="odemeTipi"][value="cek"]');
+    var showBtn = !!(cekChk && cekChk.checked) || filled > 0;
+    if (openRow) openRow.style.display = showBtn ? "" : "none";
+    if (moreEl) moreEl.style.display = cekVisibleCount < cekRows.length ? "" : "none";
+
+    if (sumEl) {
+      sumEl.textContent = filled
+        ? (filled + " çek · " + (total > 0 ? formatTutarTL(total) : "tutar yok"))
+        : "Henüz çek yok";
+    }
+    if (footEl) footEl.textContent = total > 0 ? formatTutarTL(total) : "0,00 TL";
+  }
+
+  function openCekMobileModal() {
+    if (!isCekMobileLayout()) return;
+    var wrap = document.getElementById("cekTableModalWrap");
+    if (!wrap) return;
+    updateCekMobileSummary();
+    wrap.classList.add("open");
+    document.body.style.overflow = "hidden";
+    updateCekMobileSummary();
+    wrap.scrollTop = 0;
+  }
+
+  function closeCekMobileModal() {
+    var wrap = document.getElementById("cekTableModalWrap");
+    if (wrap) wrap.classList.remove("open");
+    document.body.style.overflow = "";
+    closeTahsilatFieldSuggest();
+    updateCekMobileSummary();
+  }
+
+  // "Daha ekle": bir sonraki boş çek satırını göster
+  function addCekMobileRow() {
+    cekVisibleCount += 1;
+    updateCekMobileSummary();
+    var rows = document.querySelectorAll("#tahsilatCekBody tr.row-cek");
+    var tr = rows[cekVisibleCount - 1];
+    if (!tr) return;
+    var inp = tr.querySelector('input[data-cek="banka"]');
+    if (inp) {
+      focusCekInput(inp);
+      try { inp.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+    }
+  }
+
+  (function bindCekMobileRowRefresh() {
+    var body = document.getElementById("tahsilatCekBody");
+    if (!body) return;
+    // Banka etiketi değişince (NAKİT yazıldı / silindi) satır türünü güncelle
+    body.addEventListener("change", function () { updateCekMobileSummary(); });
+    updateCekMobileSummary();
+  })();
+
+  window.addEventListener("resize", function () {
+    if (!isCekMobileLayout()) closeCekMobileModal();
+  });
+
+  // Çek tablosu: Enter → sonraki hücre; satırın son hücresinde alt satırın ilk hücresi.
+  // Tab da aynı sırayı izler (banka → şube → keşideci → çek no → vade → tutar → alt satır).
+  function getCekTableInputs() {
+    return Array.prototype.slice.call(
+      document.querySelectorAll("#tahsilatCekBody input[data-cek]")
+    ).filter(function (inp) {
+      return inp.getClientRects().length > 0; // mobilde gizli satırlar atlanır
+    });
+  }
+
+  function focusCekInput(inp) {
+    if (!inp) return;
+    closeTahsilatFieldSuggest();
+    inp.focus();
+    try { inp.select(); } catch (e) {}
+  }
+
+  (function bindCekTableNavigation() {
+    var body = document.getElementById("tahsilatCekBody");
+    if (!body) return;
+    body.addEventListener("keydown", function (e) {
+      var inp = e.target;
+      if (!inp || inp.tagName !== "INPUT" || !inp.hasAttribute("data-cek")) return;
+      if (e.key !== "Enter" && e.key !== "Tab") return;
+      if (e.isComposing) return;
+      if (e.key === "Tab" && (e.ctrlKey || e.altKey || e.metaKey)) return;
+
+      var inputs = getCekTableInputs();
+      var idx = inputs.indexOf(inp);
+      if (idx < 0) return;
+
+      var step = (e.key === "Tab" && e.shiftKey) ? -1 : 1;
+      var next = inputs[idx + step];
+
+      // Biçimlendirme / hatırlama zaten onblur ile çalışır
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (next) focusCekInput(next);
+        return;
+      }
+
+      // Tab: tablo içinde sırayı koru (tablo başı/sonu tarayıcıya bırakılır)
+      if (next) {
+        e.preventDefault();
+        focusCekInput(next);
+      }
+    });
+  })();
+
   function normalizeOdemeTipleri(val) {
     if (Array.isArray(val)) {
       return val.map(function (v) { return String(v || "").trim(); }).filter(Boolean);
@@ -4831,9 +5301,9 @@
         var firstTutar = document.querySelector('#tahsilatCekBody input[data-cek="tutari"]');
         if (!focusEl) focusEl = firstTutar || tutarInp;
       } else if (nakitLimitAsildi(tutar)) {
-        missing.push("Nakit işlem 29.999 TL’yi geçemez (girilen: " + formatTutarTL(tutar) + ")");
-        if (tutarInp) tutarInp.classList.add("input-error");
-        if (!focusEl) focusEl = tutarInp;
+        missing.push("Nakit işlem 29.999 TL’yi geçemez (girilen nakit: " + formatTutarTL(sumNakitRowTutarlari()) + ")");
+        var nakitInputs = updateNakitRowErrors();
+        if (!focusEl) focusEl = nakitInputs[0] || document.querySelector('#tahsilatCekBody input[data-cek="tutari"]');
       }
     } else if (!hasFilledVariety()) {
       missing.push("En az 1 adet çeşit (viyol miktarı)");
@@ -4851,7 +5321,12 @@
 
     if (!missing.length) return true;
     showRequiredErrorModal(missing);
-    if (focusEl && typeof focusEl.focus === "function") {
+    var inCekRow = !!(focusEl && focusEl.closest && focusEl.closest("tr.row-cek"));
+    if (inCekRow && isCekMobileLayout()) {
+      // Mobil: hatalı çek satırı görünsün diye modalı aç (klavye açmadan)
+      var cekSel = document.querySelector('input[name="odemeTipi"][value="cek"]');
+      if (cekSel && cekSel.checked) openCekMobileModal();
+    } else if (focusEl && typeof focusEl.focus === "function") {
       setTimeout(function () { focusEl.focus(); }, 50);
     }
     return false;
@@ -6762,8 +7237,11 @@
         var rowAmt = (rowNum > 0 ? formatTutarTR(rowNum) : upperTR(rowTutar)) + " TL";
         rowTutarDisp = "#" + rowAmt + "#";
       }
+      var bankaDisp = upperTR(r.banka);
+      var bankaNorm = normalizeTR(r.banka);
+      if (bankaNorm === "K. KARTI" || bankaNorm === "K.KARTI") bankaDisp = "KREDİ KARTI";
       return `<tr class="tahsilat-empty">
-        <td>${escapeHTML(upperTR(r.banka)) || "&nbsp;"}</td>
+        <td>${escapeHTML(bankaDisp) || "&nbsp;"}</td>
         <td>${escapeHTML(upperTR(r.sube)) || "&nbsp;"}</td>
         <td>${escapeHTML(upperTR(r.kesideci)) || "&nbsp;"}</td>
         <td>${escapeHTML(upperTR(r.cekNo)) || "&nbsp;"}</td>
@@ -7285,6 +7763,7 @@
       cancelConfirmModal();
       closeTeslimAlanSuggest();
       closeTahsilatFieldSuggest();
+      closeCekMobileModal();
     } else if (e.key === "F5") {
       e.preventDefault();
       resetForm();
