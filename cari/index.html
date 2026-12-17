@@ -1413,6 +1413,12 @@
     font-weight: 700;
     cursor: pointer;
   }
+  .cek-check-group {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
   .cek-seri-check {
     display: inline-flex;
     align-items: center;
@@ -3230,10 +3236,16 @@
         </div>
         <div class="section-header-row" style="margin-top:4px;margin-bottom:6px;">
           <div class="section-title" style="margin:0;">Çek / Senet Detayı</div>
-          <label class="cek-seri-check" title="İlk satırdaki banka/şube/keşideci/çek no ile seri doldurur">
-            <input type="checkbox" id="inpCekSeri" onchange="handleCekSeriToggle(this)" />
-            Seri çek
-          </label>
+          <div class="cek-check-group">
+            <label class="cek-seri-check" title="İlk satırdaki banka/şube/keşideci/çek no ile seri doldurur">
+              <input type="checkbox" id="inpCekSeri" onchange="handleCekSeriToggle(this)" />
+              Seri çek
+            </label>
+            <label class="cek-seri-check" title="İşaretlenirse keşideci olarak KENDİSİ yazılır">
+              <input type="checkbox" id="inpKendiCeki" onchange="handleKendiCekiToggle(this)" />
+              Kendi çeki
+            </label>
+          </div>
         </div>
         <table class="tahsilat-cek-table" id="tahsilatCekTable">
           <thead>
@@ -4423,6 +4435,7 @@
 
   async function handlePrintAction(opts) {
     opts = opts || {};
+    uppercaseAllCariInputs();
     if (!validateMalTeslimRequired()) {
       return;
     }
@@ -4882,6 +4895,79 @@
     if (chk && chk.checked) openCekSeriModal();
   }
 
+  // "Kendi çeki": işaretliyken dolu çek satırlarının keşideci alanına cari adı yazılır
+  var kendiCekiPrevName = "";
+  var KENDI_CEKI_METNI = "KENDİSİ";
+
+  function isKendiCekiOn() {
+    var c = document.getElementById("inpKendiCeki");
+    return !!(c && c.checked);
+  }
+
+  function applyKendiCeki() {
+    if (!isKendiCekiOn()) return false;
+    var name = KENDI_CEKI_METNI;
+    var prev = normalizeTR(kendiCekiPrevName);
+    var changed = false;
+    var seriOn = !!(document.getElementById("inpCekSeri") || {}).checked;
+    var firstDone = false;
+    document.querySelectorAll("#tahsilatCekBody tr").forEach(function (tr) {
+      var kes = tr.querySelector('input[data-cek="kesideci"]');
+      if (!kes) return;
+      var r = readTahsilatCekRowAt(tr);
+      if (isOtherOdemeBanka(r.banka)) return; // nakit / senet / kredi kartı satırı
+      if (!name) return;
+      if (seriOn) {
+        // Seri çek: seri kaç satırsa (dolu çek satırları) hepsine yaz
+        var hasData = r.banka || r.sube || r.cekNo || r.vade || r.tutari || r.kesideci;
+        if (!hasData) return;
+      } else {
+        // Seri değilse sadece ilk çek satırına yaz
+        if (firstDone) return;
+        firstDone = true;
+      }
+      var cur = normalizeTR(kes.value);
+      // Boşsa ya da önceki otomatik cari adıyla doluysa güncelle; elle yazılan korunur
+      if (!cur || cur === prev) {
+        if (kes.value !== name) {
+          kes.value = name;
+          changed = true;
+        }
+      }
+    });
+    kendiCekiPrevName = name;
+    return changed;
+  }
+
+  function handleKendiCekiToggle(chk) {
+    var name = normalizeTR(KENDI_CEKI_METNI);
+    if (chk && chk.checked) {
+      kendiCekiPrevName = "";
+      applyKendiCeki();
+    } else {
+      // İşaret kalkınca otomatik yazılan KENDİSİ yazılarını temizle
+      document.querySelectorAll('#tahsilatCekBody input[data-cek="kesideci"]').forEach(function (kes) {
+        var cur = normalizeTR(kes.value);
+        if (cur && (cur === name || cur === normalizeTR(kendiCekiPrevName))) kes.value = "";
+      });
+      kendiCekiPrevName = "";
+    }
+    updateCekMobileSummary();
+    updatePreview();
+  }
+
+  (function bindKendiCekiRows() {
+    var body = document.getElementById("tahsilatCekBody");
+    if (!body) return;
+    body.addEventListener("input", function (e) {
+      var t = e.target;
+      if (!t || !t.getAttribute) return;
+      var kind = t.getAttribute("data-cek");
+      if (!kind || kind === "kesideci") return; // elle yazılan keşideci ezilmesin
+      if (applyKendiCeki()) updatePreview();
+    });
+  })();
+
   var TAHSILAT_FIELD_MEM_KEY = "iklim_tahsilat_fields_v1";
   var tahsilatFieldMem = { banka: [], sube: [], kesideci: [] };
   var tahsilatFieldSuggestList = [];
@@ -4942,9 +5028,35 @@
     if (Array.isArray(rec.cekRows)) rememberTahsilatFieldsFromRows(rec.cekRows);
   }
 
+  // Hazır banka listesi (önce daha önce kullanılanlar, sonra bunlar gelir)
+  var BANKA_PRESETS = [
+    "AKBANK",
+    "ALTERNATİFBANK",
+    "ANADOLUBANK",
+    "ARAP TÜRK BANKASI",
+    "BURGAN BANK",
+    "DENİZBANK",
+    "FİBABANKA",
+    "GARANTİ BBVA",
+    "HALKBANK",
+    "HSBC",
+    "ICBC TURKEY BANK",
+    "ING",
+    "İŞ BANKASI",
+    "ODEABANK",
+    "QNB",
+    "ŞEKERBANK",
+    "TEB",
+    "TURKISH BANK",
+    "T-BANK",
+    "VAKIFBANK",
+    "YAPI KREDİ",
+    "ZİRAAT BANKASI"
+  ];
+
   function filterTahsilatFieldMemory(kind, query) {
     var q = normalizeTR(query);
-    var list = tahsilatFieldMem[kind] || [];
+    var list = (tahsilatFieldMem[kind] || []).concat(kind === "banka" ? BANKA_PRESETS : []);
     var out = [];
     var seen = {};
     list.forEach(function (v) {
@@ -4966,7 +5078,7 @@
         return ak.localeCompare(bk, "tr");
       });
     }
-    return out.slice(0, 24);
+    return out.slice(0, kind === "banka" ? 80 : 24);
   }
 
   function closeTahsilatFieldSuggest() {
@@ -5257,6 +5369,9 @@
     nakitLimitWarned = false;
     var seriChk = document.getElementById("inpCekSeri");
     if (seriChk) seriChk.checked = false;
+    var kendiChk = document.getElementById("inpKendiCeki");
+    if (kendiChk) kendiChk.checked = false;
+    kendiCekiPrevName = "";
     fillTahsilatCekRows([]);
   }
 
@@ -7769,6 +7884,59 @@
       resetForm();
     }
   });
+
+  // Cari sayfası girişleri: küçük harf yazılsa da büyük harfe (Türkçe: i→İ, ı→I) çevrilir
+  function isAutoUpperField(el) {
+    if (!el || !el.tagName) return false;
+    var tag = el.tagName.toUpperCase();
+    if (tag === "TEXTAREA") {
+      /* devam */
+    } else if (tag === "INPUT") {
+      var t = String(el.getAttribute("type") || "text").toLowerCase();
+      if (t !== "text") return false;
+    } else {
+      return false;
+    }
+    if (el.closest && el.closest("#meldus-auth-gate")) return false; // giriş / kayıt formu
+    if (el.id === "kayitlarSearch") return false; // arama kutusu
+    if (el.readOnly) return false;
+    return true;
+  }
+
+  function forceUpperValue(el) {
+    var v = el.value;
+    var up = v.toLocaleUpperCase("tr-TR");
+    if (up === v) return false;
+    var s = null, e = null;
+    try { s = el.selectionStart; e = el.selectionEnd; } catch (err) {}
+    el.value = up;
+    if (s != null && e != null) {
+      try { el.setSelectionRange(s, e); } catch (err) {}
+    }
+    return true;
+  }
+
+  // Yakalama (capture) aşamasında: satır içi oninput işleyicileri zaten büyük harfli değeri görür
+  document.addEventListener("input", function (e) {
+    var el = e.target;
+    if (e.isComposing || !isAutoUpperField(el)) return;
+    forceUpperValue(el);
+  }, true);
+
+  document.addEventListener("focusout", function (e) {
+    var el = e.target;
+    if (!isAutoUpperField(el)) return;
+    if (forceUpperValue(el)) updatePreview();
+  }, true);
+
+  // Kayıttan / otomatik doldurmadan gelen küçük harfli değerleri de toplu çevir
+  function uppercaseAllCariInputs() {
+    var changed = false;
+    document.querySelectorAll("input[type='text'], textarea").forEach(function (el) {
+      if (isAutoUpperField(el) && forceUpperValue(el)) changed = true;
+    });
+    if (changed) updatePreview();
+  }
 
   loadTeslimAlanMemory();
   loadViyolMemory();
