@@ -4143,6 +4143,7 @@
       <div class="mc-actions">
         <button type="button" class="mc-btn mc-btn-primary" id="mcBtnAdd" onclick="openMcCekModal(null)">ÇEK EKLE</button>
         <button type="button" class="mc-btn mc-btn-banka" id="mcBtnBankaGonder" onclick="openMcBankaGonderModal()" disabled>BANKAYA GÖNDER</button>
+        <button type="button" class="btn-records" id="mcBtnBordroKayitlar" onclick="openMcBankaBordroKayitlar()">KAYITLAR</button>
         <button type="button" class="mc-btn mc-btn-tahsilat" id="mcBtnTahsilat" onclick="tahsilatSelectedMcCekleri()" disabled>TAHSİLAT</button>
         <button type="button" class="mc-btn mc-btn-tediye" id="mcBtnTediye" onclick="tediyeSelectedMcCekleri()" disabled>TEDİYE</button>
         <button type="button" class="mc-btn mc-btn-iade" id="mcBtnIade" onclick="iadeSelectedMcCekleri()" disabled>İADE ET</button>
@@ -4313,6 +4314,28 @@
         <button type="button" class="btn-modal-save" id="mcBankaGonderPdfBtn" onclick="openMcBankaGonderPdf()">PDF aç</button>
         <button type="button" class="btn-modal-save" id="mcBankaGonderPrintBtn" onclick="printMcBankaGonder()">Yazdır</button>
         <button type="button" class="btn-modal-save" id="mcBankaGonderOnayBtn" onclick="confirmMcBankaGonder()">Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="mcBordroKayitlarBackdrop" onclick="if(event.target===this) closeMcBankaBordroKayitlar()">
+    <div class="modal-card kayitlar-card" role="dialog" aria-modal="true" aria-labelledby="mcBordroKayitlarTitle">
+      <div class="modal-header">
+        <div class="modal-title" id="mcBordroKayitlarTitle">Banka Bordro Kayıtları</div>
+        <button type="button" class="modal-close" onclick="closeMcBankaBordroKayitlar()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="kayitlar-toolbar">
+          <input type="search" id="mcBordroKayitlarSearch" placeholder="Ziraat01, banka, çek no ara..." oninput="renderMcBankaBordroKayitlar()" />
+          <label class="kayitlar-date-filter">Başlangıç
+            <input type="date" id="mcBordroKayitlarFrom" onchange="renderMcBankaBordroKayitlar()" />
+          </label>
+          <label class="kayitlar-date-filter">Bitiş
+            <input type="date" id="mcBordroKayitlarTo" onchange="renderMcBankaBordroKayitlar()" />
+          </label>
+          <span class="kayitlar-count" id="mcBordroKayitlarCount">0 kayıt</span>
+        </div>
+        <div class="kayitlar-table-wrap" id="mcBordroKayitlarTableWrap"></div>
       </div>
     </div>
   </div>
@@ -5193,6 +5216,11 @@
     return parts.join("_").replace(/[^\w\-ÇĞİÖŞÜçğıöşü]+/gi, "_") + ".pdf";
   }
 
+  function odemePdfShareFileName() {
+    if (currentDocMode === "tediye") return "İKLİM FİDE TEDİYE MAKBUZU.pdf";
+    return "İKLİM FİDE TAHSİLAT MAKBUZU.pdf";
+  }
+
   function setOdemePdfBusy(busy) {
     pdfBusy = !!busy;
     ["btnOdemePdfOpen", "btnOdemePdfShare"].forEach(function (id) {
@@ -5314,9 +5342,9 @@
     try {
       var blob = await buildOdemePdfBlob();
       if (!blob) return;
-      var filename = odemePdfFileName();
+      var filename = odemePdfShareFileName();
       var file = new File([blob], filename, { type: "application/pdf" });
-      var shareData = { files: [file], title: filename, text: docCfg().slipTitle || "Makbuz" };
+      var shareData = { files: [file], title: filename.replace(/\.pdf$/i, ""), text: docCfg().slipTitle || "Makbuz" };
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
@@ -9096,6 +9124,11 @@
     }
   ];
   var mcBankaGonderRows = [];
+  var MC_BANKA_PDF_SEQ_KEY = "iklim_mc_banka_pdf_seq_v1";
+  var mcBankaPdfSeqHold = null;
+  var MC_BORDRO_TABLE = "banka_bordrolari";
+  var mcBankaBordroKayitlar = [];
+  var mcBankaBordroTableWarned = false;
   var musteriCekleriSelected = {}; // { id: true }
   var musteriCekleriLocalIdSeq = 1;
   var musteriCekleriColDragKey = "";
@@ -10942,6 +10975,7 @@
       return;
     }
     mcBankaGonderRows = rows.slice();
+    mcBankaPdfSeqHold = null;
     fillMcBankaGonderSelect();
     var tarih = document.getElementById("mcBankaGonderTarih");
     if (tarih) tarih.value = mcTodayTr();
@@ -10957,6 +10991,7 @@
     var el = document.getElementById("mcBankaGonderBackdrop");
     if (el) el.classList.remove("open");
     mcBankaGonderRows = [];
+    mcBankaPdfSeqHold = null;
   }
 
   function readMcBankaGonderYazi() {
@@ -11122,9 +11157,312 @@
       ".mc-banka-kutu-imza{width:150px;min-height:28px}";
   }
 
+  function mcBankaPdfNamePrefix(opt) {
+    var id = opt && opt.id;
+    if (id === "garanti_aksu") return "Garanti";
+    if (id === "yapikredi_altinova") return "Yapikredi";
+    return "Ziraat";
+  }
+
+  function readMcBankaPdfSeqMap() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(MC_BANKA_PDF_SEQ_KEY) || "{}");
+      return raw && typeof raw === "object" ? raw : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function nextMcBankaPdfSeq(bankId) {
+    var map = readMcBankaPdfSeqMap();
+    var n = Number(map[bankId]);
+    if (!n || n < 1) n = 1;
+    return Math.floor(n);
+  }
+
+  function saveMcBankaPdfSeq(bankId, next) {
+    var map = readMcBankaPdfSeqMap();
+    map[bankId] = next;
+    try { localStorage.setItem(MC_BANKA_PDF_SEQ_KEY, JSON.stringify(map)); } catch (e) {}
+  }
+
+  function mcBankaBordroDosyaAdi(opt, n) {
+    var xx = n < 10 ? "0" + n : String(n);
+    return mcBankaPdfNamePrefix(opt) + xx + ".pdf";
+  }
+
   function mcBankaBordroFileName(m) {
-    var parts = ["Cek_Tevdi", m && m.opt && m.opt.kime, m && m.tarih];
-    return parts.filter(Boolean).join("_").replace(/[^\w\-ÇĞİÖŞÜçğıöşü]+/gi, "_") + ".pdf";
+    var opt = m && m.opt;
+    if (mcBankaPdfSeqHold && opt && mcBankaPdfSeqHold.bankId === opt.id && mcBankaPdfSeqHold.dosyaAdi) {
+      return mcBankaPdfSeqHold.dosyaAdi;
+    }
+    return mcBankaBordroDosyaAdi(opt, 1);
+  }
+
+  function mcBankaBordroTableMissing(err) {
+    return /relation.*banka_bordrolari|could not find the table|schema cache/i.test((err && err.message) || "");
+  }
+
+  function warnMcBankaBordroTable() {
+    if (mcBankaBordroTableWarned) return;
+    mcBankaBordroTableWarned = true;
+    showToast("Bordro kayıt tablosu yok. Supabase’de meldus/sql/banka_bordrolari.sql çalıştırın.");
+  }
+
+  function mcBankaBordroSaat() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+
+  function mcBankaBordroKayitFromModel(m, durum) {
+    var hold = mcBankaPdfSeqHold || {};
+    return {
+      banka: hold.banka || mcBankaPdfNamePrefix(m.opt),
+      sira: hold.n || 1,
+      tarih: m.tarih || "",
+      saat: mcBankaBordroSaat(),
+      dosyaAdi: hold.dosyaAdi || mcBankaBordroFileName(m),
+      kime: (m.opt && m.opt.kime) || "",
+      adet: (m.allRows || []).length,
+      tutar: m.total || 0,
+      durum: durum || hold.durum || "HAZIR",
+      opt: m.opt,
+      yazi: m.yazi || "",
+      cekRows: m.cekRows || [],
+      senetRows: m.senetRows || [],
+      allRows: m.allRows || [],
+      total: m.total || 0,
+      cekIds: (mcBankaGonderRows || []).map(function (r) { return mcRowId(r); }),
+      updated_at: new Date().toISOString()
+    };
+  }
+
+  function upsertMcBankaBordroMemory(rec) {
+    var key = rec.banka + ":" + rec.sira;
+    var idx = -1;
+    for (var i = 0; i < mcBankaBordroKayitlar.length; i++) {
+      if ((mcBankaBordroKayitlar[i].banka + ":" + mcBankaBordroKayitlar[i].sira) === key) {
+        idx = i;
+        break;
+      }
+    }
+    if (idx >= 0) mcBankaBordroKayitlar[idx] = rec;
+    else mcBankaBordroKayitlar.unshift(rec);
+    mcBankaBordroKayitlar.sort(function (a, b) {
+      if (a.banka !== b.banka) return String(a.banka).localeCompare(String(b.banka), "tr");
+      return (parseInt(b.sira, 10) || 0) - (parseInt(a.sira, 10) || 0);
+    });
+  }
+
+  async function allocateMcBankaBordroSira(banka, bankId) {
+    var max = 0;
+    var client = getCariClient();
+    if (client) {
+      var res = await client.from(MC_BORDRO_TABLE).select("sira").eq("banka", banka).order("sira", { ascending: false }).limit(1);
+      if (res.error) {
+        if (mcBankaBordroTableMissing(res.error)) warnMcBankaBordroTable();
+        else showToast("Bordro sırası okunamadı: " + (res.error.message || ""));
+      } else if (res.data && res.data[0]) {
+        max = parseInt(res.data[0].sira, 10) || 0;
+      }
+    }
+    var localNext = nextMcBankaPdfSeq(bankId);
+    var n = Math.max(max + 1, localNext, 1);
+    saveMcBankaPdfSeq(bankId, n + 1);
+    return n;
+  }
+
+  async function saveMcBankaBordroKayit(rec) {
+    if (!rec) return false;
+    var client = requireCariClient();
+    if (!client) return false;
+    var row = {
+      banka: rec.banka,
+      sira: rec.sira,
+      tarih: rec.tarih || "",
+      saat: rec.saat || "",
+      dosya_adi: rec.dosyaAdi || "",
+      kime: rec.kime || "",
+      adet: rec.adet || 0,
+      tutar: rec.tutar || 0,
+      durum: rec.durum || "HAZIR",
+      payload: rec,
+      updated_at: rec.updated_at || new Date().toISOString()
+    };
+    var res = await client.from(MC_BORDRO_TABLE).upsert(row, { onConflict: "banka,sira" });
+    if (res.error) {
+      if (mcBankaBordroTableMissing(res.error)) warnMcBankaBordroTable();
+      else showToast("Bordro kaydı yazılamadı: " + (res.error.message || ""));
+      return false;
+    }
+    upsertMcBankaBordroMemory(rec);
+    if (mcBankaPdfSeqHold) mcBankaPdfSeqHold.durum = rec.durum;
+    return true;
+  }
+
+  async function ensureMcBankaBordroKayit(m, durum) {
+    var bankId = (m.opt && m.opt.id) || "ziraat_aspendos";
+    var banka = mcBankaPdfNamePrefix(m.opt);
+    if (!mcBankaPdfSeqHold || mcBankaPdfSeqHold.bankId !== bankId) {
+      var n = await allocateMcBankaBordroSira(banka, bankId);
+      mcBankaPdfSeqHold = {
+        bankId: bankId,
+        banka: banka,
+        n: n,
+        dosyaAdi: mcBankaBordroDosyaAdi(m.opt, n),
+        durum: "HAZIR"
+      };
+    }
+    var nextDurum = durum || mcBankaPdfSeqHold.durum || "HAZIR";
+    if (mcBankaPdfSeqHold.durum === "ONAYLANDI") nextDurum = "ONAYLANDI";
+    var rec = mcBankaBordroKayitFromModel(m, nextDurum);
+    await saveMcBankaBordroKayit(rec);
+    return rec;
+  }
+
+  function mcBankaBordroModelFromKayit(rec) {
+    var opt = rec.opt || getMcBankaGonderOption("");
+    var cekRows = Array.isArray(rec.cekRows) ? rec.cekRows : [];
+    var senetRows = Array.isArray(rec.senetRows) ? rec.senetRows : [];
+    var allRows = Array.isArray(rec.allRows) && rec.allRows.length ? rec.allRows : cekRows.concat(senetRows);
+    return {
+      opt: opt,
+      tarih: rec.tarih || "",
+      cekRows: cekRows,
+      senetRows: senetRows,
+      allRows: allRows,
+      total: Number(rec.total != null ? rec.total : rec.tutar) || 0,
+      yazi: rec.yazi || ""
+    };
+  }
+
+  async function loadMcBankaBordroKayitlar() {
+    var client = requireCariClient(true);
+    if (!client) {
+      mcBankaBordroKayitlar = [];
+      renderMcBankaBordroKayitlar();
+      return false;
+    }
+    var res = await client.from(MC_BORDRO_TABLE).select("banka,sira,tarih,saat,dosya_adi,kime,adet,tutar,durum,payload,updated_at").order("updated_at", { ascending: false }).limit(2000);
+    if (res.error) {
+      if (mcBankaBordroTableMissing(res.error)) warnMcBankaBordroTable();
+      else showToast("Bordro kayıtları okunamadı: " + (res.error.message || ""));
+      mcBankaBordroKayitlar = [];
+      renderMcBankaBordroKayitlar();
+      return false;
+    }
+    mcBankaBordroKayitlar = (res.data || []).map(function (row) {
+      var rec = row.payload && typeof row.payload === "object" ? Object.assign({}, row.payload) : {};
+      rec.banka = row.banka || rec.banka || "";
+      rec.sira = parseInt(row.sira, 10) || rec.sira || 0;
+      rec.tarih = rec.tarih || row.tarih || "";
+      rec.saat = rec.saat || row.saat || "";
+      rec.dosyaAdi = rec.dosyaAdi || row.dosya_adi || mcBankaBordroDosyaAdi({ id: "" }, rec.sira);
+      rec.kime = rec.kime || row.kime || "";
+      rec.adet = rec.adet != null ? rec.adet : row.adet;
+      rec.tutar = rec.tutar != null ? rec.tutar : row.tutar;
+      rec.durum = row.durum || rec.durum || "HAZIR";
+      rec.updated_at = row.updated_at || rec.updated_at;
+      return rec;
+    });
+    renderMcBankaBordroKayitlar();
+    return true;
+  }
+
+  function openMcBankaBordroKayitlar() {
+    var el = document.getElementById("mcBordroKayitlarBackdrop");
+    if (el) el.classList.add("open");
+    var now = new Date();
+    var from = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+    var fromEl = document.getElementById("mcBordroKayitlarFrom");
+    var toEl = document.getElementById("mcBordroKayitlarTo");
+    if (fromEl) fromEl.value = toInputDate(from);
+    if (toEl) toEl.value = toInputDate(now);
+    renderMcBankaBordroKayitlar();
+    loadMcBankaBordroKayitlar();
+  }
+
+  function closeMcBankaBordroKayitlar() {
+    var el = document.getElementById("mcBordroKayitlarBackdrop");
+    if (el) el.classList.remove("open");
+  }
+
+  function renderMcBankaBordroKayitlar() {
+    var wrap = document.getElementById("mcBordroKayitlarTableWrap");
+    var countEl = document.getElementById("mcBordroKayitlarCount");
+    if (!wrap) return;
+    var q = normalizeTR((document.getElementById("mcBordroKayitlarSearch") || {}).value || "");
+    var fromEl = document.getElementById("mcBordroKayitlarFrom");
+    var toEl = document.getElementById("mcBordroKayitlarTo");
+    var fromKey = fromEl && fromEl.value ? fromEl.value.replace(/-/g, "") : "";
+    var toKey = toEl && toEl.value ? toEl.value.replace(/-/g, "") : "";
+    var rows = mcBankaBordroKayitlar.filter(function (r) {
+      if (fromKey || toKey) {
+        var dk = kayitTarihKey(r.tarih);
+        if (!dk) return false;
+        if (fromKey && dk < fromKey) return false;
+        if (toKey && dk > toKey) return false;
+      }
+      if (!q) return true;
+      var cekNos = (r.allRows || []).map(function (c) { return c.cekNo; }).join(" ");
+      var blob = normalizeTR([r.dosyaAdi, r.banka, r.sira, r.tarih, r.kime, r.durum, cekNos].join(" "));
+      return blob.indexOf(q) !== -1;
+    });
+    if (countEl) countEl.textContent = rows.length + " kayıt";
+    if (!rows.length) {
+      var filtered = !!(q || fromKey || toKey) && mcBankaBordroKayitlar.length;
+      wrap.innerHTML = '<div class="kayitlar-empty">' + (filtered ? "Bu süzgece uyan kayıt yok." : "Henüz bordro kaydı yok. PDF aç veya Yazdır ile kaydedilir.") + "</div>";
+      return;
+    }
+    wrap.innerHTML = '<table class="kayitlar-table"><thead><tr>' +
+      "<th>No</th><th>Tarih</th><th>Banka</th><th>Adet</th><th>Tutar</th><th>Durum</th><th></th>" +
+      "</tr></thead><tbody>" +
+      rows.map(function (r) {
+        var key = r.banka + ":" + r.sira;
+        var durum = r.durum === "ONAYLANDI" ? "Onaylandı" : "Hazır";
+        return "<tr>" +
+          "<td><strong>" + escapeHTML(String(r.dosyaAdi || "").replace(/\.pdf$/i, "")) + "</strong></td>" +
+          "<td>" + escapeHTML(r.tarih || "") + "<div class=\"kayitlar-meta\">" + escapeHTML(r.saat || "") + "</div></td>" +
+          "<td>" + escapeHTML(r.kime || r.banka || "") + "</td>" +
+          "<td>" + escapeHTML(String(r.adet || 0)) + "</td>" +
+          "<td>" + escapeHTML(formatTutarTR(r.tutar) || "0,00") + "</td>" +
+          "<td>" + escapeHTML(durum) + "</td>" +
+          "<td><div class=\"kayitlar-actions\">" +
+          "<button type=\"button\" onclick='openMcBankaBordroKayitPdf(" + JSON.stringify(key) + ")'>PDF aç</button>" +
+          "<button type=\"button\" onclick='printMcBankaBordroKayit(" + JSON.stringify(key) + ")'>Yazdır</button>" +
+          "</div></td></tr>";
+      }).join("") +
+      "</tbody></table>";
+  }
+
+  function findMcBankaBordroKayit(key) {
+    var want = String(key || "");
+    for (var i = 0; i < mcBankaBordroKayitlar.length; i++) {
+      var r = mcBankaBordroKayitlar[i];
+      if ((r.banka + ":" + r.sira) === want) return r;
+    }
+    return null;
+  }
+
+  async function openMcBankaBordroKayitPdf(key) {
+    var rec = findMcBankaBordroKayit(key);
+    if (!rec) return;
+    try {
+      showToast("PDF hazırlanıyor…");
+      var blob = await buildMcBankaBordroPdfBlob(mcBankaBordroModelFromKayit(rec));
+      var filename = rec.dosyaAdi || mcBankaBordroDosyaAdi(rec.opt, rec.sira);
+      downloadPdfBlob(blob, filename);
+      openPdfBlob(blob, filename);
+    } catch (err) {
+      console.error(err);
+      showToast((err && err.message) || "PDF açılamadı");
+    }
+  }
+
+  function printMcBankaBordroKayit(key) {
+    var rec = findMcBankaBordroKayit(key);
+    if (!rec) return;
+    printMcBankaBordro(mcBankaBordroModelFromKayit(rec));
   }
 
   function printMcBankaBordro(m) {
@@ -11211,8 +11549,11 @@
     setMcBankaGonderBusy(true);
     try {
       showToast("PDF hazırlanıyor…");
+      await ensureMcBankaBordroKayit(m);
       var blob = await buildMcBankaBordroPdfBlob(m);
-      openPdfBlob(blob, mcBankaBordroFileName(m));
+      var filename = mcBankaBordroFileName(m);
+      downloadPdfBlob(blob, filename);
+      openPdfBlob(blob, filename);
     } catch (err) {
       console.error(err);
       showToast((err && err.message) || "PDF açılamadı");
@@ -11221,10 +11562,19 @@
     }
   }
 
-  function printMcBankaGonder() {
+  async function printMcBankaGonder() {
     var m = mcBankaGonderModelOrWarn();
     if (!m) return;
-    printMcBankaBordro(m);
+    setMcBankaGonderBusy(true);
+    try {
+      await ensureMcBankaBordroKayit(m);
+      printMcBankaBordro(m);
+    } catch (err) {
+      console.error(err);
+      showToast((err && err.message) || "Yazdırılamadı");
+    } finally {
+      setMcBankaGonderBusy(false);
+    }
   }
 
   async function confirmMcBankaGonder() {
@@ -11241,6 +11591,7 @@
 
     setMcBankaGonderBusy(true);
     try {
+      await ensureMcBankaBordroKayit(m, "ONAYLANDI");
       var ok = await updateMcKimeForRows(mcBankaGonderRows, m.opt.kime);
       if (!ok) return;
       musteriCekleriSelected = {};
