@@ -177,6 +177,91 @@
     display: none !important;
   }
 
+  .panel-toolbar-right #btn-siparis,
+  .panel-toolbar-right #btn-siparisler,
+  .panel-toolbar-right #btn-ekim {
+    grid-column: span 2;
+    width: 100%;
+    font-size: 0.9rem;
+    padding: 0.55rem 0.45rem;
+    min-height: 2.75rem;
+    justify-content: center;
+  }
+
+  #modal-siparisler .modal-box {
+    max-height: min(90vh, 90dvh);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+  #modal-siparisler .modal-list-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+  }
+  #modal-siparisler .actions { flex-shrink: 0; }
+  #modal-siparisler .siparisler-toolbar {
+    justify-content: flex-end;
+  }
+  #modal-siparisler .siparisler-toolbar button {
+    flex: 0 0 auto;
+    min-height: 2.5rem;
+  }
+  #modal-siparisler .panel-table {
+    min-width: 58rem;
+    font-size: 0.85rem;
+  }
+
+  #modal-ekim .modal-box {
+    max-height: min(90vh, 90dvh);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+  #modal-ekim .modal-list-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+  }
+  #modal-ekim .actions {
+    flex-shrink: 0;
+  }
+  #modal-ekim .ekim-toolbar {
+    flex-shrink: 0;
+  }
+  #modal-ekim .ekim-toolbar button {
+    min-height: 2.5rem;
+  }
+  #modal-ekim-yap .modal-box {
+    max-width: calc(100vw - 1.25rem);
+    width: calc(100vw - 1.25rem);
+  }
+  #modal-ekim-yap input,
+  #modal-ekim-yap select {
+    min-height: 2.75rem;
+  }
+  #modal-ekim-kontrol .modal-box {
+    max-width: calc(100vw - 1.25rem);
+    width: calc(100vw - 1.25rem);
+  }
+  #modal-ekim-kontrol h3 { font-size: 1.45rem; }
+  #modal-ekim-kontrol .ekim-kontrol-mesaj { font-size: 1.05rem; }
+  #modal-ekim-dikkat .modal-box {
+    max-width: calc(100vw - 1.25rem);
+    width: calc(100vw - 1.25rem);
+  }
+  #modal-ekim-dikkat h3 { font-size: 1.45rem; }
+  #modal-ekim-dikkat .ekim-dikkat-mesaj { font-size: 1.05rem; }
+  #modal-ekim-dikkat .ekim-dikkat-liste li { font-size: 0.92rem; }
+  #modal-ekim .ekim-grup .panel-table {
+    min-width: 40rem;
+    font-size: 0.9rem;
+  }
+
   .gizlileri-goster-wrap {
     display: flex;
     align-items: center;
@@ -216,6 +301,8 @@
     margin-top: 0;
   }
 
+  #btn-toolbar-yetistirme { display: block !important; }
+  .panel-toolbar-right .btn-toolbar-yetistirme,
   .panel-toolbar-right .btn-toplu-sil,
   .panel-toolbar-right .btn-toolbar-cimlenme,
   .panel-toolbar-right .btn-toolbar-silinenler,
@@ -354,6 +441,51 @@
   .modal-box h3 {
     font-size: 1.35rem;
   }
+
+  #modal-siparis .modal-box {
+    max-width: 100%;
+    padding: 1.05rem 0.8rem 0.95rem;
+  }
+  #modal-siparis .siparis-fields {
+    gap: 0.4rem 0.45rem;
+  }
+  #modal-siparis .siparis-field input {
+    height: 2.3rem;
+    font-size: 1rem;
+  }
+  #modal-siparis #siparis-no { width: 5.2rem; }
+  #modal-siparis #siparis-tarih,
+  #modal-siparis #siparis-teslim-tarihi,
+  #modal-siparis #siparis-ekim-tarihi { width: 9.35rem; }
+  #modal-siparis #siparis-gun { width: 4.6rem; }
+  #modal-siparis #siparis-miktar,
+  #modal-siparis #siparis-fiyat { width: 6.5rem; }
+  #modal-siparis-miktar-uyari .siparis-miktar-secenekler {
+    flex-direction: column;
+  }
+  #modal-siparis-miktar-uyari .siparis-miktar-secenekler button {
+    width: 100%;
+    min-height: 2.75rem;
+  }
+  .siparis-bayi-dd { max-height: 13rem; }
+  .siparis-bayi-dd button { font-size: 0.95rem; padding: 0.5rem 0.55rem; }
+  .siparis-bayi-dd .siparis-bayi-dd-sub { font-size: 0.8rem; }
+
+  #modal-yeni-kayit .modal-box {
+    max-width: 100%;
+    padding: 1.1rem 0.85rem 1rem;
+  }
+  #modal-yeni-kayit .yeni-kayit-fields {
+    gap: 0.45rem 0.5rem;
+  }
+  #modal-yeni-kayit .yeni-kayit-field input {
+    height: 2.35rem;
+    font-size: 1rem;
+  }
+  #modal-yeni-kayit #yeni-ekim_tarihi { width: 9.8rem; }
+  #modal-yeni-kayit #yeni-gun_sayisi { width: 4.8rem; }
+  #modal-yeni-kayit #yeni-ekilen_miktar { width: 6.6rem; }
+  #modal-yeni-kayit #yeni-ekim_no { width: 6rem; }
 
   .modal-box .actions {
     flex-direction: column;

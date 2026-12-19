@@ -22,6 +22,9 @@
     if (/kargo/i.test(msg)) return 'Kargo kutusu için veritabanında kargo kolonu gerekir.';
     if (/notlar/i.test(msg)) return 'Notlar alanı için veritabanında notlar kolonu gerekir.';
     if (/adres/i.test(msg)) return 'Adres için veritabanında adres kolonu gerekir. meldus/sql/fide_stok_adres.sql çalıştırın.';
+    if (/siparisler/i.test(msg) && /schema cache|does not exist|could not find/i.test(msg)) {
+      return 'Siparişler tablosu yok. meldus/sql/siparisler.sql dosyasını Supabase SQL Editor’da çalıştırın.';
+    }
     return msg || fallback || 'İşlem başarısız.';
   }
 
@@ -199,6 +202,7 @@
   var btnYeniKayit = document.getElementById('btn-yeni-kayit');
   var yeniCesit = document.getElementById('yeni-cesit');
   var yeniEkim = document.getElementById('yeni-ekim_tarihi');
+  var yeniGun = document.getElementById('yeni-gun_sayisi');
   var yeniEkimNo = document.getElementById('yeni-ekim_no');
   var yeniMiktar = document.getElementById('yeni-ekilen_miktar');
   var btnKaydet = document.getElementById('btn-yeni-kayit-onay');
@@ -674,11 +678,11 @@
     if (tr === 'KANARYOLE') return 'kanaryole';
     if (tr === 'PRESİDENTİAL') return 'presidential';
     if (tr === 'COSPİRİNA') return 'cospirina';
-    if (tr === 'VERNELİA') return 'vernelia';
+    if (tr === 'VERNALİA' || tr === 'VERNELİA') return 'vernalia';
     var en = raw.toUpperCase().replace(/İ/g, 'I');
     if (en === 'PRESIDENTIAL') return 'presidential';
     if (en === 'COSPIRINA') return 'cospirina';
-    if (en === 'VERNELIA') return 'vernelia';
+    if (en === 'VERNALIA' || en === 'VERNELIA') return 'vernalia';
     return '';
   }
 
@@ -691,15 +695,24 @@
     kanaryole: '#ffffff',
     presidential: '#fef9c3',
     cospirina: '#dbeafe',
-    vernelia: '#ffedd5'
+    vernalia: '#ffedd5'
   };
 
   var CESIT_STORAGE_KEY = 'meldus-cesit-tanimlari';
-  var DEFAULT_CESITLER = ['KANARYOLE', 'PRESİDENTİAL', 'COSPİRİNA', 'VERNELİA'];
+  var DEFAULT_CESITLER = ['KANARYOLE', 'PRESİDENTİAL', 'COSPİRİNA', 'VERNALİA'];
   var cesitTanimlari = [];
 
+  function canonicalizeCesitAd(ad) {
+    var raw = (ad || '').trim();
+    if (!raw) return '';
+    var tr = raw.toLocaleUpperCase('tr-TR');
+    var en = raw.toUpperCase().replace(/İ/g, 'I');
+    if (tr === 'VERNELİA' || tr === 'VERNALIA' || en === 'VERNELIA' || en === 'VERNALIA') return 'VERNALİA';
+    return raw;
+  }
+
   function normalizeCesitAd(ad) {
-    return (ad || '').trim().toLocaleUpperCase('tr-TR');
+    return canonicalizeCesitAd(ad).toLocaleUpperCase('tr-TR');
   }
 
   function cesitAdEsit(a, b) {
@@ -712,9 +725,20 @@
       if (raw) {
         var parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length) {
-          cesitTanimlari = parsed.map(function (x) {
-            return { name: normalizeCesitAd(x.name), hidden: Boolean(x.hidden) };
-          }).filter(function (x) { return x.name; });
+          var seenNames = {};
+          cesitTanimlari = [];
+          parsed.forEach(function (x) {
+            var name = normalizeCesitAd(x.name);
+            if (!name) return;
+            if (seenNames[name]) {
+              if (!x.hidden) seenNames[name].hidden = false;
+              return;
+            }
+            var item = { name: name, hidden: Boolean(x.hidden) };
+            seenNames[name] = item;
+            cesitTanimlari.push(item);
+          });
+          saveCesitTanimlari();
           return;
         }
       }
@@ -790,6 +814,8 @@
     if (cesitDatalist) cesitDatalist.innerHTML = html;
     var degistirList = document.getElementById('degistir-cesit-list');
     if (degistirList) degistirList.innerHTML = html;
+    var siparisList = document.getElementById('siparis-cesit-list');
+    if (siparisList) siparisList.innerHTML = html;
   }
 
   function cesitFilterLabel(vals) {
@@ -904,6 +930,431 @@
   function refreshCesitGizleModalIfOpen() {
     var m = document.getElementById('modal-cesit-gizle');
     if (m && m.classList.contains('open')) renderCesitGizleList();
+  }
+
+  var yetistirmeKartlari = [];
+  var yetistirmeDbEksik = false;
+  var yetistirmeAktifCesit = 'KANARYOLE';
+  var YETISTIRME_SIRA = ['KANARYOLE', 'PRESİDENTİAL', 'COSPİRİNA', 'VERNALİA'];
+  var YETISTIRME_SEED = [
+    { cesit: 'KANARYOLE', ad: 'KANARYOLE MARUL FİDESİ 300', gunler: [32,32,32,32,32,31,31,30,30,30,30,30,28,28,28,28,28,26,26,26,25,25,24,24,24,24,23,25,25,25,25,25,25,25,25,25,25,25,25,25,28,28,28,28,28,28,30,30,30,32,32,32,32] },
+    { cesit: 'PRESİDENTİAL', ad: 'PRESİDENTİAL MARUL FİDESİ 300', gunler: [33,33,33,33,33,33,33,33,30,30,30,30,30,30,30,30,30,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30,33,33,33,33,33,33,33] },
+    { cesit: 'COSPİRİNA', ad: 'COSPİRİNA MARUL FİDESİ 300', gunler: [33,33,33,33,33,33,33,33,30,30,30,30,30,30,30,30,30,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30,33,33,33,33,33,33,33] },
+    { cesit: 'VERNALİA', ad: 'VERNALİA MARUL FİDESİ 300', gunler: [35,35,35,35,35,35,35,35,32,32,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,31,31,32,32,32,33,33,35,35,35,35,35,35] }
+  ];
+
+  function yetistirmeHaftaNo(dateObj) {
+    var d = dateObj instanceof Date ? dateObj : new Date();
+    var y = d.getFullYear();
+    var day = Math.floor((Date.UTC(y, d.getMonth(), d.getDate()) - Date.UTC(y, 0, 1)) / 86400000) + 1;
+    if (day >= 365) return 53;
+    return Math.ceil(day / 7);
+  }
+
+  function parseIsoDateLocal(isoStr) {
+    var s = String(isoStr || '').trim().slice(0, 10);
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (isNaN(d.getTime())) return null;
+    return d;
+  }
+
+  function findYetistirmeKartOrSeed(cesit) {
+    var kart = findYetistirmeKart(cesit);
+    if (kart) return kart;
+    for (var i = 0; i < YETISTIRME_SEED.length; i++) {
+      if (cesitAdEsit(YETISTIRME_SEED[i].cesit, cesit)) return YETISTIRME_SEED[i];
+    }
+    return null;
+  }
+
+  function yetistirmeGunSayisi(cesit, ekimIso) {
+    var d = parseIsoDateLocal(ekimIso);
+    if (!d) return 25;
+    var kart = findYetistirmeKartOrSeed(cesit);
+    if (!kart) return 25;
+    var gunler = yetistirmeGunlerOf(kart);
+    var hafta = yetistirmeHaftaNo(d);
+    var gun = gunler[hafta - 1];
+    if (gun == null || isNaN(gun) || gun < 1) return 25;
+    return Number(gun);
+  }
+
+  function teslimTarihiFromYetistirme(cesit, ekimIso) {
+    return addDays(ekimIso, yetistirmeGunSayisi(cesit, ekimIso));
+  }
+
+  function isoGunFarki(aIso, bIso) {
+    var a = parseIsoDateLocal(aIso);
+    var b = parseIsoDateLocal(bIso);
+    if (!a || !b) return null;
+    return Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000);
+  }
+
+  function ekimPlaniFromTeslim(cesit, teslimIso) {
+    var teslim = String(teslimIso || '').trim().slice(0, 10);
+    if (!parseIsoDateLocal(teslim)) return null;
+    var exact = null;
+    var best = null;
+    for (var back = 1; back <= 60; back++) {
+      var ekim = addDays(teslim, -back);
+      if (!ekim) continue;
+      var gun = yetistirmeGunSayisi(cesit, ekim);
+      var teslimCalc = addDays(ekim, gun);
+      if (!teslimCalc) continue;
+      var d = parseIsoDateLocal(ekim);
+      var plan = {
+        ekim: ekim,
+        gun: gun,
+        hafta: d ? yetistirmeHaftaNo(d) : 0,
+        teslimHesap: teslimCalc,
+        exact: teslimCalc === teslim
+      };
+      if (plan.exact) {
+        exact = plan;
+        break;
+      }
+      var diff = isoGunFarki(teslimCalc, teslim);
+      if (diff == null) continue;
+      var abs = Math.abs(diff);
+      if (!best || abs < best.abs || (abs === best.abs && diff < 0 && best.diff > 0)) {
+        best = plan;
+        best.abs = abs;
+        best.diff = diff;
+      }
+    }
+    return exact || best;
+  }
+
+  var yeniGunAutoKey = '';
+  var yeniGunWatchTimer = null;
+  var yeniGunFillSeq = 0;
+  var yetistirmeFocusHafta = 0;
+  var yetistirmeReturnYeni = false;
+  var yetistirmeReturnHaftaGun = null;
+  var yeniGunLabel = document.getElementById('yeni-gun-label');
+
+  function yeniGunKey(cesit, ekim) {
+    return normalizeCesitAd(cesit) + '|' + String(ekim || '');
+  }
+
+  function stopYeniGunWatch() {
+    if (yeniGunWatchTimer) {
+      clearInterval(yeniGunWatchTimer);
+      yeniGunWatchTimer = null;
+    }
+  }
+
+  function startYeniGunWatch() {
+    stopYeniGunWatch();
+    yeniGunWatchTimer = setInterval(function () {
+      if (!modalYeni || !modalYeni.classList.contains('open')) {
+        stopYeniGunWatch();
+        return;
+      }
+      var cesit = canonicalizeCesitAd(yeniCesit && yeniCesit.value);
+      var ekim = (yeniEkim && yeniEkim.value || '').trim();
+      if (!cesit || !ekim) return;
+      var key = yeniGunKey(cesit, ekim);
+      if (key !== yeniGunAutoKey || !String(yeniGun && yeniGun.value || '').trim()) fillYeniGunSayisi();
+    }, 250);
+  }
+
+  function yeniEkimHaftaNo() {
+    var d = parseIsoDateLocal(yeniEkim && yeniEkim.value);
+    return d ? yetistirmeHaftaNo(d) : 0;
+  }
+
+  function updateYeniGunLabel() {
+    if (!yeniGunLabel) yeniGunLabel = document.getElementById('yeni-gun-label');
+    if (!yeniGunLabel) return;
+    var hafta = yeniEkimHaftaNo();
+    if (!hafta) {
+      yeniGunLabel.textContent = 'Gün';
+      return;
+    }
+    yeniGunLabel.innerHTML = 'Gün(&nbsp;<button type="button" class="yeni-gun-hafta" title="Bu haftayı yetiştirme kartında değiştir">Hafta ' + hafta + '</button>)';
+  }
+
+  function applyYeniGunFromKart() {
+    if (!yeniGun) return;
+    var cesit = canonicalizeCesitAd(yeniCesit && yeniCesit.value);
+    var ekim = (yeniEkim && yeniEkim.value || '').trim();
+    updateYeniGunLabel();
+    if (!cesit || !ekim) {
+      yeniGun.value = '';
+      yeniGunAutoKey = '';
+      return;
+    }
+    yeniGun.value = String(yetistirmeGunSayisi(cesit, ekim));
+    yeniGunAutoKey = yeniGunKey(cesit, ekim);
+  }
+
+  function fillYeniGunSayisi() {
+    if (!yeniGun) return;
+    updateYeniGunLabel();
+    var cesit = canonicalizeCesitAd(yeniCesit && yeniCesit.value);
+    var ekim = (yeniEkim && yeniEkim.value || '').trim();
+    if (!cesit || !ekim) {
+      yeniGun.value = '';
+      yeniGunAutoKey = '';
+      return;
+    }
+    var key = yeniGunKey(cesit, ekim);
+    if (key === yeniGunAutoKey && String(yeniGun.value || '').trim()) return;
+    var seq = ++yeniGunFillSeq;
+    loadYetistirmeKartlari(function () {
+      if (seq !== yeniGunFillSeq || !yeniGun) return;
+      var cesitNow = canonicalizeCesitAd(yeniCesit && yeniCesit.value);
+      var ekimNow = (yeniEkim && yeniEkim.value || '').trim();
+      if (!cesitAdEsit(cesitNow, cesit) || ekimNow !== ekim) return;
+      var keyNow = yeniGunKey(cesitNow, ekimNow);
+      if (keyNow === yeniGunAutoKey && String(yeniGun.value || '').trim()) return;
+      yeniGun.value = String(yetistirmeGunSayisi(cesitNow, ekimNow));
+      yeniGunAutoKey = keyNow;
+      updateYeniGunLabel();
+    });
+  }
+
+  function openYetistirmeForYeniHafta() {
+    var cesit = canonicalizeCesitAd(yeniCesit && yeniCesit.value);
+    var ekim = (yeniEkim && yeniEkim.value || '').trim();
+    var hafta = yeniEkimHaftaNo();
+    if (!cesit) {
+      openModalUyari('Önce çeşit seçiniz.');
+      if (yeniCesit) yeniCesit.focus();
+      return;
+    }
+    if (!ekim || !hafta) {
+      openModalUyari('Ekim tarihi giriniz.');
+      if (yeniEkim) yeniEkim.focus();
+      return;
+    }
+    var kart = findYetistirmeKartOrSeed(cesit);
+    var gunler = kart ? yetistirmeGunlerOf(kart) : [];
+    yetistirmeReturnHaftaGun = gunler[hafta - 1];
+    yetistirmeFocusHafta = hafta;
+    yetistirmeReturnYeni = true;
+    stopYeniGunWatch();
+    if (modalYeni) {
+      modalYeni.classList.remove('open');
+      modalYeni.setAttribute('aria-hidden', 'true');
+    }
+    openModalYetistirme(cesit);
+  }
+
+  function restoreYeniKayitAfterYetistirme() {
+    if (!yetistirmeReturnYeni) return;
+    yetistirmeReturnYeni = false;
+    var hafta = yetistirmeFocusHafta;
+    yetistirmeFocusHafta = 0;
+    if (modalYeni) {
+      modalYeni.classList.add('open');
+      modalYeni.setAttribute('aria-hidden', 'false');
+    }
+    var cesit = canonicalizeCesitAd(yeniCesit && yeniCesit.value);
+    var kart = findYetistirmeKartOrSeed(cesit);
+    var gunler = kart ? yetistirmeGunlerOf(kart) : [];
+    var yeniKartGun = hafta ? gunler[hafta - 1] : null;
+    if (yeniKartGun !== yetistirmeReturnHaftaGun) applyYeniGunFromKart();
+    else updateYeniGunLabel();
+    yetistirmeReturnHaftaGun = null;
+    startYeniGunWatch();
+  }
+
+  function ensureYetistirmeKartlari(done) {
+    if (yetistirmeKartlari && yetistirmeKartlari.length) {
+      if (done) done();
+      return;
+    }
+    loadYetistirmeKartlari(function () {
+      if (done) done();
+    });
+  }
+
+  function yetistirmeGunlerOf(kart) {
+    var g = kart && kart.gunler;
+    if (Array.isArray(g)) return g.map(function (n) { return Number(n); });
+    if (typeof g === 'string') {
+      try {
+        var parsed = JSON.parse(g);
+        if (Array.isArray(parsed)) return parsed.map(function (n) { return Number(n); });
+      } catch (e) {}
+    }
+    return [];
+  }
+
+  function findYetistirmeKart(cesit) {
+    var key = normalizeCesitAd(cesit);
+    for (var i = 0; i < yetistirmeKartlari.length; i++) {
+      if (normalizeCesitAd(yetistirmeKartlari[i].cesit) === key) return yetistirmeKartlari[i];
+    }
+    return null;
+  }
+
+  function loadYetistirmeKartlari(done) {
+    if (!supabase) {
+      yetistirmeKartlari = [];
+      if (done) done();
+      return;
+    }
+    supabase.from('yetistirme_kartlari').select('cesit, ad, gunler').then(function (res) {
+      if (res.error) {
+        yetistirmeDbEksik = true;
+        yetistirmeKartlari = YETISTIRME_SEED.slice();
+        if (done) done(res.error);
+        return;
+      }
+      yetistirmeDbEksik = false;
+      yetistirmeKartlari = (res.data && res.data.length) ? res.data.slice() : [];
+      if (!yetistirmeKartlari.length) {
+        supabase.from('yetistirme_kartlari').upsert(YETISTIRME_SEED, { onConflict: 'cesit' }).then(function (up) {
+          yetistirmeKartlari = YETISTIRME_SEED.slice();
+          if (done) done(up.error || null);
+        });
+        return;
+      }
+      if (done) done();
+    });
+  }
+
+  function renderYetistirmeModal() {
+    var tabs = document.getElementById('yetistirme-tabs');
+    var grid = document.getElementById('yetistirme-grid');
+    var title = document.getElementById('yetistirme-title');
+    var nowEl = document.getElementById('yetistirme-now');
+    if (!tabs || !grid) return;
+    var names = YETISTIRME_SIRA.filter(function (n) { return !!findYetistirmeKart(n); });
+    yetistirmeKartlari.forEach(function (k) {
+      var n = normalizeCesitAd(k.cesit);
+      if (n && names.indexOf(n) === -1) names.push(n);
+    });
+    if (!names.length) {
+      tabs.innerHTML = '';
+      grid.innerHTML = '<p class="yetistirme-help">Yetiştirme kartı yüklenemedi. Supabase’de meldus/sql/yetistirme_kartlari.sql dosyasını çalıştırın.</p>';
+      if (title) title.textContent = 'Yetiştirme kartı';
+      if (nowEl) nowEl.textContent = '';
+      return;
+    }
+    if (names.indexOf(yetistirmeAktifCesit) === -1) yetistirmeAktifCesit = names[0];
+    tabs.innerHTML = names.map(function (n) {
+      return '<button type="button" class="yetistirme-tab' + (n === yetistirmeAktifCesit ? ' is-active' : '') + '" data-cesit="' + n.replace(/"/g, '&quot;') + '">' + n.replace(/</g, '&lt;') + '</button>';
+    }).join('');
+    var kart = findYetistirmeKart(yetistirmeAktifCesit);
+    var gunler = yetistirmeGunlerOf(kart);
+    if (title) title.textContent = (kart && kart.ad) ? kart.ad : (yetistirmeAktifCesit + ' yetiştirme kartı');
+    var html = '<div></div>';
+    for (var h = 1; h <= 10; h++) html += '<div class="yh">' + h + '</div>';
+    var buHafta = yetistirmeHaftaNo(new Date());
+    var hedefHafta = yetistirmeFocusHafta || buHafta;
+    for (var w = 1; w <= 53; w++) {
+      if ((w - 1) % 10 === 0) html += '<div class="yl">' + (w === 1 ? '' : String(w)) + '</div>';
+      var gun = gunler[w - 1];
+      var cls = 'yc' + (w === buHafta ? ' is-now' : '') + (yetistirmeFocusHafta && w === yetistirmeFocusHafta ? ' is-target' : '');
+      html += '<input class="' + cls + '" data-hafta="' + w + '" inputmode="numeric" maxlength="3" title="Hafta ' + w + '" aria-label="Hafta ' + w + ' yetişme günü" value="' + (gun != null && !isNaN(gun) ? String(gun) : '') + '" />';
+    }
+    for (var pad = 54; pad <= 60; pad++) html += '<div class="yc is-empty"></div>';
+    grid.innerHTML = html;
+    if (yetistirmeFocusHafta) {
+      var hedefInp = grid.querySelector('input.yc[data-hafta="' + yetistirmeFocusHafta + '"]');
+      if (hedefInp) {
+        hedefInp.focus();
+        hedefInp.select();
+        if (hedefInp.scrollIntoView) hedefInp.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    }
+    if (nowEl) {
+      var hedefGun = gunler[hedefHafta - 1];
+      nowEl.textContent = (yetistirmeFocusHafta ? 'Hafta ' : 'Bu hafta: ') + hedefHafta + (hedefGun != null && !isNaN(hedefGun) ? ' · ' + hedefGun + ' gün' : '');
+      if (yetistirmeDbEksik) {
+        nowEl.textContent += ' · Kartlar henüz veritabanında yok. meldus/sql/yetistirme_kartlari.sql dosyasını Supabase SQL Editor’da çalıştırın.';
+      }
+    }
+  }
+
+  function openModalYetistirme(cesit) {
+    var modal = document.getElementById('modal-yetistirme');
+    if (!modal) return;
+    if (cesit) yetistirmeAktifCesit = normalizeCesitAd(cesit) || yetistirmeAktifCesit;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    loadYetistirmeKartlari(function () {
+      renderYetistirmeModal();
+    });
+  }
+
+  function closeModalYetistirme() {
+    var modal = document.getElementById('modal-yetistirme');
+    if (!modal) return;
+    var inp = modal.querySelector('input.yc:focus[data-hafta]') || modal.querySelector('input.yc.is-dirty[data-hafta]');
+    if (inp) {
+      var hafta = parseInt(inp.getAttribute('data-hafta'), 10);
+      if (hafta) saveYetistirmeHaftaGun(hafta, inp.value, inp);
+    }
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    restoreYeniKayitAfterYetistirme();
+    restoreSiparisAfterYetistirme();
+  }
+
+  function refreshYetistirmeNowLine() {
+    var nowEl = document.getElementById('yetistirme-now');
+    if (!nowEl) return;
+    var kart = findYetistirmeKart(yetistirmeAktifCesit);
+    var gunler = yetistirmeGunlerOf(kart);
+    var buHafta = yetistirmeHaftaNo(new Date());
+    var buGun = gunler[buHafta - 1];
+    nowEl.textContent = 'Bu hafta: ' + buHafta + (buGun != null && !isNaN(buGun) ? ' · ' + buGun + ' gün' : '');
+    if (yetistirmeDbEksik) {
+      nowEl.textContent += ' · Kartlar henüz veritabanında yok. meldus/sql/yetistirme_kartlari.sql dosyasını Supabase SQL Editor’da çalıştırın.';
+    }
+  }
+
+  function saveYetistirmeHaftaGun(hafta, raw, inputEl) {
+    var n = parseInt(String(raw == null ? '' : raw).replace(/\D/g, ''), 10);
+    var kart = findYetistirmeKart(yetistirmeAktifCesit);
+    if (!kart) return;
+    var gunler = yetistirmeGunlerOf(kart);
+    var onceki = gunler[hafta - 1];
+    if (isNaN(n) || n < 1 || n > 90) {
+      if (inputEl) inputEl.value = onceki != null && !isNaN(onceki) ? String(onceki) : '';
+      openModalUyari('Yetişme günü 1 ile 90 arasında olmalı.');
+      return;
+    }
+    if (n === onceki) {
+      if (inputEl) inputEl.classList.remove('is-dirty');
+      return;
+    }
+    gunler[hafta - 1] = n;
+    kart.gunler = gunler;
+    if (!supabase || yetistirmeDbEksik) {
+      if (inputEl) {
+        inputEl.value = onceki != null && !isNaN(onceki) ? String(onceki) : '';
+        inputEl.classList.remove('is-dirty');
+      }
+      gunler[hafta - 1] = onceki;
+      kart.gunler = gunler;
+      openModalUyari('Değişiklik kaydedilemedi. Yetiştirme kartı tablosu veritabanında yok.');
+      return;
+    }
+    supabase.from('yetistirme_kartlari').update({ gunler: gunler }).eq('cesit', kart.cesit).then(function (res) {
+      if (res.error) {
+        gunler[hafta - 1] = onceki;
+        kart.gunler = gunler;
+        if (inputEl) {
+          inputEl.value = onceki != null && !isNaN(onceki) ? String(onceki) : '';
+          inputEl.classList.remove('is-dirty');
+        }
+        openModalUyari('Yetişme günü kaydedilemedi: ' + (res.error.message || res.error));
+        return;
+      }
+      if (inputEl) {
+        inputEl.value = String(n);
+        inputEl.classList.remove('is-dirty');
+      }
+      refreshYetistirmeNowLine();
+    });
   }
 
   function addCesitTanim(ad) {
@@ -1032,6 +1483,11 @@
       skeletonTableRows(KIME_SATILDI_SKELETON_CELLS, 5) + '</tbody></table>';
   }
 
+  function persistVernaliaRename() {
+    if (!supabase) return;
+    supabase.from('fide_stok').update({ cesit: 'VERNALİA' }).in('cesit', ['VERNELİA', 'VERNELIA', 'Vernelia', 'vernelia', 'VERNALIA', 'Vernalia']).then(function () {});
+  }
+
   function loadStok() {
     if (!supabase) {
       var tbodyNoConn = document.getElementById('stok-tbody');
@@ -1058,7 +1514,12 @@
         }
         return;
       }
-      stok = (res.data && res.data.slice()) || [];
+      stok = ((res.data && res.data.slice()) || []).map(function (r) {
+        if (!r) return r;
+        r.cesit = canonicalizeCesitAd(r.cesit) || r.cesit;
+        return r;
+      });
+      persistVernaliaRename();
       syncCesitTanimlariFromStok();
       renderCesitFilters();
       updateCesitDatalists();
@@ -1186,6 +1647,35 @@
     btn.textContent = n ? ('Seçilenleri kalıcı sil (' + n + ')') : 'Seçilenleri kalıcı sil';
   }
 
+  function silinenStokTablosu(rows) {
+    silinenlerCache = {};
+    var inner = rows.map(function (r) {
+      var id = String(r.id || '').replace(/"/g, '');
+      silinenlerCache[id] = r;
+      var cesit = escHtml(canonicalizeCesitAd(r.cesit) || '—');
+      var ekimStr = formatDate(r.ekim_tarihi);
+      var silStr = formatDate(r.deleted_at);
+      var viyol = formatNum(r.ekilen_miktar);
+      var extra = formatNum(r.extra_fide);
+      var master = isMeldusMaster();
+      var kalici = master
+        ? ' <button type="button" class="btn-silinen-kalici-sil" data-id="' + id + '">Kalıcı sil</button>'
+        : '';
+      var sec = master
+        ? '<td class="td-sec"><input type="checkbox" class="silinen-row-select" data-id="' + id + '" aria-label="Seç" /></td>'
+        : '';
+      return '<tr data-silinen-id="' + id + '"><td class="px-4 py-2">' + silStr + '</td><td class="px-4 py-2">' + cesit +
+        '</td><td class="px-4 py-2">' + ekimStr + '</td><td class="px-4 py-2">' + viyol +
+        '</td><td class="px-4 py-2">' + extra +
+        '</td><td class="px-4 py-2"><button type="button" class="btn-silinen-detay" data-id="' + id + '">Detay</button> <button type="button" class="btn-silinen-geri-al" data-id="' + id + '">Geri al</button>' + kalici + '</td>' + sec + '</tr>';
+    }).join('');
+    var master = isMeldusMaster();
+    var headSec = master
+      ? '<th class="th-sec"><input type="checkbox" id="silinen-sec-all" aria-label="Tümünü seç" /></th>'
+      : '';
+    return '<h4 class="silinen-bolum">Stok</h4><table class="panel-table"><thead><tr><th>Silinme</th><th>Çeşit</th><th>Ekim tarihi</th><th>Ekilen</th><th>Extra</th><th>İşlem</th>' + headSec + '</tr></thead><tbody>' + inner + '</tbody></table>';
+  }
+
   function loadSilinenlerInto(hostEl) {
     if (!hostEl) return;
     if (!supabase) {
@@ -1195,10 +1685,10 @@
     }
     hostEl.innerHTML = '<p class="px-4 py-2">Yükleniyor…</p>';
     hostEl.setAttribute('aria-busy', 'true');
-    supabase.from('fide_stok').select('*').not('deleted_at', 'is', null).order('deleted_at', { ascending: false }).limit(200).then(function (res) {
+    supabase.from('fide_stok').select('*').not('deleted_at', 'is', null).order('deleted_at', { ascending: false }).limit(200).then(function (stokRes) {
       hostEl.removeAttribute('aria-busy');
-      if (res.error) {
-        var errMsg = String(res.error.message || res.error);
+      if (stokRes.error) {
+        var errMsg = String(stokRes.error.message || stokRes.error);
         if (/deleted_at/i.test(errMsg)) {
           hostEl.innerHTML = '<p class="px-4 py-2">Silinenler için deleted_at kolonu gerekir. Supabase’de meldus/sql/fide_stok_soft_delete.sql çalıştırın.</p>';
         } else {
@@ -1207,38 +1697,14 @@
         syncSilinenTopluBtn();
         return;
       }
-      var rows = res.data || [];
-      silinenlerCache = {};
-      if (rows.length === 0) {
+      var stokRows = stokRes.data || [];
+      if (!stokRows.length) {
+        silinenlerCache = {};
         hostEl.innerHTML = '<p class="px-4 py-2">Silinen kayıt yok.</p>';
         syncSilinenTopluBtn();
         return;
       }
-      var inner = rows.map(function (r) {
-        var id = String(r.id || '').replace(/"/g, '');
-        silinenlerCache[id] = r;
-        var cesit = escHtml(r.cesit || '—');
-        var ekimStr = formatDate(r.ekim_tarihi);
-        var silStr = formatDate(r.deleted_at);
-        var viyol = formatNum(r.ekilen_miktar);
-        var extra = formatNum(r.extra_fide);
-        var master = isMeldusMaster();
-        var kalici = master
-          ? ' <button type="button" class="btn-silinen-kalici-sil" data-id="' + id + '">Kalıcı sil</button>'
-          : '';
-        var sec = master
-          ? '<td class="td-sec"><input type="checkbox" class="silinen-row-select" data-id="' + id + '" aria-label="Seç" /></td>'
-          : '';
-        return '<tr data-silinen-id="' + id + '"><td class="px-4 py-2">' + silStr + '</td><td class="px-4 py-2">' + cesit +
-          '</td><td class="px-4 py-2">' + ekimStr + '</td><td class="px-4 py-2">' + viyol +
-          '</td><td class="px-4 py-2">' + extra +
-          '</td><td class="px-4 py-2"><button type="button" class="btn-silinen-detay" data-id="' + id + '">Detay</button> <button type="button" class="btn-silinen-geri-al" data-id="' + id + '">Geri al</button>' + kalici + '</td>' + sec + '</tr>';
-      }).join('');
-      var master = isMeldusMaster();
-      var headSec = master
-        ? '<th class="th-sec"><input type="checkbox" id="silinen-sec-all" aria-label="Tümünü seç" /></th>'
-        : '';
-      hostEl.innerHTML = '<table class="panel-table"><thead><tr><th>Silinme</th><th>Çeşit</th><th>Ekim tarihi</th><th>Ekilen</th><th>Extra</th><th>İşlem</th>' + headSec + '</tr></thead><tbody>' + inner + '</tbody></table>';
+      hostEl.innerHTML = silinenStokTablosu(stokRows);
       syncSilinenTopluBtn();
     });
   }
@@ -1503,7 +1969,7 @@
       supabase.from('fide_stok').select('id, cesit, ekim_tarihi, deleted_at').in('id', fideIds).then(function (r2) {
         var stokMap = {};
         (r2.data || []).forEach(function (f) {
-          stokMap[f.id] = { cesit: f.cesit || '—', ekim_tarihi: f.ekim_tarihi, deleted_at: f.deleted_at || null };
+          stokMap[f.id] = { cesit: canonicalizeCesitAd(f.cesit) || '—', ekim_tarihi: f.ekim_tarihi, deleted_at: f.deleted_at || null };
         });
         fillCopRows(stokMap);
       });
@@ -1698,7 +2164,10 @@
       }
       supabase.from('fide_stok').select('id, cesit, ekim_tarihi').in('id', ilgiliIds).then(function (rH) {
         var stokMap = {};
-        (rH.data || []).forEach(function (row) { stokMap[String(row.id)] = row; });
+        (rH.data || []).forEach(function (row) {
+          if (row) row.cesit = canonicalizeCesitAd(row.cesit) || row.cesit;
+          stokMap[String(row.id)] = row;
+        });
         buildHtml(stokMap);
       }).catch(function () { buildHtml({}); });
     }).catch(function () {
@@ -1721,15 +2190,23 @@
 
   function iptalSatisById(satisId, done) {
     if (!satisId || !supabase) return;
-    openModalOnay('Bu satışı iptal etmek istediğinize emin misiniz?', function () {
-      supabase.from('satislar').select('fide_id, miktar, musteri_adi, teslim_tarihi, kargo, notlar, teslim_edildi_tarihi, teslim_edilen_miktar').eq('id', satisId).maybeSingle().then(function (res) {
-        var s = res.data || {};
-        var del = s.teslim_edilen_miktar != null ? Number(s.teslim_edilen_miktar) : 0;
-        if (isNaN(del)) del = 0;
-        if (del > 0 || s.teslim_edildi_tarihi) {
-          openModalUyari('Bu satış kısmen veya tamamen teslim edilmiş. Önce Teslim Edilenler’den teslimi geri alın.');
-          return;
-        }
+    supabase.from('satislar').select('fide_id, miktar, musteri_adi, teslim_tarihi, kargo, notlar, teslim_edildi_tarihi, teslim_edilen_miktar').eq('id', satisId).maybeSingle().then(function (res) {
+      if (res.error) {
+        openModalUyari('Satış okunamadı: ' + supabaseErrorMsg(res.error));
+        return;
+      }
+      var s = res.data || {};
+      if (!res.data) {
+        openModalUyari('Satış bulunamadı.');
+        return;
+      }
+      var del = s.teslim_edilen_miktar != null ? Number(s.teslim_edilen_miktar) : 0;
+      if (isNaN(del)) del = 0;
+      if (del > 0 || s.teslim_edildi_tarihi) {
+        openModalUyari('Bu satış kısmen veya tamamen teslim edilmiş. Önce Teslim Edilenler’den teslimi geri alın.');
+        return;
+      }
+      openModalOnay('Bu satışı iptal etmek istediğinize emin misiniz?', function () {
         var fideId = s.fide_id || null;
         var miktar = (s.miktar != null) ? Number(s.miktar) : 0;
         var musteri = s.musteri_adi || '—';
@@ -1738,7 +2215,7 @@
             openModalUyari('Satış kaydı silinemedi: ' + (delRes.error.message || 'Yetki hatası olabilir.'));
             return;
           }
-          function afterExtra(extraOnce, extraSonra) {
+          function bitti(extraOnce, extraSonra) {
             logIslem('Satış iptal', joinLogDetay([
               stokLogLabel(fideId),
               musteri,
@@ -1755,15 +2232,15 @@
               var extra = (r2.data && r2.data.extra_fide != null ? Number(r2.data.extra_fide) : 0);
               if (isNaN(extra)) extra = 0;
               supabase.from('fide_stok').update({ extra_fide: extra + miktar }).eq('id', fideId).then(function () {
-                afterExtra(extra, extra + miktar);
+                bitti(extra, extra + miktar);
               });
             });
           } else {
-            afterExtra(0, 0);
+            bitti(0, 0);
           }
         });
-      });
-    }, { confirmText: 'İptal et', cancelText: 'Vazgeç' });
+      }, { confirmText: 'İptal et', cancelText: 'Vazgeç' });
+    });
   }
 
   function kapatSiparisById(satisId) {
@@ -2032,7 +2509,7 @@
       if (cesitCls) trClasses.push(cesitCls);
       var trClassAttr = trClasses.length ? ' class="' + trClasses.join(' ') + '"' : '';
       return '<tr data-id="' + id + '"' + trClassAttr + '>' +
-        '<td class="px-4 py-2 col-cesit">' + (r.cesit || '—').replace(/</g, '&lt;') + '</td>' +
+        '<td class="px-4 py-2 col-cesit" title="Yetiştirme kartı">' + (r.cesit || '—').replace(/</g, '&lt;') + '</td>' +
         '<td class="px-4 py-2">' + formatDate(r.ekim_tarihi) + '</td>' +
         '<td class="px-4 py-2 col-ekim-no">' + formatEkimNo(r.ekim_no) + '</td>' +
         '<td class="px-4 py-2">' + formatDate(r.teslim_tarihi) + '</td>' +
@@ -2142,15 +2619,21 @@
       if (yeniEkim) yeniEkim.value = new Date().toISOString().slice(0, 10);
       if (yeniEkimNo) yeniEkimNo.value = '';
       if (yeniCesit) { yeniCesit.value = ''; cesitAutocompletePrevLen = 0; }
+      if (yeniGun) yeniGun.value = '';
+      yeniGunAutoKey = '';
       if (yeniMiktar) yeniMiktar.value = '';
       updateCesitDatalists();
       modalYeni.classList.add('open');
       modalYeni.setAttribute('aria-hidden', 'false');
       if (yeniCesit) yeniCesit.focus();
+      fillYeniGunSayisi();
+      updateYeniGunLabel();
+      startYeniGunWatch();
     }
   }
 
   function closeModalYeniKayit() {
+    stopYeniGunWatch();
     if (modalYeni) {
       modalYeni.classList.remove('open');
       modalYeni.setAttribute('aria-hidden', 'true');
@@ -2163,23 +2646,30 @@
     btn.addEventListener('click', closeModalYeniKayit);
   });
   if (yeniCesit && cesitDatalist) {
-    yeniCesit.addEventListener('input', function () {
-      var val = yeniCesit.value;
-      if (val.length <= cesitAutocompletePrevLen) { cesitAutocompletePrevLen = val.length; return; }
-      cesitAutocompletePrevLen = val.length;
-      if (!val) return;
-      var opts = [];
-      for (var i = 0; i < cesitDatalist.options.length; i++) opts.push(cesitDatalist.options[i].value);
-      var valUpper = val.toUpperCase();
-      var match = null;
-      for (var j = 0; j < opts.length; j++) {
-        if (opts[j].toUpperCase().indexOf(valUpper) === 0) { match = opts[j]; break; }
+    yeniCesit.addEventListener('input', function (ev) {
+      excelCompleteCesitInput(yeniCesit, ev);
+      cesitAutocompletePrevLen = excelTypedValue(yeniCesit).length;
+      fillYeniGunSayisi();
+    });
+    yeniCesit.addEventListener('change', fillYeniGunSayisi);
+    yeniCesit.addEventListener('blur', fillYeniGunSayisi);
+  }
+  if (yeniEkim) {
+    yeniEkim.addEventListener('change', fillYeniGunSayisi);
+    yeniEkim.addEventListener('input', fillYeniGunSayisi);
+    yeniEkim.addEventListener('blur', fillYeniGunSayisi);
+  }
+  if (modalYeni) {
+    modalYeni.addEventListener('click', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('.yeni-gun-hafta')) {
+        ev.preventDefault();
+        openYetistirmeForYeniHafta();
       }
-      if (match && match !== val) {
-        yeniCesit.value = match;
-        yeniCesit.setSelectionRange(val.length, match.length);
-        cesitAutocompletePrevLen = match.length;
-      }
+    });
+  }
+  if (yeniGun) {
+    yeniGun.addEventListener('focus', function () {
+      if (!String(yeniGun.value || '').trim()) fillYeniGunSayisi();
     });
   }
 
@@ -2193,7 +2683,8 @@
     });
   }
   onEnterGoNext(yeniCesit, yeniEkim);
-  onEnterGoNext(yeniEkim, yeniMiktar);
+  onEnterGoNext(yeniEkim, yeniGun);
+  onEnterGoNext(yeniGun, yeniMiktar);
   onEnterGoNext(yeniMiktar, yeniEkimNo);
   onEnterGoNext(yeniEkimNo, btnKaydet);
 
@@ -2328,7 +2819,7 @@
 
   if (btnKaydet) {
     btnKaydet.addEventListener('click', function () {
-      var cesit = (yeniCesit && yeniCesit.value || '').trim();
+      var cesit = canonicalizeCesitAd(yeniCesit && yeniCesit.value);
       var ekim = (yeniEkim && yeniEkim.value || '').trim() || null;
       var ekimNo = parseEkimNo(yeniEkimNo && yeniEkimNo.value);
       var miktar = parseMiktar(yeniMiktar && yeniMiktar.value);
@@ -2347,34 +2838,49 @@
         if (yeniMiktar) yeniMiktar.focus();
         return;
       }
-      var teslim = addDays(ekim, 25);
       var extraFide = extraFromEkilenTahmini(miktar);
       if (!supabase) return;
       var unlock = submitLock(btnKaydet);
-      var payload = {
-        cesit: cesit,
-        ekim_tarihi: ekim,
-        teslim_tarihi: teslim,
-        ekilen_miktar: miktar,
-        cikan_fide: 0,
-        extra_fide: extraFide
-      };
-      if (ekimNo) payload.ekim_no = ekimNo;
-      supabase.from('fide_stok').insert(payload).then(function (res) {
-        if (res.error) {
-          openModalUyari('Kayıt eklenemedi: ' + supabaseErrorMsg(res.error));
+      loadYetistirmeKartlari(function () {
+        var gun = parseMiktar(yeniGun && yeniGun.value);
+        if ((gun === null || gun < 1) && yeniGun && !String(yeniGun.value || '').trim()) {
+          gun = yetistirmeGunSayisi(cesit, ekim);
+          yeniGun.value = String(gun);
+        }
+        if (gun === null || gun < 1) {
+          unlock();
+          openModalUyari('Gün sayısı giriniz.');
+          if (yeniGun) yeniGun.focus();
           return;
         }
-        logIslem('Yeni kayıt', joinLogDetay([
-          cesit,
-          'ekim ' + formatDate(ekim),
-          ekimNo ? 'ekim no ' + ekimNo : '',
-          logOk(0, miktar),
-          logOk(0, extraFide)
-        ]));
-        closeModalYeniKayit();
-        loadStok();
-      }).finally(unlock);
+        var teslim = addDays(ekim, gun);
+        var payload = {
+          cesit: cesit,
+          ekim_tarihi: ekim,
+          teslim_tarihi: teslim,
+          ekilen_miktar: miktar,
+          cikan_fide: 0,
+          extra_fide: extraFide
+        };
+        if (ekimNo) payload.ekim_no = ekimNo;
+        supabase.from('fide_stok').insert(payload).then(function (res) {
+          if (res.error) {
+            openModalUyari('Kayıt eklenemedi: ' + supabaseErrorMsg(res.error));
+            return;
+          }
+          logIslem('Yeni kayıt', joinLogDetay([
+            cesit,
+            'ekim ' + formatDate(ekim),
+            gun + ' gün',
+            'teslim ' + formatDate(teslim),
+            ekimNo ? 'ekim no ' + ekimNo : '',
+            logOk(0, miktar),
+            logOk(0, extraFide)
+          ]));
+          closeModalYeniKayit();
+          loadStok();
+        }).finally(unlock);
+      });
     });
   }
 
@@ -2747,6 +3253,56 @@
   var btnCesitGizle = document.getElementById('btn-cesit-gizle');
   if (btnCesitGizle) btnCesitGizle.addEventListener('click', openModalCesitGizle);
 
+  var btnYetistirmeKarti = document.getElementById('btn-yetistirme-karti');
+  if (btnYetistirmeKarti) btnYetistirmeKarti.addEventListener('click', function () { openModalYetistirme(); });
+  var btnToolbarYetistirme = document.getElementById('btn-toolbar-yetistirme');
+  if (btnToolbarYetistirme) btnToolbarYetistirme.addEventListener('click', function () { openModalYetistirme(); });
+  document.querySelectorAll('[data-modal-close="yetistirme"]').forEach(function (btn) {
+    btn.addEventListener('click', closeModalYetistirme);
+  });
+  var yetistirmeTabs = document.getElementById('yetistirme-tabs');
+  if (yetistirmeTabs) {
+    yetistirmeTabs.addEventListener('click', function (ev) {
+      var tab = ev.target.closest('[data-cesit]');
+      if (!tab) return;
+      var inp = document.querySelector('#yetistirme-grid input.yc:focus[data-hafta]') || document.querySelector('#yetistirme-grid input.yc.is-dirty[data-hafta]');
+      if (inp) {
+        var hafta = parseInt(inp.getAttribute('data-hafta'), 10);
+        if (hafta) saveYetistirmeHaftaGun(hafta, inp.value, inp);
+      }
+      yetistirmeAktifCesit = normalizeCesitAd(tab.getAttribute('data-cesit'));
+      renderYetistirmeModal();
+    });
+  }
+  var yetistirmeGrid = document.getElementById('yetistirme-grid');
+  if (yetistirmeGrid) {
+    yetistirmeGrid.addEventListener('input', function (ev) {
+      var inp = ev.target.closest('input.yc[data-hafta]');
+      if (!inp) return;
+      inp.classList.add('is-dirty');
+    });
+    yetistirmeGrid.addEventListener('keydown', function (ev) {
+      var inp = ev.target.closest('input.yc[data-hafta]');
+      if (!inp) return;
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        inp.blur();
+      }
+    });
+    function commitYetistirmeInput(inp) {
+      if (!inp) return;
+      var hafta = parseInt(inp.getAttribute('data-hafta'), 10);
+      if (!hafta) return;
+      saveYetistirmeHaftaGun(hafta, inp.value, inp);
+    }
+    yetistirmeGrid.addEventListener('change', function (ev) {
+      commitYetistirmeInput(ev.target.closest('input.yc[data-hafta]'));
+    });
+    yetistirmeGrid.addEventListener('focusout', function (ev) {
+      commitYetistirmeInput(ev.target.closest('input.yc[data-hafta]'));
+    });
+  }
+
   document.querySelectorAll('[data-modal-close="cesit-ekle"]').forEach(function (btn) {
     btn.addEventListener('click', closeModalCesitEkle);
   });
@@ -2854,6 +3410,11 @@
 
   var modalDegistir = document.getElementById('modal-degistir');
   var degistirCesit = document.getElementById('degistir-cesit');
+  if (degistirCesit) {
+    degistirCesit.addEventListener('input', function (ev) {
+      excelCompleteCesitInput(degistirCesit, ev);
+    });
+  }
   var degistirEkim = document.getElementById('degistir-ekim_tarihi');
   var degistirEkimNo = document.getElementById('degistir-ekim_no');
   var degistirTeslim = document.getElementById('degistir-teslim_tarihi');
@@ -2996,13 +3557,1896 @@
   document.querySelectorAll('[data-modal-close="sat"]').forEach(function (btn) {
     btn.addEventListener('click', closeModalSat);
   });
+
+  var modalSiparis = document.getElementById('modal-siparis');
+  var btnSiparis = document.getElementById('btn-siparis');
+  var siparisNo = document.getElementById('siparis-no');
+  var siparisTarih = document.getElementById('siparis-tarih');
+  var siparisBayi = document.getElementById('siparis-bayi');
+  var siparisCesit = document.getElementById('siparis-cesit');
+  var siparisTeslimTarihi = document.getElementById('siparis-teslim-tarihi');
+  var siparisMiktar = document.getElementById('siparis-miktar');
+  var siparisFiyat = document.getElementById('siparis-fiyat');
+  var siparisCiftci = document.getElementById('siparis-ciftci');
+  var siparisNotlar = document.getElementById('siparis-notlar');
+  var siparisKargo = document.getElementById('siparis-kargo');
+  var SIPARIS_NO_KEY = 'meldus_siparis_son_no';
+  var siparisNoOnaylandi = false;
+  var siparisBayiDd = document.getElementById('siparis-bayi-dd');
+  var siparisCariler = [];
+  var siparisCarilerLoaded = false;
+  var siparisCarilerLoading = false;
+  var siparisCarilerWaiters = [];
+  var siparisCariWarnedNorm = '';
+  var siparisCariAdding = {};
+  var siparisBayiBlurTimer = null;
+  var siparisBayiActiveIdx = -1;
+  var siparisBayiDdMode = 'input';
+  var SIPARIS_CARI_USAGE_KEY = 'iklim_cari_usage_by_mode_v1';
+  var siparisCariUsageMap = {};
+  var siparisCariUsageByMode = {};
+  var siparisCariUsageLoaded = false;
+  var siparisCariUsageLoading = false;
+  var siparisCariUsageWaiters = [];
+  var siparisEkimTarihi = document.getElementById('siparis-ekim-tarihi');
+  var siparisGun = document.getElementById('siparis-gun');
+  var siparisGunLabel = document.getElementById('siparis-gun-label');
+  var siparisCesitPrevLen = 0;
+  var siparisFillSeq = 0;
+  var siparisReturnHafta = 0;
+  var siparisReturnHaftaGun = null;
+  var yetistirmeReturnSiparis = false;
+
+  function updateSiparisGunLabel(hafta) {
+    if (!siparisGunLabel) siparisGunLabel = document.getElementById('siparis-gun-label');
+    if (!siparisGunLabel) return;
+    if (!hafta) {
+      siparisGunLabel.textContent = 'Gün';
+      return;
+    }
+    siparisGunLabel.innerHTML = 'Gün(&nbsp;<button type="button" class="yeni-gun-hafta siparis-gun-hafta" title="Bu haftayı yetiştirme kartında değiştir">Hafta ' + hafta + '</button>)';
+  }
+
+  function clearSiparisEkim() {
+    if (siparisEkimTarihi) siparisEkimTarihi.value = '';
+    if (siparisGun) siparisGun.value = '';
+    updateSiparisGunLabel(0);
+  }
+
+  function applySiparisEkimFromKart() {
+    var cesit = canonicalizeCesitAd(siparisCesit && siparisCesit.value);
+    var teslim = (siparisTeslimTarihi && siparisTeslimTarihi.value || '').trim();
+    if (!cesit || !teslim) {
+      clearSiparisEkim();
+      return;
+    }
+    var plan = ekimPlaniFromTeslim(cesit, teslim);
+    if (!plan) {
+      clearSiparisEkim();
+      return;
+    }
+    if (siparisEkimTarihi) siparisEkimTarihi.value = plan.ekim;
+    if (siparisGun) siparisGun.value = String(plan.gun);
+    updateSiparisGunLabel(plan.hafta);
+  }
+
+  function fillSiparisEkim() {
+    var cesit = canonicalizeCesitAd(siparisCesit && siparisCesit.value);
+    var teslim = (siparisTeslimTarihi && siparisTeslimTarihi.value || '').trim();
+    if (!cesit || !teslim) {
+      clearSiparisEkim();
+      return;
+    }
+    var seq = ++siparisFillSeq;
+    loadYetistirmeKartlari(function () {
+      if (seq !== siparisFillSeq) return;
+      var cesitNow = canonicalizeCesitAd(siparisCesit && siparisCesit.value);
+      var teslimNow = (siparisTeslimTarihi && siparisTeslimTarihi.value || '').trim();
+      if (!cesitAdEsit(cesitNow, cesit) || teslimNow !== teslim) return;
+      applySiparisEkimFromKart();
+    });
+  }
+
+  function openYetistirmeForSiparisHafta() {
+    var cesit = canonicalizeCesitAd(siparisCesit && siparisCesit.value);
+    var ekim = (siparisEkimTarihi && siparisEkimTarihi.value || '').trim();
+    var d = parseIsoDateLocal(ekim);
+    var hafta = d ? yetistirmeHaftaNo(d) : 0;
+    if (!cesit) {
+      openModalUyari('Önce çeşit seçiniz.');
+      if (siparisCesit) siparisCesit.focus();
+      return;
+    }
+    if (!ekim || !hafta) {
+      openModalUyari('Önce teslim tarihi ve çeşit giriniz.');
+      if (siparisTeslimTarihi) siparisTeslimTarihi.focus();
+      return;
+    }
+    var kart = findYetistirmeKartOrSeed(cesit);
+    var gunler = kart ? yetistirmeGunlerOf(kart) : [];
+    siparisReturnHaftaGun = gunler[hafta - 1];
+    siparisReturnHafta = hafta;
+    yetistirmeReturnSiparis = true;
+    if (modalSiparis) {
+      modalSiparis.classList.remove('open');
+      modalSiparis.setAttribute('aria-hidden', 'true');
+    }
+    openModalYetistirme(cesit);
+  }
+
+  function restoreSiparisAfterYetistirme() {
+    if (!yetistirmeReturnSiparis) return;
+    yetistirmeReturnSiparis = false;
+    var hafta = siparisReturnHafta;
+    siparisReturnHafta = 0;
+    if (modalSiparis) {
+      modalSiparis.classList.add('open');
+      modalSiparis.setAttribute('aria-hidden', 'false');
+    }
+    var cesit = canonicalizeCesitAd(siparisCesit && siparisCesit.value);
+    var kart = findYetistirmeKartOrSeed(cesit);
+    var gunler = kart ? yetistirmeGunlerOf(kart) : [];
+    var yeniKartGun = hafta ? gunler[hafta - 1] : null;
+    if (yeniKartGun !== siparisReturnHaftaGun) fillSiparisEkim();
+    else applySiparisEkimFromKart();
+    siparisReturnHaftaGun = null;
+  }
+
+  function isoFromDate(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function bugunIso() {
+    return isoFromDate(new Date());
+  }
+
+  function gunSonraIso(gun) {
+    var d = new Date();
+    d.setDate(d.getDate() + gun);
+    return isoFromDate(d);
+  }
+
+  function siparisNoSayi(no) {
+    var n = parseInt(String(no || '').replace(/\D/g, ''), 10);
+    return n || 0;
+  }
+
+  function sonrakiSiparisNo() {
+    var son = 306;
+    try {
+      var stored = parseInt(localStorage.getItem(SIPARIS_NO_KEY) || '', 10);
+      if (stored >= 307) son = stored;
+    } catch (e) {}
+    return String(son + 1);
+  }
+
+  function yukleSiparisNo() {
+    var yerel = sonrakiSiparisNo();
+    if (siparisNo) siparisNo.value = yerel;
+    if (!supabase) return;
+    supabase.from('siparisler').select('siparis_no').order('siparis_no', { ascending: false }).limit(1).then(function (res) {
+      if (res.error || !siparisNo) return;
+      if (!modalSiparis || !modalSiparis.classList.contains('open')) return;
+      if (String(siparisNo.value || '') !== yerel) return;
+      var son = 306;
+      if (res.data && res.data[0]) {
+        var n = parseInt(res.data[0].siparis_no, 10);
+        if (n >= 307) son = n;
+      }
+      siparisNo.value = String(son + 1);
+    });
+  }
+
+  function parseSiparisFiyat(str) {
+    var s = String(str || '').trim();
+    if (!s) return null;
+    s = s.replace(/\./g, '').replace(',', '.');
+    var n = Number(s);
+    return isNaN(n) ? null : n;
+  }
+
+  function kaydetSiparisNo(no) {
+    var n = parseInt(String(no || '').replace(/\D/g, ''), 10);
+    if (!n) return;
+    var son = 306;
+    try {
+      var stored = parseInt(localStorage.getItem(SIPARIS_NO_KEY) || '', 10);
+      if (stored >= 307) son = stored;
+    } catch (e) {}
+    if (n > son) {
+      try { localStorage.setItem(SIPARIS_NO_KEY, String(n)); } catch (e2) {}
+    }
+  }
+
+  function formatSiparisFiyat(str) {
+    var s = String(str || '').replace(/[^\d,]/g, '');
+    var virgul = s.indexOf(',');
+    if (virgul >= 0) {
+      var tam = s.slice(0, virgul).replace(/\D/g, '');
+      var kurus = s.slice(virgul + 1).replace(/\D/g, '').slice(0, 2);
+      return (tam ? formatMiktarBinlik(tam) : '') + ',' + kurus;
+    }
+    var digits = s.replace(/\D/g, '');
+    return digits ? formatMiktarBinlik(digits) : '';
+  }
+
+  function normalizeCariUnvan(str) {
+    return String(str || '').trim().toLocaleUpperCase('tr-TR');
+  }
+
+  function excelTypedValue(inp) {
+    if (!inp) return '';
+    if (inp.selectionStart != null && inp.selectionEnd > inp.selectionStart) {
+      return inp.value.slice(0, inp.selectionStart);
+    }
+    return inp.value;
+  }
+
+  function excelForwardInput(inp, ev) {
+    if (!inp) return false;
+    var typed = inp.value;
+    var prev = Number(inp.dataset.excelTypedLen || '0');
+    var inputType = ev && ev.inputType ? String(ev.inputType) : '';
+    if (inputType.indexOf('delete') === 0 || typed.length < prev) {
+      inp.dataset.excelTypedLen = String(typed.length);
+      return false;
+    }
+    inp.dataset.excelTypedLen = String(typed.length);
+    return typed.length > 0;
+  }
+
+  function excelFillInput(inp, matchText) {
+    if (!inp || !matchText) return false;
+    var typed = inp.value;
+    if (!typed || matchText === typed || matchText.length <= typed.length) return false;
+    if (matchText.toLocaleUpperCase('tr-TR').indexOf(typed.toLocaleUpperCase('tr-TR')) !== 0) return false;
+    inp.value = matchText;
+    try { inp.setSelectionRange(typed.length, matchText.length); } catch (e) {}
+    return true;
+  }
+
+  function excelCariMatch(typed) {
+    var q = normalizeCariUnvan(typed);
+    if (!q) return '';
+    var list = siparisCariDropdownList(typed, false);
+    if (!list.length) list = siparisCariMatches(typed);
+    return list.length ? list[0].unvan : '';
+  }
+
+  function excelCompleteCariInput(inp, ev, snapshot) {
+    if (!inp) return;
+    var typed = snapshot != null ? snapshot : inp.value;
+    if (snapshot != null && inp.value !== snapshot) return;
+    if (!excelForwardInput(inp, ev)) return;
+    var match = excelCariMatch(typed);
+    if (match) excelFillInput(inp, match);
+  }
+
+  function excelCesitMatch(typed) {
+    var q = String(typed || '').toLocaleUpperCase('tr-TR');
+    if (!q) return '';
+    var names = getCesitNamesForForms();
+    for (var i = 0; i < names.length; i++) {
+      if (String(names[i] || '').toLocaleUpperCase('tr-TR').indexOf(q) === 0) return names[i];
+    }
+    return '';
+  }
+
+  function excelCompleteCesitInput(inp, ev) {
+    if (!excelForwardInput(inp, ev)) return;
+    var match = excelCesitMatch(inp.value);
+    if (match) excelFillInput(inp, match);
+  }
+
+  function findSiparisCari(name) {
+    var norm = normalizeCariUnvan(name);
+    if (!norm) return null;
+    for (var i = 0; i < siparisCariler.length; i++) {
+      if (normalizeCariUnvan(siparisCariler[i].unvan) === norm) return siparisCariler[i];
+    }
+    return null;
+  }
+
+  function loadSiparisCariler(done) {
+    if (siparisCarilerLoaded) {
+      if (done) done(null);
+      return;
+    }
+    if (done) siparisCarilerWaiters.push(done);
+    if (siparisCarilerLoading) return;
+    if (!supabase) {
+      siparisCarilerLoaded = true;
+      var noDb = siparisCarilerWaiters.splice(0);
+      noDb.forEach(function (fn) { fn(null); });
+      return;
+    }
+    siparisCarilerLoading = true;
+    var all = [];
+    function finish(err) {
+      siparisCarilerLoading = false;
+      if (!err) {
+        siparisCariler = all;
+        siparisCarilerLoaded = true;
+      }
+      var waiters = siparisCarilerWaiters.splice(0);
+      waiters.forEach(function (fn) { fn(err || null); });
+    }
+    function page(from) {
+      supabase.from('cariler').select('unvan,tel,vd,vkn,adres,ilce,il').order('unvan').range(from, from + 999).then(function (res) {
+        if (res.error) {
+          finish(res.error);
+          return;
+        }
+        var chunk = res.data || [];
+        for (var i = 0; i < chunk.length; i++) {
+          if (chunk[i] && chunk[i].unvan) all.push(chunk[i]);
+        }
+        if (chunk.length < 1000 || from > 20000) finish(null);
+        else page(from + 1000);
+      });
+    }
+    page(0);
+  }
+
+  function closeSiparisBayiDd() {
+    siparisBayiActiveIdx = -1;
+    if (siparisBayiDd) {
+      siparisBayiDd.hidden = true;
+      siparisBayiDd.innerHTML = '';
+    }
+  }
+
+  function placeSiparisBayiDd() {
+    if (!siparisBayiDd || !siparisBayi || siparisBayiDd.hidden) return;
+    var r = siparisBayi.getBoundingClientRect();
+    siparisBayiDd.style.left = Math.round(r.left) + 'px';
+    siparisBayiDd.style.top = Math.round(r.bottom + 2) + 'px';
+    siparisBayiDd.style.width = Math.round(r.width) + 'px';
+  }
+
+  function siparisCariCombinedAdres(c) {
+    var a = String(c && c.adres || '').trim();
+    var d = normalizeCariUnvan(c && c.ilce);
+    var il = normalizeCariUnvan(c && c.il);
+    var parts = a ? [a] : [];
+    var loc = '';
+    if (d && il) loc = d + ' / ' + il;
+    else if (d) loc = d;
+    else if (il) loc = il;
+    if (loc && a.toLocaleUpperCase('tr-TR').slice(-loc.length) !== loc) parts.push(loc);
+    return parts.join(' ').trim();
+  }
+
+  function siparisCariSubline(c) {
+    return [c && c.tel, c && c.vd, c && c.vkn, siparisCariCombinedAdres(c)].filter(function (x) {
+      return String(x || '').trim();
+    }).join(' · ') || 'Kayıtlı cari';
+  }
+
+  function loadSiparisCariUsageStore() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(SIPARIS_CARI_USAGE_KEY) || '{}');
+      siparisCariUsageByMode = raw && typeof raw === 'object' ? raw : {};
+    } catch (e) {
+      siparisCariUsageByMode = {};
+    }
+  }
+
+  function persistSiparisCariUsageStore() {
+    try { localStorage.setItem(SIPARIS_CARI_USAGE_KEY, JSON.stringify(siparisCariUsageByMode)); } catch (e) {}
+  }
+
+  function mergeSiparisCariUsageMap() {
+    siparisCariUsageMap = {};
+    Object.keys(siparisCariUsageByMode || {}).forEach(function (mode) {
+      var m = siparisCariUsageByMode[mode] || {};
+      Object.keys(m).forEach(function (cn) {
+        var n = Number(m[cn]) || 0;
+        if (!cn || n <= 0) return;
+        siparisCariUsageMap[cn] = (siparisCariUsageMap[cn] || 0) + n;
+      });
+    });
+  }
+
+  function countSiparisCariUsageRows(rows, field) {
+    var map = {};
+    (rows || []).forEach(function (row) {
+      var cn = normalizeCariUnvan(row && row[field]);
+      if (cn) map[cn] = (map[cn] || 0) + 1;
+    });
+    return map;
+  }
+
+  function siparisCariUsageCount(name) {
+    return siparisCariUsageMap[normalizeCariUnvan(name)] || 0;
+  }
+
+  function sortSiparisCarilerByUsage(list) {
+    return (list || []).slice().sort(function (a, b) {
+      var da = siparisCariUsageCount(a && a.unvan);
+      var db = siparisCariUsageCount(b && b.unvan);
+      if (db !== da) return db - da;
+      return normalizeCariUnvan(a && a.unvan).localeCompare(normalizeCariUnvan(b && b.unvan), 'tr');
+    });
+  }
+
+  function loadSiparisCariUsage(done) {
+    if (siparisCariUsageLoaded) {
+      if (done) done();
+      return;
+    }
+    if (done) siparisCariUsageWaiters.push(done);
+    if (siparisCariUsageLoading) return;
+    siparisCariUsageLoading = true;
+    loadSiparisCariUsageStore();
+    mergeSiparisCariUsageMap();
+    function finish() {
+      mergeSiparisCariUsageMap();
+      persistSiparisCariUsageStore();
+      siparisCariUsageLoaded = true;
+      siparisCariUsageLoading = false;
+      var waiters = siparisCariUsageWaiters.splice(0);
+      waiters.forEach(function (fn) { fn(); });
+    }
+    if (!supabase) {
+      finish();
+      return;
+    }
+    var needMal = !(siparisCariUsageByMode.mal_teslim && typeof siparisCariUsageByMode.mal_teslim === 'object' && Object.keys(siparisCariUsageByMode.mal_teslim).length);
+    var jobs = [
+      supabase.from('siparisler').select('bayi').limit(8000).then(function (res) {
+        if (res && !res.error) siparisCariUsageByMode.siparis = countSiparisCariUsageRows(res.data, 'bayi');
+      })
+    ];
+    if (needMal) {
+      jobs.push(supabase.from('mal_teslimler').select('musteri').limit(8000).then(function (res) {
+        if (res && !res.error) siparisCariUsageByMode.mal_teslim = countSiparisCariUsageRows(res.data, 'musteri');
+      }));
+    }
+    Promise.all(jobs).then(finish).catch(finish);
+  }
+
+  function bumpSiparisCariUsage(name) {
+    var cn = normalizeCariUnvan(name);
+    if (!cn) return;
+    loadSiparisCariUsageStore();
+    var map = siparisCariUsageByMode.siparis && typeof siparisCariUsageByMode.siparis === 'object'
+      ? siparisCariUsageByMode.siparis
+      : {};
+    map[cn] = (Number(map[cn]) || 0) + 1;
+    siparisCariUsageByMode.siparis = map;
+    persistSiparisCariUsageStore();
+    mergeSiparisCariUsageMap();
+    siparisCariUsageLoaded = true;
+  }
+
+  function siparisCariMatches(query) {
+    var q = normalizeCariUnvan(query);
+    var starts = [];
+    var contains = [];
+    for (var i = 0; i < siparisCariler.length; i++) {
+      var c = siparisCariler[i];
+      var n = normalizeCariUnvan(c.unvan);
+      if (!q) starts.push(c);
+      else if (n.indexOf(q) === 0) starts.push(c);
+      else if (n.indexOf(q) !== -1) contains.push(c);
+    }
+    return sortSiparisCarilerByUsage(starts).concat(sortSiparisCarilerByUsage(contains));
+  }
+
+  function siparisCariDropdownList(query, isFocusOrClick) {
+    var q = normalizeCariUnvan(query);
+    var list = [];
+    if (isFocusOrClick || !q) {
+      list = siparisCariler.slice();
+    } else {
+      return siparisCariMatches(query).slice(0, 60);
+    }
+    return sortSiparisCarilerByUsage(list).slice(0, 60);
+  }
+
+  function siparisBayiUnvanFromBtn(btn) {
+    return btn ? String(btn.getAttribute('data-unvan') || '').trim() : '';
+  }
+
+  function renderSiparisBayiDd(isFocusOrClick) {
+    if (!siparisBayiDd || !siparisBayi) return;
+    if (typeof isFocusOrClick === 'boolean') siparisBayiDdMode = isFocusOrClick ? 'focus' : 'input';
+    var bayiTyped = siparisBayiDdMode === 'focus' ? siparisBayi.value : excelTypedValue(siparisBayi);
+    var matches = siparisCariDropdownList(bayiTyped, siparisBayiDdMode === 'focus');
+    if (!matches.length && siparisBayiDdMode !== 'focus') {
+      matches = siparisCariMatches(bayiTyped).slice(0, 60);
+    }
+    siparisBayiActiveIdx = -1;
+    if (!matches.length) {
+      closeSiparisBayiDd();
+      return;
+    }
+    siparisBayiDd.innerHTML = '';
+    matches.forEach(function (c, idx) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-idx', String(idx));
+      btn.setAttribute('data-unvan', c.unvan);
+      btn.innerHTML = '<span class="siparis-bayi-dd-name">' + escHtml(c.unvan) + '</span>' +
+        '<span class="siparis-bayi-dd-sub">' + escHtml(siparisCariSubline(c)) + '</span>';
+      btn.addEventListener('mousedown', function (ev) {
+        ev.preventDefault();
+        if (siparisBayiBlurTimer) {
+          clearTimeout(siparisBayiBlurTimer);
+          siparisBayiBlurTimer = null;
+        }
+        siparisBayi.value = c.unvan;
+        closeSiparisBayiDd();
+        if (siparisCesit) siparisCesit.focus();
+      });
+      siparisBayiDd.appendChild(btn);
+    });
+    siparisBayiDd.hidden = false;
+    placeSiparisBayiDd();
+  }
+
+  function loadSiparisBayiKaynak(done) {
+    var left = 2;
+    var errOut = null;
+    function step(err) {
+      if (err && !errOut) errOut = err;
+      left -= 1;
+      if (left <= 0 && done) done(errOut);
+    }
+    loadSiparisCariler(step);
+    loadSiparisCariUsage(function () { step(null); });
+  }
+
+  function cacheSiparisCariLocal(name) {
+    try {
+      var raw = JSON.parse(localStorage.getItem('iklim_cariler_excel_v1') || 'null');
+      if (!Array.isArray(raw)) return;
+      var norm = normalizeCariUnvan(name);
+      for (var i = 0; i < raw.length; i++) {
+        if (normalizeCariUnvan(raw[i] && (raw[i].name || raw[i].unvan)) === norm) return;
+      }
+      raw.push({ name: name, tel: '', vd: '', vkn: '', adres: '' });
+      localStorage.setItem('iklim_cariler_excel_v1', JSON.stringify(raw));
+    } catch (e) {}
+  }
+
+  function addSiparisCari(name) {
+    if (!supabase || !name || siparisCariAdding[name] || findSiparisCari(name)) return;
+    siparisCariAdding[name] = true;
+    supabase.from('cariler').insert({
+      unvan: name,
+      unvan_norm: name,
+      tel: '',
+      vd: '',
+      vkn: '',
+      adres: '',
+      ilce: '',
+      il: ''
+    }).then(function (res) {
+      siparisCariAdding[name] = false;
+      if (res.error) {
+        if (/duplicate|unique/i.test(res.error.message || '')) {
+          if (!findSiparisCari(name)) siparisCariler.push({ unvan: name, tel: '', vd: '', vkn: '', adres: '', ilce: '', il: '' });
+          return;
+        }
+        openModalUyari('Cari kaydedilemedi: ' + (res.error.message || ''));
+        return;
+      }
+      if (!findSiparisCari(name)) siparisCariler.push({ unvan: name, tel: '', vd: '', vkn: '', adres: '', ilce: '', il: '' });
+      cacheSiparisCariLocal(name);
+      logIslem('Cari eklendi', name);
+    });
+  }
+
+  function ensureSiparisBayiCari() {
+    if (!siparisBayi) return;
+    if (!modalSiparis || !modalSiparis.classList.contains('open')) return;
+    var name = normalizeCariUnvan(siparisBayi.value);
+    if (!name) return;
+    closeSiparisBayiDd();
+    siparisBayi.value = name;
+    if (!siparisCarilerLoaded) {
+      loadSiparisBayiKaynak(function (err) {
+        if (err) {
+          openModalUyari('Cari listesi okunamadı.');
+          return;
+        }
+        ensureSiparisBayiCari();
+      });
+      return;
+    }
+    if (findSiparisCari(name)) return;
+    if (siparisCariMatches(name).length) {
+      if (document.activeElement !== siparisBayi) siparisBayi.focus();
+      else renderSiparisBayiDd(false);
+      return;
+    }
+    if (siparisCariWarnedNorm !== name) {
+      siparisCariWarnedNorm = name;
+      openModalUyari('Bu cari listede yok. Adres, telefon ve TC/Vergi No almayı unutma.');
+    }
+    addSiparisCari(name);
+  }
+
+  var siparisDuzenleId = null;
+  var siparisModalBaslik = document.getElementById('siparis-modal-baslik');
+
+  function openModalSiparis() {
+    siparisDuzenleId = null;
+    if (siparisModalBaslik) siparisModalBaslik.textContent = 'SİPARİŞ FİŞİ';
+    yukleSiparisNo();
+    if (siparisTarih) siparisTarih.value = bugunIso();
+    if (siparisBayi) siparisBayi.value = '';
+    if (siparisCesit) { siparisCesit.value = ''; siparisCesitPrevLen = 0; }
+    if (siparisTeslimTarihi) siparisTeslimTarihi.value = gunSonraIso(35);
+    clearSiparisEkim();
+    if (siparisMiktar) siparisMiktar.value = '';
+    if (siparisFiyat) siparisFiyat.value = '1,80';
+    if (siparisCiftci) siparisCiftci.value = '';
+    if (siparisNotlar) siparisNotlar.value = '';
+    if (siparisKargo) siparisKargo.checked = false;
+    siparisCariWarnedNorm = '';
+    siparisNoOnaylandi = false;
+    closeSiparisBayiDd();
+    updateCesitDatalists();
+    siparisCariUsageLoaded = false;
+    loadSiparisBayiKaynak(function () {
+      if (modalSiparis && modalSiparis.classList.contains('open') && siparisBayi && document.activeElement === siparisBayi) {
+        renderSiparisBayiDd(true);
+      }
+    });
+    if (modalSiparis) {
+      modalSiparis.classList.add('open');
+      modalSiparis.setAttribute('aria-hidden', 'false');
+      if (siparisBayi) siparisBayi.focus();
+    }
+  }
+
+  function closeModalSiparis() {
+    if (siparisBayiBlurTimer) {
+      clearTimeout(siparisBayiBlurTimer);
+      siparisBayiBlurTimer = null;
+    }
+    closeSiparisBayiDd();
+    closeSiparisMiktarUyari(false);
+    siparisDuzenleId = null;
+    if (siparisModalBaslik) siparisModalBaslik.textContent = 'SİPARİŞ FİŞİ';
+    if (modalSiparis) {
+      modalSiparis.classList.remove('open');
+      modalSiparis.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  if (btnSiparis) btnSiparis.addEventListener('click', openModalSiparis);
+  document.querySelectorAll('[data-modal-close="siparis"]').forEach(function (btn) {
+    btn.addEventListener('click', closeModalSiparis);
+  });
+  if (siparisBayi) {
+    siparisBayi.addEventListener('focus', function () {
+      loadSiparisBayiKaynak(function (err) { if (!err) renderSiparisBayiDd(true); });
+    });
+    siparisBayi.addEventListener('click', function () {
+      loadSiparisBayiKaynak(function (err) { if (!err) renderSiparisBayiDd(true); });
+    });
+    siparisBayi.addEventListener('input', function (ev) {
+      var typed = siparisBayi.value;
+      loadSiparisBayiKaynak(function (err) {
+        if (err) return;
+        excelCompleteCariInput(siparisBayi, ev, typed);
+        renderSiparisBayiDd(false);
+      });
+    });
+    siparisBayi.addEventListener('blur', function () {
+      if (siparisBayiBlurTimer) clearTimeout(siparisBayiBlurTimer);
+      siparisBayiBlurTimer = setTimeout(function () {
+        siparisBayiBlurTimer = null;
+        closeSiparisBayiDd();
+        ensureSiparisBayiCari();
+      }, 140);
+    });
+    siparisBayi.addEventListener('keydown', function (e) {
+      var buttons = siparisBayiDd && !siparisBayiDd.hidden ? siparisBayiDd.querySelectorAll('button') : [];
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!buttons.length) return;
+        e.preventDefault();
+        if (e.key === 'ArrowDown') siparisBayiActiveIdx = Math.min(buttons.length - 1, siparisBayiActiveIdx + 1);
+        else siparisBayiActiveIdx = Math.max(0, siparisBayiActiveIdx < 0 ? 0 : siparisBayiActiveIdx - 1);
+        for (var i = 0; i < buttons.length; i++) buttons[i].classList.toggle('is-active', i === siparisBayiActiveIdx);
+        if (buttons[siparisBayiActiveIdx]) buttons[siparisBayiActiveIdx].scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      if (e.key === 'Escape') {
+        closeSiparisBayiDd();
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (buttons.length && siparisBayiActiveIdx >= 0 && buttons[siparisBayiActiveIdx]) {
+          siparisBayi.value = siparisBayiUnvanFromBtn(buttons[siparisBayiActiveIdx]);
+        } else if (buttons.length === 1) {
+          siparisBayi.value = siparisBayiUnvanFromBtn(buttons[0]);
+        }
+        closeSiparisBayiDd();
+        if (siparisCesit) siparisCesit.focus();
+      }
+    });
+  }
+  if (modalSiparis) {
+    modalSiparis.addEventListener('scroll', placeSiparisBayiDd, true);
+  }
+  window.addEventListener('resize', placeSiparisBayiDd);
+  if (siparisCesit) {
+    siparisCesit.addEventListener('focus', function () {
+      if (siparisBayiBlurTimer) {
+        clearTimeout(siparisBayiBlurTimer);
+        siparisBayiBlurTimer = null;
+      }
+      closeSiparisBayiDd();
+      ensureSiparisBayiCari();
+    });
+    siparisCesit.addEventListener('input', function (ev) {
+      excelCompleteCesitInput(siparisCesit, ev);
+      siparisCesitPrevLen = excelTypedValue(siparisCesit).length;
+      fillSiparisEkim();
+    });
+    siparisCesit.addEventListener('change', fillSiparisEkim);
+    siparisCesit.addEventListener('blur', fillSiparisEkim);
+  }
+  if (siparisTeslimTarihi) {
+    siparisTeslimTarihi.addEventListener('change', fillSiparisEkim);
+    siparisTeslimTarihi.addEventListener('input', fillSiparisEkim);
+    siparisTeslimTarihi.addEventListener('blur', fillSiparisEkim);
+  }
+  if (modalSiparis) {
+    modalSiparis.addEventListener('click', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('.siparis-gun-hafta')) {
+        ev.preventDefault();
+        openYetistirmeForSiparisHafta();
+      }
+    });
+  }
+  onEnterGoNext(siparisNo, siparisTarih);
+  onEnterGoNext(siparisTarih, siparisBayi);
+  onEnterGoNext(siparisCesit, siparisTeslimTarihi);
+  onEnterGoNext(siparisTeslimTarihi, siparisMiktar);
+  onEnterGoNext(siparisFiyat, siparisCiftci);
+  onEnterGoNext(siparisCiftci, siparisNotlar);
+  onEnterGoNext(siparisNotlar, document.getElementById('btn-siparis-onay'));
+  var SIPARIS_MIKTAR_KAT = 300;
+  var modalSiparisMiktarUyari = document.getElementById('modal-siparis-miktar-uyari');
+  var siparisMiktarUyariMesaj = document.getElementById('modal-siparis-miktar-uyari-mesaj');
+  var siparisMiktarSecenekAlt = document.getElementById('siparis-miktar-secenek-alt');
+  var siparisMiktarSecenekUst = document.getElementById('siparis-miktar-secenek-ust');
+  var btnSiparisMiktarUyariTamam = document.getElementById('btn-siparis-miktar-uyari-tamam');
+  var miktarUyariKaynak = null;
+  var miktarUyariSonraki = null;
+
+  function siparisMiktarGecerli(n) {
+    return n != null && n >= SIPARIS_MIKTAR_KAT && n % SIPARIS_MIKTAR_KAT === 0;
+  }
+
+  function siparisMiktarOneriler(n) {
+    var alt = Math.floor(n / SIPARIS_MIKTAR_KAT) * SIPARIS_MIKTAR_KAT;
+    var ust = Math.ceil(n / SIPARIS_MIKTAR_KAT) * SIPARIS_MIKTAR_KAT;
+    if (alt < SIPARIS_MIKTAR_KAT) alt = 0;
+    if (ust < SIPARIS_MIKTAR_KAT) ust = SIPARIS_MIKTAR_KAT;
+    return { alt: alt, ust: ust };
+  }
+
+  function closeSiparisMiktarUyari(focusField) {
+    if (modalSiparisMiktarUyari) {
+      modalSiparisMiktarUyari.classList.remove('open');
+      modalSiparisMiktarUyari.setAttribute('aria-hidden', 'true');
+    }
+    if (focusField && miktarUyariKaynak) miktarUyariKaynak.focus();
+  }
+
+  function setSiparisMiktarSecenek(btn, value) {
+    if (!btn) return;
+    if (value >= SIPARIS_MIKTAR_KAT) {
+      btn.hidden = false;
+      btn.textContent = formatNum(value);
+      btn.setAttribute('data-miktar', String(value));
+    } else {
+      btn.hidden = true;
+      btn.textContent = '';
+      btn.removeAttribute('data-miktar');
+    }
+  }
+
+  function openSiparisMiktarUyari(n) {
+    miktarUyariKaynak = siparisMiktar;
+    miktarUyariSonraki = siparisFiyat;
+    if (siparisMiktarUyariMesaj) siparisMiktarUyariMesaj.textContent = 'Sipariş 300 ve katları şeklinde olmak zorundadır.';
+    var oneri = siparisMiktarOneriler(n);
+    setSiparisMiktarSecenek(siparisMiktarSecenekAlt, oneri.alt);
+    setSiparisMiktarSecenek(siparisMiktarSecenekUst, oneri.ust);
+    if (modalSiparisMiktarUyari) {
+      modalSiparisMiktarUyari.classList.add('open');
+      modalSiparisMiktarUyari.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  function openSatMiktarUyari(n) {
+    miktarUyariKaynak = satMiktar;
+    miktarUyariSonraki = satNotlar;
+    if (siparisMiktarUyariMesaj) siparisMiktarUyariMesaj.textContent = 'Satış 300 ve katları şeklinde olmak zorundadır.';
+    var oneri = siparisMiktarOneriler(n);
+    setSiparisMiktarSecenek(siparisMiktarSecenekAlt, oneri.alt);
+    setSiparisMiktarSecenek(siparisMiktarSecenekUst, oneri.ust);
+    if (modalSiparisMiktarUyari) {
+      modalSiparisMiktarUyari.classList.add('open');
+      modalSiparisMiktarUyari.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  function satMiktarKontrol() {
+    var miktar = parseMiktar(satMiktar && satMiktar.value);
+    if (miktar === null) return true;
+    if (siparisMiktarGecerli(miktar)) return true;
+    openSatMiktarUyari(miktar);
+    return false;
+  }
+
+  function siparisMiktarKontrol() {
+    var miktar = parseMiktar(siparisMiktar && siparisMiktar.value);
+    if (miktar === null) return true;
+    if (siparisMiktarGecerli(miktar)) return true;
+    openSiparisMiktarUyari(miktar);
+    return false;
+  }
+
+  function applySiparisMiktarSecenek(btn) {
+    var n = btn ? parseInt(btn.getAttribute('data-miktar') || '', 10) : NaN;
+    if (!miktarUyariKaynak || isNaN(n) || n < SIPARIS_MIKTAR_KAT) return;
+    miktarUyariKaynak.value = formatMiktarBinlik(String(n));
+    closeSiparisMiktarUyari(false);
+    if (miktarUyariSonraki) miktarUyariSonraki.focus();
+  }
+
+  if (siparisMiktar) {
+    siparisMiktar.addEventListener('input', function () {
+      this.value = formatMiktarBinlik(this.value);
+    });
+    siparisMiktar.addEventListener('blur', function () {
+      if (!modalSiparis || !modalSiparis.classList.contains('open')) return;
+      if (modalSiparisMiktarUyari && modalSiparisMiktarUyari.classList.contains('open')) return;
+      siparisMiktarKontrol();
+    });
+    siparisMiktar.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (!siparisMiktarKontrol()) return;
+      if (siparisFiyat) siparisFiyat.focus();
+    });
+  }
+  if (siparisMiktarSecenekAlt) {
+    siparisMiktarSecenekAlt.addEventListener('click', function () {
+      applySiparisMiktarSecenek(siparisMiktarSecenekAlt);
+    });
+  }
+  if (siparisMiktarSecenekUst) {
+    siparisMiktarSecenekUst.addEventListener('click', function () {
+      applySiparisMiktarSecenek(siparisMiktarSecenekUst);
+    });
+  }
+  if (btnSiparisMiktarUyariTamam) {
+    btnSiparisMiktarUyariTamam.addEventListener('click', function () {
+      closeSiparisMiktarUyari(true);
+    });
+  }
+  document.querySelectorAll('[data-modal-close="siparis-miktar-uyari"]').forEach(function (btn) {
+    if (btn === btnSiparisMiktarUyariTamam) return;
+    btn.addEventListener('click', function () {
+      closeSiparisMiktarUyari(true);
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!modalSiparisMiktarUyari || !modalSiparisMiktarUyari.classList.contains('open')) return;
+    e.preventDefault();
+    closeSiparisMiktarUyari(true);
+  });
+  if (siparisFiyat) {
+    siparisFiyat.addEventListener('input', function () {
+      this.value = formatSiparisFiyat(this.value);
+    });
+  }
+  var btnSiparisOnay = document.getElementById('btn-siparis-onay');
+  if (btnSiparisOnay) {
+    btnSiparisOnay.addEventListener('click', function () {
+      var sipNo = (siparisNo && siparisNo.value || '').trim();
+      var tarih = (siparisTarih && siparisTarih.value || '').trim();
+      var bayi = (siparisBayi && siparisBayi.value || '').trim();
+      var cesit = canonicalizeCesitAd(siparisCesit && siparisCesit.value);
+      var teslimTarihi = (siparisTeslimTarihi && siparisTeslimTarihi.value || '').trim();
+      var miktar = parseMiktar(siparisMiktar && siparisMiktar.value);
+      if (!sipNo) {
+        openModalUyari('Sipariş no giriniz.');
+        return;
+      }
+      if (!tarih) {
+        openModalUyari('Tarih giriniz.');
+        if (siparisTarih) siparisTarih.focus();
+        return;
+      }
+      if (!bayi) {
+        openModalUyari('Bayi adı giriniz.');
+        if (siparisBayi) siparisBayi.focus();
+        return;
+      }
+      if (!cesit) {
+        openModalUyari('Çeşit giriniz.');
+        if (siparisCesit) siparisCesit.focus();
+        return;
+      }
+      if (!teslimTarihi) {
+        openModalUyari('Teslim tarihi giriniz.');
+        if (siparisTeslimTarihi) siparisTeslimTarihi.focus();
+        return;
+      }
+      if (miktar === null || miktar < 1) {
+        openModalUyari('Miktar 1 veya daha fazla olmalıdır.');
+        if (siparisMiktar) siparisMiktar.focus();
+        return;
+      }
+      if (!siparisMiktarGecerli(miktar)) {
+        openSiparisMiktarUyari(miktar);
+        if (siparisMiktar) siparisMiktar.focus();
+        return;
+      }
+      var sipNoSayi = siparisNoSayi(sipNo);
+      if (!sipNoSayi) {
+        openModalUyari('Sipariş no giriniz.');
+        if (siparisNo) siparisNo.focus();
+        return;
+      }
+      if (!supabase) {
+        openModalUyari('Sipariş kaydedilemedi. Veritabanı bağlantısı yok.');
+        return;
+      }
+      var fiyat = parseSiparisFiyat(siparisFiyat && siparisFiyat.value);
+      var ekimTarihi = (siparisEkimTarihi && siparisEkimTarihi.value || '').trim() || null;
+      var gunSayisi = siparisNoSayi(siparisGun && siparisGun.value) || null;
+      var ciftci = (siparisCiftci && siparisCiftci.value || '').trim() || null;
+      var notlar = (siparisNotlar && siparisNotlar.value || '').trim() || null;
+      var kargo = !!(siparisKargo && siparisKargo.checked);
+      var unlock = submitLock(btnSiparisOnay);
+      var payload = {
+        siparis_no: sipNoSayi,
+        tarih: tarih,
+        bayi: bayi,
+        cesit: cesit,
+        teslim_tarihi: teslimTarihi,
+        ekim_tarihi: ekimTarihi,
+        gun_sayisi: gunSayisi,
+        miktar: miktar,
+        fiyat: fiyat,
+        ciftci: ciftci,
+        notlar: notlar,
+        kargo: kargo
+      };
+      var duzenleme = !!siparisDuzenleId;
+      function siparisKaydiBitti() {
+        if (!duzenleme) {
+          kaydetSiparisNo(sipNoSayi);
+          siparisNoOnaylandi = true;
+        }
+        bumpSiparisCariUsage(bayi);
+        logIslem(duzenleme ? 'Sipariş değiştir' : 'Sipariş', joinLogDetay([
+          'No ' + sipNoSayi,
+          bayi,
+          cesit,
+          logSayi(miktar)
+        ]));
+        ensureSiparisBayiCari();
+        closeModalSiparis();
+        kontrolSiparisEkim();
+        if (modalSiparisler && modalSiparisler.classList.contains('open')) yukleSiparislerListe();
+      }
+      function siparisKaydet() {
+        var kaydet = siparisDuzenleId
+          ? supabase.from('siparisler').update(payload).eq('id', siparisDuzenleId)
+          : supabase.from('siparisler').insert(payload);
+        return kaydet.then(function (res) {
+          if (res.error) {
+            if (/duplicate|unique|siparis_no/i.test(res.error.message || '')) {
+              openModalUyari('Bu sipariş no zaten kayıtlı.');
+              if (siparisNo) siparisNo.focus();
+              return;
+            }
+            openModalUyari((duzenleme ? 'Sipariş değiştirilemedi: ' : 'Sipariş kaydedilemedi: ') + supabaseErrorMsg(res.error));
+            return;
+          }
+          siparisKaydiBitti();
+        });
+      }
+      siparisKaydet().then(unlock, unlock);
+    });
+  }
+
+  var btnEkim = document.getElementById('btn-ekim');
+  var btnEkimSayi = document.getElementById('btn-ekim-sayi');
+  var modalEkim = document.getElementById('modal-ekim');
+  var ekimOzet = document.getElementById('ekim-ozet');
+  var ekimListBody = document.getElementById('ekim-list-body');
+  var siparisEkimCache = [];
+
+  function ekimEsc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function siparisEkimGunFarki(ekimIso) {
+    var ekim = parseIsoDateLocal(ekimIso);
+    var bugun = parseIsoDateLocal(bugunIso());
+    if (!ekim || !bugun) return null;
+    return Math.round((ekim.getTime() - bugun.getTime()) / 86400000);
+  }
+
+  function siparisEkimGrubu(diff) {
+    if (diff == null) return null;
+    if (diff < 0) return 'gecen';
+    if (diff <= 1) return 'gun1';
+    if (diff <= 3) return 'gun3';
+    if (diff <= 7) return 'hafta1';
+    return null;
+  }
+
+  function siparisViyolYazi(miktar) {
+    var n = Number(miktar);
+    if (!isFinite(n) || n <= 0) return '—';
+    return formatNum(n / 300);
+  }
+
+  function ekimKalanYazi(diff) {
+    if (diff == null) return '—';
+    if (diff < 0) return Math.abs(diff) + ' gün geçti';
+    if (diff === 0) return 'Bugün';
+    if (diff === 1) return '1 gün';
+    return diff + ' gün';
+  }
+
+  function siparisEkimGruplari(list) {
+    var gruplar = { gecen: [], gun1: [], gun3: [], hafta1: [], sonra: [] };
+    var tarihsiz = 0;
+    (list || []).forEach(function (r) {
+      var ekim = toSortableIsoDate(r && r.ekim_tarihi);
+      if (!ekim) {
+        tarihsiz += 1;
+        return;
+      }
+      var diff = siparisEkimGunFarki(ekim);
+      var grup = siparisEkimGrubu(diff) || 'sonra';
+      gruplar[grup].push({ row: r, ekim: ekim, diff: diff });
+    });
+    ['gecen', 'gun1', 'gun3', 'hafta1', 'sonra'].forEach(function (key) {
+      gruplar[key].sort(function (a, b) {
+        if (a.ekim !== b.ekim) return a.ekim < b.ekim ? -1 : 1;
+        return (Number(a.row.siparis_no) || 0) - (Number(b.row.siparis_no) || 0);
+      });
+    });
+    return { gruplar: gruplar, sonra: gruplar.sonra.length, tarihsiz: tarihsiz };
+  }
+
+  function siparisEkimYakinSayisi(sonuc) {
+    var g = sonuc.gruplar;
+    return g.gecen.length + g.gun1.length + g.gun3.length + g.hafta1.length;
+  }
+
+  function guncelleEkimButon(sonuc) {
+    if (!btnEkim || !btnEkimSayi) return;
+    var n = sonuc ? siparisEkimYakinSayisi(sonuc) : 0;
+    var gecen = sonuc ? sonuc.gruplar.gecen.length : 0;
+    btnEkim.classList.toggle('has-gecen', gecen > 0);
+    if (n > 0) {
+      btnEkimSayi.hidden = false;
+      btnEkimSayi.textContent = String(n);
+      btnEkim.setAttribute('aria-label', 'Ekim, ' + n + ' sipariş');
+    } else {
+      btnEkimSayi.hidden = true;
+      btnEkimSayi.textContent = '';
+      btnEkim.setAttribute('aria-label', 'Ekim');
+    }
+  }
+
+  function renderEkimGrup(baslik, key, items) {
+    if (!items.length) return '';
+    var html = '<section class="ekim-grup ekim-grup-' + key + '"><h4>' + baslik + ' (' + items.length + ')</h4>';
+    html += '<table class="panel-table"><thead><tr>' +
+      '<th class="ekim-sec"><input type="checkbox" class="ekim-sec-grup" aria-label="' + ekimEsc(baslik) + ' tümünü seç" /></th>' +
+      '<th>Sip. no</th><th>Bayi</th><th>Çeşit</th><th>Ekim tarihi</th><th>Kalan</th><th>Teslim tarihi</th><th>Miktar</th><th>Viyol</th>' +
+      '</tr></thead><tbody>';
+    items.forEach(function (item) {
+      var r = item.row;
+      html += '<tr>' +
+        '<td class="ekim-sec"><input type="checkbox" class="ekim-sec-row" data-id="' + ekimEsc(r.id) + '" aria-label="Sipariş ' + ekimEsc(r.siparis_no) + '" /></td>' +
+        '<td class="px-4 py-2">' + ekimEsc(r.siparis_no) + '</td>' +
+        '<td class="px-4 py-2">' + ekimEsc(r.bayi || '—') + '</td>' +
+        '<td class="px-4 py-2">' + ekimEsc(canonicalizeCesitAd(r.cesit) || r.cesit || '—') + '</td>' +
+        '<td class="px-4 py-2">' + ekimEsc(formatDate(item.ekim)) + '</td>' +
+        '<td class="px-4 py-2">' + ekimEsc(ekimKalanYazi(item.diff)) + '</td>' +
+        '<td class="px-4 py-2">' + ekimEsc(formatDate(r.teslim_tarihi)) + '</td>' +
+        '<td class="px-4 py-2">' + ekimEsc(formatNum(r.miktar)) + '</td>' +
+        '<td class="px-4 py-2">' + ekimEsc(siparisViyolYazi(r.miktar)) + '</td>' +
+        '</tr>';
+    });
+    html += '</tbody></table></section>';
+    return html;
+  }
+
+  function renderSiparisEkimListe(list) {
+    var sonuc = siparisEkimGruplari(list);
+    guncelleEkimButon(sonuc);
+    if (!ekimListBody) return sonuc;
+    var yakin = siparisEkimYakinSayisi(sonuc);
+    if (ekimOzet) {
+      ekimOzet.textContent = yakin
+        ? 'Ekimi yaklaşan ' + yakin + ' sipariş var.'
+        : 'Ekimi yaklaşan sipariş yok.';
+    }
+    var html = '';
+    html += renderEkimGrup('Ekimi geçenler', 'gecen', sonuc.gruplar.gecen);
+    html += renderEkimGrup('1 gün kalanlar', 'gun1', sonuc.gruplar.gun1);
+    html += renderEkimGrup('3 gün kalanlar', 'gun3', sonuc.gruplar.gun3);
+    html += renderEkimGrup('1 hafta kalanlar', 'hafta1', sonuc.gruplar.hafta1);
+    html += renderEkimGrup('1 haftadan sonra', 'sonra', sonuc.gruplar.sonra);
+    if (!html) html = '<p class="ekim-bos">Kayıt yok</p>';
+    if (sonuc.tarihsiz) html += '<p class="ekim-not">Ekim tarihi olmayan ' + sonuc.tarihsiz + ' sipariş var.</p>';
+    ekimListBody.innerHTML = html;
+    return sonuc;
+  }
+
+  function yukleSiparisEkim(sonra) {
+    if (!supabase) {
+      if (ekimOzet) ekimOzet.textContent = 'Veritabanı bağlantısı yok.';
+      if (ekimListBody) ekimListBody.innerHTML = '';
+      if (sonra) sonra(null);
+      return;
+    }
+    function ekimSiparisleriGeldi(res) {
+      if (res.error) {
+        if (ekimOzet) ekimOzet.textContent = 'Siparişler okunamadı: ' + supabaseErrorMsg(res.error);
+        if (ekimListBody) ekimListBody.innerHTML = '';
+        if (sonra) sonra(null);
+        return;
+      }
+      siparisEkimCache = res.data || [];
+      var sonuc = renderSiparisEkimListe(siparisEkimCache);
+      if (sonra) sonra(sonuc);
+    }
+    supabase.from('siparisler').select('id,siparis_no,bayi,cesit,ekim_tarihi,teslim_tarihi,miktar,notlar,kargo').order('ekim_tarihi', { ascending: true }).then(ekimSiparisleriGeldi);
+  }
+
+  function kontrolSiparisEkim() {
+    yukleSiparisEkim();
+  }
+
+  var modalEkimDikkat = document.getElementById('modal-ekim-dikkat');
+  var ekimDikkatListe = document.getElementById('ekim-dikkat-liste');
+  var ekimDikkatAcilistaGosterildi = false;
+
+  function siparisEkimIkiGunKalanlar(list) {
+    var items = [];
+    (list || []).forEach(function (r) {
+      var ekim = toSortableIsoDate(r && r.ekim_tarihi);
+      if (!ekim) return;
+      if (siparisEkimGunFarki(ekim) !== 2) return;
+      items.push({ row: r, ekim: ekim });
+    });
+    items.sort(function (a, b) {
+      return (Number(a.row.siparis_no) || 0) - (Number(b.row.siparis_no) || 0);
+    });
+    return items;
+  }
+
+  function closeModalEkimDikkat() {
+    if (!modalEkimDikkat) return;
+    modalEkimDikkat.classList.remove('open');
+    modalEkimDikkat.setAttribute('aria-hidden', 'true');
+  }
+
+  function gosterEkimIkiGunUyarisi() {
+    if (ekimDikkatAcilistaGosterildi) return;
+    var items = siparisEkimIkiGunKalanlar(siparisEkimCache);
+    if (!items.length || !modalEkimDikkat) return;
+    ekimDikkatAcilistaGosterildi = true;
+    if (ekimDikkatListe) {
+      ekimDikkatListe.innerHTML = items.map(function (item) {
+        var r = item.row;
+        return '<li>Sip. ' + ekimEsc(r.siparis_no) + ' · ' + ekimEsc(r.bayi || '—') + ' · ' +
+          ekimEsc(canonicalizeCesitAd(r.cesit) || r.cesit || '—') + '<br>Ekim ' + ekimEsc(formatDate(item.ekim)) +
+          ' · ' + ekimEsc(formatNum(r.miktar)) + '</li>';
+      }).join('');
+    }
+    modalEkimDikkat.classList.add('open');
+    modalEkimDikkat.setAttribute('aria-hidden', 'false');
+  }
+
+  var modalEkimKontrol = document.getElementById('modal-ekim-kontrol');
+  var ekimKontrolAcilistaGosterildi = false;
+
+  function closeModalEkimKontrol() {
+    if (!modalEkimKontrol) return;
+    modalEkimKontrol.classList.remove('open');
+    modalEkimKontrol.setAttribute('aria-hidden', 'true');
+  }
+
+  function gosterEkimKontrolUyarisi(sonuc) {
+    if (ekimKontrolAcilistaGosterildi) return;
+    if (!sonuc || !modalEkimKontrol) return;
+    if (siparisEkimYakinSayisi(sonuc) <= 0) return;
+    if (siparisEkimIkiGunKalanlar(siparisEkimCache).length) return;
+    ekimKontrolAcilistaGosterildi = true;
+    modalEkimKontrol.classList.add('open');
+    modalEkimKontrol.setAttribute('aria-hidden', 'false');
+  }
+
+  function kontrolSiparisEkimAcilis() {
+    yukleSiparisEkim(function (sonuc) {
+      gosterEkimIkiGunUyarisi();
+      gosterEkimKontrolUyarisi(sonuc);
+    });
+  }
+
+  document.querySelectorAll('[data-modal-close="ekim-dikkat"]').forEach(function (btn) {
+    btn.addEventListener('click', closeModalEkimDikkat);
+  });
+  document.querySelectorAll('[data-modal-close="ekim-kontrol"]').forEach(function (btn) {
+    btn.addEventListener('click', closeModalEkimKontrol);
+  });
+  var btnEkimKontrolTamam = document.getElementById('btn-ekim-kontrol-tamam');
+  if (btnEkimKontrolTamam) {
+    btnEkimKontrolTamam.addEventListener('click', function () {
+      closeModalEkimKontrol();
+      openModalEkim();
+    });
+  }
+
+  function openModalEkim() {
+    if (!modalEkim) return;
+    if (ekimOzet) ekimOzet.textContent = 'Siparişlerin ekim tarihleri kontrol ediliyor.';
+    if (ekimListBody) ekimListBody.innerHTML = '';
+    modalEkim.classList.add('open');
+    modalEkim.setAttribute('aria-hidden', 'false');
+    yukleSiparisEkim();
+  }
+
+  function closeModalEkim() {
+    if (!modalEkim) return;
+    modalEkim.classList.remove('open');
+    modalEkim.setAttribute('aria-hidden', 'true');
+  }
+
+  function guncelleEkimSecim() {
+    if (!ekimListBody) return;
+    ekimListBody.querySelectorAll('.ekim-grup').forEach(function (grup) {
+      var all = grup.querySelector('.ekim-sec-grup');
+      var boxes = grup.querySelectorAll('.ekim-sec-row');
+      var checked = grup.querySelectorAll('.ekim-sec-row:checked');
+      if (all) all.checked = boxes.length > 0 && checked.length === boxes.length;
+    });
+  }
+
+  var btnEkimYap = document.getElementById('btn-ekim-yap');
+  var modalEkimYap = document.getElementById('modal-ekim-yap');
+  var ekimYapOzet = document.getElementById('ekim-yap-ozet');
+  var ekimYapTarih = document.getElementById('ekim-yap-tarih');
+  var ekimYapNo = document.getElementById('ekim-yap-no');
+  var btnEkimYapOnay = document.getElementById('btn-ekim-yap-onay');
+  var ekimYapSecilen = [];
+  var ekimYapNoElle = false;
+  var ekimYapMenuNo = 0;
+
+  function seciliEkimSiparisler() {
+    if (!ekimListBody) return [];
+    var ids = [];
+    ekimListBody.querySelectorAll('.ekim-sec-row:checked').forEach(function (cb) {
+      var id = cb.getAttribute('data-id');
+      if (id) ids.push(id);
+    });
+    return siparisEkimCache.filter(function (r) { return ids.indexOf(String(r.id)) !== -1; });
+  }
+
+  function ekimYapOrtakTarih(rows) {
+    var tarih = '';
+    for (var i = 0; i < rows.length; i++) {
+      var iso = toIsoDate(rows[i].ekim_tarihi) || '';
+      if (!iso) return '';
+      if (!tarih) tarih = iso;
+      else if (tarih !== iso) return '';
+    }
+    return tarih;
+  }
+
+  function ekimYapOrtakCesit(rows) {
+    var cesit = '';
+    for (var i = 0; i < rows.length; i++) {
+      var ad = canonicalizeCesitAd(rows[i].cesit) || rows[i].cesit || '';
+      if (!ad) return '';
+      if (!cesit) cesit = ad;
+      else if (!cesitAdEsit(cesit, ad)) return '';
+    }
+    return cesit;
+  }
+
+  function doldurEkimYapNo() {
+    if (!ekimYapNo || ekimYapNoElle || !supabase) return;
+    var tarih = (ekimYapTarih && ekimYapTarih.value || '').trim();
+    var cesit = ekimYapOrtakCesit(ekimYapSecilen);
+    if (!tarih || !cesit) {
+      ekimYapNo.value = '';
+      return;
+    }
+    supabase.from('fide_stok').select('cesit,ekim_tarihi,ekim_no').eq('ekim_tarihi', tarih).is('deleted_at', null).then(function (res) {
+      if (ekimYapNoElle) return;
+      if ((ekimYapTarih && ekimYapTarih.value || '').trim() !== tarih) return;
+      var bulunan = '';
+      (res.data || []).forEach(function (r) {
+        if (!cesitAdEsit(r.cesit, cesit)) return;
+        var no = parseEkimNo(r.ekim_no);
+        if (no && !bulunan) bulunan = no;
+        else if (no && bulunan && bulunan !== no) bulunan = '';
+      });
+      ekimYapNo.value = bulunan;
+    });
+  }
+
+  function doldurEkimYapTarihMenu() {
+    if (!ekimYapTarih) return;
+    var token = ++ekimYapMenuNo;
+    var istenen = ekimYapOrtakTarih(ekimYapSecilen);
+    var tarihler = {};
+    var haftaBas = gunSonraIso(-7);
+    var bugun = bugunIso();
+    function yaz() {
+      if (token !== ekimYapMenuNo || !ekimYapTarih) return;
+      var list = Object.keys(tarihler).sort();
+      ekimYapTarih.innerHTML = '<option value="">Seçin...</option>';
+      list.forEach(function (iso) {
+        var opt = document.createElement('option');
+        opt.value = iso;
+        opt.textContent = formatDate(iso);
+        ekimYapTarih.appendChild(opt);
+      });
+      ekimYapTarih.value = (istenen && tarihler[istenen]) ? istenen : '';
+      doldurEkimYapNo();
+    }
+    if (!supabase) {
+      yaz();
+      return;
+    }
+    supabase.from('fide_stok').select('cesit,ekim_tarihi').is('deleted_at', null).then(function (res) {
+      if (token !== ekimYapMenuNo) return;
+      (res.data || []).forEach(function (r) {
+        var uygun = false;
+        for (var i = 0; i < ekimYapSecilen.length; i++) {
+          var ad = canonicalizeCesitAd(ekimYapSecilen[i].cesit) || ekimYapSecilen[i].cesit || '';
+          if (ad && cesitAdEsit(r.cesit, ad)) { uygun = true; break; }
+        }
+        if (!uygun) return;
+        var iso = toIsoDate(r.ekim_tarihi) || toSortableIsoDate(r.ekim_tarihi);
+        if (iso && iso >= haftaBas && iso <= bugun) tarihler[iso] = true;
+      });
+      yaz();
+    });
+  }
+
+  function closeModalEkimYap() {
+    ekimYapSecilen = [];
+    ekimYapNoElle = false;
+    ekimYapMenuNo += 1;
+    if (!modalEkimYap) return;
+    modalEkimYap.classList.remove('open');
+    modalEkimYap.setAttribute('aria-hidden', 'true');
+  }
+
+  function openModalEkimYap() {
+    var secilen = seciliEkimSiparisler();
+    if (!secilen.length) {
+      openModalUyari('Ekilecek sipariş seçiniz.');
+      return;
+    }
+    ekimYapSecilen = secilen;
+    ekimYapNoElle = false;
+    if (ekimYapOzet) {
+      ekimYapOzet.textContent = secilen.map(function (r) {
+        return 'Sip. ' + r.siparis_no + ' · ' + (r.bayi || '—') + ' · ' + formatNum(r.miktar);
+      }).join(' | ');
+    }
+    if (ekimYapTarih) {
+      ekimYapTarih.innerHTML = '<option value="">Seçin...</option>';
+      ekimYapTarih.value = '';
+    }
+    if (ekimYapNo) ekimYapNo.value = '';
+    if (modalEkimYap) {
+      modalEkimYap.classList.add('open');
+      modalEkimYap.setAttribute('aria-hidden', 'false');
+    }
+    doldurEkimYapTarihMenu();
+    if (ekimYapTarih) ekimYapTarih.focus();
+  }
+
+  if (btnEkim) btnEkim.addEventListener('click', openModalEkim);
+  document.querySelectorAll('[data-modal-close="ekim"]').forEach(function (btn) {
+    btn.addEventListener('click', closeModalEkim);
+  });
+  if (btnEkimYap) btnEkimYap.addEventListener('click', openModalEkimYap);
+  if (ekimYapTarih) ekimYapTarih.addEventListener('change', function () {
+    ekimYapNoElle = false;
+    doldurEkimYapNo();
+  });
+  if (ekimYapNo) ekimYapNo.addEventListener('input', function () {
+    ekimYapNoElle = true;
+  });
+  function ekimYapGrupBul(stokRows, cesit, ekimNo) {
+    var ad = canonicalizeCesitAd(cesit) || cesit || '';
+    var aday = (stokRows || []).filter(function (r) {
+      if (!ad || !cesitAdEsit(r.cesit, ad)) return false;
+      if (!ekimNo) return true;
+      return parseEkimNo(r.ekim_no) === ekimNo;
+    });
+    if (aday.length === 1) return { row: aday[0] };
+    if (!aday.length) {
+      return { hata: ekimNo ? 'Bu ekim no ile ekim bulunamadı.' : 'Bu tarihte ekim bulunamadı.' };
+    }
+    return { hata: 'Bu tarihte birden fazla ekim var. Ekim no giriniz.' };
+  }
+
+  function ekimYapSatisaDonustur(isler) {
+    var i = 0;
+    var yapilan = 0;
+    function bitti(hata) {
+      if (btnEkimYapOnay) {
+        btnEkimYapOnay.disabled = false;
+        btnEkimYapOnay.removeAttribute('aria-busy');
+      }
+      if (yapilan) {
+        closeModalEkimYap();
+        kontrolSiparisEkim();
+        if (modalSiparisler && modalSiparisler.classList.contains('open')) yukleSiparislerListe();
+        loadStok();
+      }
+      if (hata) openModalUyari(hata);
+    }
+    function sonraki() {
+      if (i >= isler.length) {
+        bitti();
+        return;
+      }
+      var is = isler[i++];
+      var sip = is.siparis;
+      var stokId = is.stok.id;
+      var musteri = String(sip.bayi || '').trim();
+      var teslimTarihi = toIsoDate(sip.teslim_tarihi);
+      var miktar = Number(sip.miktar) || 0;
+      var notlar = String(sip.notlar || '').trim() || null;
+      var kargo = !!sip.kargo;
+      var satOk = false;
+      var extraOnce = null;
+      var extraSonra = null;
+      supabase.from('satislar').insert({
+        fide_id: stokId,
+        musteri_adi: musteri,
+        teslim_tarihi: teslimTarihi,
+        miktar: miktar,
+        satis_tarihi: new Date().toISOString(),
+        notlar: notlar,
+        kargo: kargo
+      }).then(function (res) {
+        if (res.error) {
+          bitti('Satış kaydedilemedi: ' + supabaseErrorMsg(res.error));
+          return null;
+        }
+        satOk = true;
+        return supabase.from('fide_stok').select('extra_fide').eq('id', stokId).maybeSingle();
+      }).then(function (r) {
+        if (!satOk) return null;
+        if (!r || !r.data) {
+          yapilan += 1;
+          bitti('Satış kaydedildi ama stok okunamadı. Stoku kontrol edin.');
+          return null;
+        }
+        var extra = (r.data.extra_fide != null ? Number(r.data.extra_fide) : 0);
+        if (isNaN(extra)) extra = 0;
+        extraOnce = extra;
+        extraSonra = extra - miktar;
+        return supabase.from('fide_stok').update({ extra_fide: extraSonra }).eq('id', stokId);
+      }).then(function (upd) {
+        if (!upd) return null;
+        if (upd.error) {
+          yapilan += 1;
+          bitti('Satış kaydedildi ama stok düşülemedi: ' + supabaseErrorMsg(upd.error));
+          return null;
+        }
+        logIslem('Satış', joinLogDetay([
+          stokLogLabel(is.stok),
+          musteri,
+          logOk(extraOnce, extraSonra)
+        ]));
+        markStokHareket(stokId);
+        return supabase.from('siparisler').delete().eq('id', sip.id);
+      }).then(function (sil) {
+        if (!sil) return;
+        if (sil.error) {
+          yapilan += 1;
+          bitti('Satış kaydedildi ama sipariş silinemedi: ' + supabaseErrorMsg(sil.error));
+          return;
+        }
+        yapilan += 1;
+        sonraki();
+      }).catch(function () {
+        bitti('Satış kaydedilemedi.');
+      });
+    }
+    if (btnEkimYapOnay) {
+      btnEkimYapOnay.disabled = true;
+      btnEkimYapOnay.setAttribute('aria-busy', 'true');
+    }
+    sonraki();
+  }
+
+  if (btnEkimYapOnay) btnEkimYapOnay.addEventListener('click', function () {
+    var tarih = (ekimYapTarih && ekimYapTarih.value || '').trim();
+    if (!tarih) {
+      openModalUyari('Ekim tarihi seçiniz.');
+      if (ekimYapTarih) ekimYapTarih.focus();
+      return;
+    }
+    if (!ekimYapSecilen.length) {
+      openModalUyari('Ekilecek sipariş seçiniz.');
+      return;
+    }
+    if (!supabase) {
+      openModalUyari('Satış kaydedilemedi. Veritabanı bağlantısı yok.');
+      return;
+    }
+    var ekimNo = parseEkimNo(ekimYapNo && ekimYapNo.value);
+    var ids = ekimYapSecilen.map(function (r) { return r.id; });
+    var unlock = submitLock(btnEkimYapOnay);
+    supabase.from('siparisler').select('id,siparis_no,bayi,cesit,teslim_tarihi,miktar,notlar,kargo').in('id', ids).then(function (sipRes) {
+      if (sipRes.error) {
+        unlock();
+        openModalUyari('Siparişler okunamadı: ' + supabaseErrorMsg(sipRes.error));
+        return;
+      }
+      var siparisler = (sipRes.data || []).slice().sort(function (a, b) {
+        return (Number(a.siparis_no) || 0) - (Number(b.siparis_no) || 0);
+      });
+      if (siparisler.length !== ids.length) {
+        unlock();
+        openModalUyari('Seçilen sipariş bulunamadı.');
+        return;
+      }
+      for (var s = 0; s < siparisler.length; s++) {
+        var sip = siparisler[s];
+        var musteri = String(sip.bayi || '').trim();
+        var teslimTarihi = toIsoDate(sip.teslim_tarihi);
+        var miktar = Number(sip.miktar);
+        if (!musteri) {
+          unlock();
+          openModalUyari('Sipariş ' + sip.siparis_no + ' için bayi yok.');
+          return;
+        }
+        if (!teslimTarihi) {
+          unlock();
+          openModalUyari('Sipariş ' + sip.siparis_no + ' için teslim tarihi yok.');
+          return;
+        }
+        if (!siparisMiktarGecerli(miktar)) {
+          unlock();
+          openModalUyari('Sipariş ' + sip.siparis_no + ' miktarı 300 ve katları olmalıdır.');
+          return;
+        }
+      }
+      supabase.from('fide_stok').select('id,cesit,ekim_tarihi,ekim_no,extra_fide').eq('ekim_tarihi', tarih).is('deleted_at', null).then(function (stokRes) {
+        if (stokRes.error) {
+          unlock();
+          openModalUyari('Ekim grubu okunamadı: ' + supabaseErrorMsg(stokRes.error));
+          return;
+        }
+        var stokRows = (stokRes.data || []).filter(function (r) {
+          var iso = toIsoDate(r.ekim_tarihi) || toSortableIsoDate(r.ekim_tarihi);
+          return iso === tarih;
+        });
+        var isler = [];
+        var ihtiyac = {};
+        for (var k = 0; k < siparisler.length; k++) {
+          var bulunan = ekimYapGrupBul(stokRows, siparisler[k].cesit, ekimNo);
+          if (bulunan.hata) {
+            unlock();
+            openModalUyari('Sipariş ' + siparisler[k].siparis_no + ': ' + bulunan.hata);
+            return;
+          }
+          isler.push({ siparis: siparisler[k], stok: bulunan.row });
+          var sid = String(bulunan.row.id);
+          ihtiyac[sid] = (ihtiyac[sid] || 0) + (Number(siparisler[k].miktar) || 0);
+          if (bulunan.row.extra_fide == null) bulunan.row.extra_fide = 0;
+        }
+        var eksik = false;
+        Object.keys(ihtiyac).forEach(function (sid) {
+          var row = stokRows.filter(function (r) { return String(r.id) === sid; })[0];
+          var extra = row && row.extra_fide != null ? Number(row.extra_fide) : 0;
+          if (isNaN(extra)) extra = 0;
+          if (ihtiyac[sid] > extra) eksik = true;
+        });
+        function baslat() {
+          unlock();
+          ekimYapSatisaDonustur(isler);
+        }
+        if (eksik) {
+          unlock();
+          openModalOnay(
+            'Bu grupta sattığınız miktar kadar extra fide yok. Yine de satmak istiyor musunuz?',
+            baslat,
+            { confirmText: 'Evet', cancelText: 'Hayır' }
+          );
+        } else {
+          baslat();
+        }
+      }).catch(function () {
+        unlock();
+        openModalUyari('Ekim grubu okunamadı.');
+      });
+    }).catch(function () {
+      unlock();
+      openModalUyari('Siparişler okunamadı.');
+    });
+  });
+  document.querySelectorAll('[data-modal-close="ekim-yap"]').forEach(function (btn) {
+    btn.addEventListener('click', closeModalEkimYap);
+  });
+  if (ekimListBody) {
+    ekimListBody.addEventListener('change', function (e) {
+      if (e.target && e.target.classList.contains('ekim-sec-grup')) {
+        var grup = e.target.closest('.ekim-grup');
+        var checked = !!e.target.checked;
+        if (grup) grup.querySelectorAll('.ekim-sec-row').forEach(function (cb) { cb.checked = checked; });
+      }
+      if (e.target && (e.target.classList.contains('ekim-sec-grup') || e.target.classList.contains('ekim-sec-row'))) {
+        guncelleEkimSecim();
+      }
+    });
+  }
+
+  var btnSiparisler = document.getElementById('btn-siparisler');
+  var modalSiparisler = document.getElementById('modal-siparisler');
+  var siparislerOzet = document.getElementById('siparisler-ozet');
+  var siparislerListBody = document.getElementById('siparisler-list-body');
+  var siparislerCache = [];
+
+  function siparisFiyatYazi(n) {
+    if (n == null || n === '') return '—';
+    var num = Number(n);
+    if (isNaN(num)) return '—';
+    return num.toFixed(2).replace('.', ',');
+  }
+
+  function siparisTarihInput(val) {
+    var s = String(val || '').trim().slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+  }
+
+  function seciliSiparisler() {
+    if (!siparislerListBody) return [];
+    var ids = [];
+    siparislerListBody.querySelectorAll('.siparisler-sec-row:checked').forEach(function (cb) {
+      var id = cb.getAttribute('data-id');
+      if (id) ids.push(id);
+    });
+    return siparislerCache.filter(function (r) { return ids.indexOf(String(r.id)) !== -1; });
+  }
+
+  function guncelleSiparislerSecim() {
+    var secilen = seciliSiparisler();
+    var all = document.getElementById('siparisler-sec-all');
+    var boxes = siparislerListBody ? siparislerListBody.querySelectorAll('.siparisler-sec-row') : [];
+    if (all) all.checked = boxes.length > 0 && secilen.length === boxes.length;
+    var foot = document.getElementById('siparisler-secilen-toplam');
+    if (foot) {
+      var miktar = 0;
+      secilen.forEach(function (r) { miktar += Number(r.miktar) || 0; });
+      foot.textContent = secilen.length
+        ? 'Seçilen ' + secilen.length + ' sipariş · ' + formatNum(miktar)
+        : '';
+    }
+  }
+
+  function renderSiparislerListe(list) {
+    if (!siparislerListBody) return;
+    var rows = (list || []).slice().sort(function (a, b) {
+      return (Number(b.siparis_no) || 0) - (Number(a.siparis_no) || 0);
+    });
+    siparislerCache = rows;
+    if (siparislerOzet) {
+      siparislerOzet.textContent = rows.length
+        ? rows.length + ' sipariş var.'
+        : 'Kayıtlı sipariş yok.';
+    }
+    if (!rows.length) {
+      siparislerListBody.innerHTML = '<p class="ekim-bos">Kayıt yok</p>';
+      guncelleSiparislerSecim();
+      return;
+    }
+    var toplamMiktar = 0;
+    var html = '<table class="panel-table"><thead><tr>' +
+      '<th class="siparisler-sec"><input type="checkbox" id="siparisler-sec-all" aria-label="Tümünü seç" /></th>' +
+      '<th>Sip. no</th><th>Tarih</th><th>Bayi</th><th>Çeşit</th><th>Teslim tarihi</th><th>Ekim tarihi</th><th>Miktar</th><th>Fiyatı</th><th>Çiftçi</th><th>Notlar</th><th>Kargo</th><th>İşlem</th>' +
+      '</tr></thead><tbody>';
+    rows.forEach(function (r) {
+      toplamMiktar += Number(r.miktar) || 0;
+      html += '<tr>' +
+        '<td class="siparisler-sec"><input type="checkbox" class="siparisler-sec-row" data-id="' + ekimEsc(r.id) + '" aria-label="Sipariş ' + ekimEsc(r.siparis_no) + '" /></td>' +
+        '<td>' + ekimEsc(r.siparis_no) + '</td>' +
+        '<td>' + ekimEsc(formatDate(r.tarih)) + '</td>' +
+        '<td>' + ekimEsc(r.bayi || '—') + '</td>' +
+        '<td>' + ekimEsc(canonicalizeCesitAd(r.cesit) || r.cesit || '—') + '</td>' +
+        '<td>' + ekimEsc(formatDate(r.teslim_tarihi)) + '</td>' +
+        '<td>' + ekimEsc(formatDate(r.ekim_tarihi)) + '</td>' +
+        '<td>' + ekimEsc(formatNum(r.miktar)) + '</td>' +
+        '<td>' + ekimEsc(siparisFiyatYazi(r.fiyat)) + '</td>' +
+        '<td>' + ekimEsc(r.ciftci || '—') + '</td>' +
+        '<td>' + ekimEsc(r.notlar || '—') + '</td>' +
+        '<td>' + (r.kargo ? 'Evet' : 'Hayır') + '</td>' +
+        '<td><div class="siparisler-islem">' +
+          '<button type="button" class="btn-siparis-satir-degistir" data-id="' + ekimEsc(r.id) + '">Değiştir</button>' +
+          '<button type="button" class="btn-siparis-satir-iptal" data-id="' + ekimEsc(r.id) + '">İptal</button>' +
+        '</div></td>' +
+        '</tr>';
+    });
+    html += '</tbody><tfoot><tr>' +
+      '<td colspan="7">Toplam</td>' +
+      '<td>' + ekimEsc(formatNum(toplamMiktar)) + '</td>' +
+      '<td colspan="4"></td>' +
+      '<td id="siparisler-secilen-toplam"></td>' +
+      '</tr></tfoot></table>';
+    siparislerListBody.innerHTML = html;
+    guncelleSiparislerSecim();
+  }
+
+  function yukleSiparislerListe() {
+    if (!supabase) {
+      if (siparislerOzet) siparislerOzet.textContent = 'Veritabanı bağlantısı yok.';
+      if (siparislerListBody) siparislerListBody.innerHTML = '';
+      return;
+    }
+    if (siparislerOzet) siparislerOzet.textContent = 'Siparişler yükleniyor.';
+    function siparislerListeGeldi(res) {
+      if (res.error) {
+        if (siparislerOzet) siparislerOzet.textContent = 'Siparişler okunamadı: ' + supabaseErrorMsg(res.error);
+        if (siparislerListBody) siparislerListBody.innerHTML = '';
+        return;
+      }
+      renderSiparislerListe(res.data || []);
+    }
+    supabase.from('siparisler').select('id,siparis_no,tarih,bayi,cesit,teslim_tarihi,ekim_tarihi,miktar,fiyat,ciftci,notlar,kargo').order('siparis_no', { ascending: false }).then(siparislerListeGeldi);
+  }
+
+  function openModalSiparisler() {
+    if (!modalSiparisler) return;
+    modalSiparisler.classList.add('open');
+    modalSiparisler.setAttribute('aria-hidden', 'false');
+    yukleSiparislerListe();
+  }
+
+  function closeModalSiparisler() {
+    if (!modalSiparisler) return;
+    modalSiparisler.classList.remove('open');
+    modalSiparisler.setAttribute('aria-hidden', 'true');
+  }
+
+
+  function openModalSiparisDuzenle(row) {
+    if (!row) return;
+    siparisDuzenleId = row.id;
+    if (siparisModalBaslik) siparisModalBaslik.textContent = 'SİPARİŞ DEĞİŞTİR';
+    if (siparisNo) siparisNo.value = String(row.siparis_no || '');
+    if (siparisTarih) siparisTarih.value = siparisTarihInput(row.tarih);
+    if (siparisBayi) siparisBayi.value = row.bayi || '';
+    if (siparisCesit) { siparisCesit.value = canonicalizeCesitAd(row.cesit) || row.cesit || ''; siparisCesitPrevLen = 0; }
+    if (siparisTeslimTarihi) siparisTeslimTarihi.value = siparisTarihInput(row.teslim_tarihi);
+    if (siparisMiktar) siparisMiktar.value = formatNum(row.miktar);
+    if (siparisFiyat) siparisFiyat.value = row.fiyat == null || row.fiyat === '' ? '1,80' : siparisFiyatYazi(row.fiyat);
+    if (siparisCiftci) siparisCiftci.value = row.ciftci || '';
+    if (siparisNotlar) siparisNotlar.value = row.notlar || '';
+    if (siparisKargo) siparisKargo.checked = !!row.kargo;
+    siparisCariWarnedNorm = '';
+    siparisNoOnaylandi = false;
+    closeSiparisBayiDd();
+    updateCesitDatalists();
+    fillSiparisEkim();
+    if (modalSiparis) {
+      modalSiparis.classList.add('open');
+      modalSiparis.setAttribute('aria-hidden', 'false');
+      if (siparisBayi) siparisBayi.focus();
+    }
+  }
+
+  function iptalSiparisler(rows) {
+    if (!rows || !rows.length) {
+      openModalUyari('Sipariş seçiniz.');
+      return;
+    }
+    var mesaj = rows.length === 1
+      ? 'Sipariş ' + rows[0].siparis_no + ' iptal edilecek. Emin misiniz?'
+      : rows.length + ' sipariş iptal edilecek. Emin misiniz?';
+    openModalOnay(mesaj, function () {
+      if (!supabase) {
+        openModalUyari('Sipariş iptal edilemedi. Veritabanı bağlantısı yok.');
+        return;
+      }
+      var ids = rows.map(function (r) { return r.id; });
+      supabase.from('siparisler').delete().in('id', ids).then(function (res) {
+        if (res.error) {
+          openModalUyari('Sipariş iptal edilemedi: ' + supabaseErrorMsg(res.error));
+          return;
+        }
+        logIslem('Sipariş iptal', rows.map(function (r) { return 'No ' + r.siparis_no; }).join(', '));
+        kontrolSiparisEkim();
+        yukleSiparislerListe();
+      });
+    }, { confirmText: 'İptal' });
+  }
+
+  if (btnSiparisler) btnSiparisler.addEventListener('click', openModalSiparisler);
+  document.querySelectorAll('[data-modal-close="siparisler"]').forEach(function (btn) {
+    btn.addEventListener('click', closeModalSiparisler);
+  });
+  if (siparislerListBody) {
+    siparislerListBody.addEventListener('change', function (e) {
+      if (e.target && e.target.id === 'siparisler-sec-all') {
+        var checked = !!e.target.checked;
+        siparislerListBody.querySelectorAll('.siparisler-sec-row').forEach(function (cb) { cb.checked = checked; });
+      }
+      if (e.target && (e.target.id === 'siparisler-sec-all' || e.target.classList.contains('siparisler-sec-row'))) {
+        guncelleSiparislerSecim();
+      }
+    });
+    siparislerListBody.addEventListener('click', function (e) {
+      var degistir = e.target.closest('.btn-siparis-satir-degistir');
+      if (degistir) {
+        var id = degistir.getAttribute('data-id');
+        var row = siparislerCache.filter(function (r) { return String(r.id) === String(id); })[0];
+        openModalSiparisDuzenle(row);
+        return;
+      }
+      var iptal = e.target.closest('.btn-siparis-satir-iptal');
+      if (iptal) {
+        var iptalId = iptal.getAttribute('data-id');
+        var iptalRow = siparislerCache.filter(function (r) { return String(r.id) === String(iptalId); })[0];
+        if (iptalRow) iptalSiparisler([iptalRow]);
+      }
+    });
+  }
   onEnterGoNext(satMusteri, satTeslimTarihi);
   onEnterGoNext(satTeslimTarihi, satMiktar);
-  onEnterGoNext(satMiktar, satNotlar);
   onEnterGoNext(satNotlar, document.getElementById('btn-sat-onay'));
+  if (satMusteri) {
+    satMusteri.addEventListener('input', function (ev) {
+      var typed = satMusteri.value;
+      loadSiparisBayiKaynak(function (err) {
+        if (!err) excelCompleteCariInput(satMusteri, ev, typed);
+      });
+    });
+  }
   if (satMiktar) {
     satMiktar.addEventListener('input', function () {
       this.value = formatMiktarBinlik(this.value);
+    });
+    satMiktar.addEventListener('blur', function () {
+      if (!modalSat || !modalSat.classList.contains('open')) return;
+      if (modalSiparisMiktarUyari && modalSiparisMiktarUyari.classList.contains('open')) return;
+      satMiktarKontrol();
+    });
+    satMiktar.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (!satMiktarKontrol()) return;
+      if (satNotlar) satNotlar.focus();
     });
   }
   var btnSatOnay = document.getElementById('btn-sat-onay');
@@ -3024,6 +5468,11 @@
       }
       if (miktar === null || miktar < 1) {
         openModalUyari('Kaç adet 1 veya daha fazla olmalıdır.');
+        if (satMiktar) satMiktar.focus();
+        return;
+      }
+      if (!siparisMiktarGecerli(miktar)) {
+        openSatMiktarUyari(miktar);
         if (satMiktar) satMiktar.focus();
         return;
       }
@@ -3104,7 +5553,7 @@
   if (btnDegistirOnay) {
     btnDegistirOnay.addEventListener('click', function () {
       if (!editingStokId || !supabase) return;
-      var cesit = (degistirCesit && degistirCesit.value || '').trim();
+      var cesit = canonicalizeCesitAd(degistirCesit && degistirCesit.value);
       var ekim = (degistirEkim && degistirEkim.value || '').trim() || null;
       var ekimNo = parseEkimNo(degistirEkimNo && degistirEkimNo.value);
       var teslim = (degistirTeslim && degistirTeslim.value || '').trim() || null;
@@ -3147,8 +5596,9 @@
       var origEkilen = editingDegistirOrigEkilen != null ? editingDegistirOrigEkilen : 0;
       var ekimNorm = ekim ? String(ekim).slice(0, 10) : '';
       var ekimChanged = ekimNorm !== (editingDegistirOrigEkim || '');
-      var ekilenChanged = ekilen !== origEkilen;
-      if (ekimChanged || ekilenChanged) teslim = addDays(ekim, 25);
+      var origRowNow = stok.find(function (x) { return String(x.id) === String(editingStokId); });
+      var cesitChanged = !cesitAdEsit(cesit, origRowNow && origRowNow.cesit);
+      if (ekimChanged || cesitChanged) teslim = teslimTarihiFromYetistirme(cesit, ekim);
       if (!editingDegistirExtraManual) {
         if (hasStokHareket(editingStokId)) {
           var origCikanSave = editingDegistirOrigCikan != null ? editingDegistirOrigCikan : 0;
@@ -3819,7 +6269,7 @@
       supabase.from('fide_stok').select('id, cesit, ekim_tarihi').in('id', fideIds).is('deleted_at', null).then(function (r2) {
         var stokMap = {};
         (r2.data || []).forEach(function (row) {
-          stokMap[row.id] = { cesit: row.cesit || '—', ekim_tarihi: row.ekim_tarihi };
+          stokMap[row.id] = { cesit: canonicalizeCesitAd(row.cesit) || '—', ekim_tarihi: row.ekim_tarihi };
         });
         fillTeslimDisplay(list, stokMap);
       });
@@ -3950,7 +6400,7 @@
       supabase.from('fide_stok').select('id, cesit, ekim_tarihi').in('id', fideIds).then(function (r2) {
         var stokMap = {};
         (r2.data || []).forEach(function (row) {
-          stokMap[row.id] = { cesit: row.cesit || '—', ekim_tarihi: row.ekim_tarihi };
+          stokMap[row.id] = { cesit: canonicalizeCesitAd(row.cesit) || '—', ekim_tarihi: row.ekim_tarihi };
         });
         fillTeslimEdilenlerDisplay(list, stokMap);
       });
@@ -4448,8 +6898,43 @@
     });
   }
 
+  function satisVeExtraGuncelle(satis, yeni) {
+    var eskiMiktar = Number(satis && satis.miktar) || 0;
+    var yeniMiktar = Number(yeni && yeni.miktar) || 0;
+    var fideId = satis && satis.fide_id;
+    return supabase.from('satislar').update({
+      musteri_adi: yeni.musteri_adi,
+      teslim_tarihi: yeni.teslim_tarihi,
+      miktar: yeniMiktar,
+      notlar: yeni.notlar,
+      kargo: !!yeni.kargo
+    }).eq('id', satis.id).then(function (res) {
+      if (res.error) throw new Error(supabaseErrorMsg(res.error));
+      if (!fideId || eskiMiktar === yeniMiktar) return { extraOnce: null, extraSonra: null };
+      return supabase.from('fide_stok').select('extra_fide').eq('id', fideId).maybeSingle().then(function (stokRes) {
+        if (stokRes.error || !stokRes.data) throw new Error('Satış güncellendi ama stok okunamadı.');
+        var extra = stokRes.data.extra_fide != null ? Number(stokRes.data.extra_fide) : 0;
+        if (isNaN(extra)) extra = 0;
+        var extraSonra = extra + eskiMiktar - yeniMiktar;
+        return supabase.from('fide_stok').update({ extra_fide: extraSonra }).eq('id', fideId).then(function (upd) {
+          if (upd.error) throw new Error('Satış güncellendi ama extra fide yazılamadı: ' + supabaseErrorMsg(upd.error));
+          return { extraOnce: extra, extraSonra: extraSonra };
+        });
+      });
+    });
+  }
+
+
   var satisDegistirModal = document.getElementById('modal-satis-degistir');
   var satisDegistirMusteri = document.getElementById('satis-degistir-musteri');
+  if (satisDegistirMusteri) {
+    satisDegistirMusteri.addEventListener('input', function (ev) {
+      var typed = satisDegistirMusteri.value;
+      loadSiparisBayiKaynak(function (err) {
+        if (!err) excelCompleteCariInput(satisDegistirMusteri, ev, typed);
+      });
+    });
+  }
   var satisDegistirTeslim = document.getElementById('satis-degistir-teslim');
   var satisDegistirMiktar = document.getElementById('satis-degistir-miktar');
   var satisDegistirNotlar = document.getElementById('satis-degistir-notlar');
@@ -4514,31 +6999,52 @@
       }
       var notlar = (satisDegistirNotlar && satisDegistirNotlar.value || '').trim() || null;
       var kargo = !!(satisDegistirKargo && satisDegistirKargo.checked);
-      var unlock = submitLock(btnSatisDegistirOnay);
-      supabase.from('satislar').update({
-        musteri_adi: musteri,
-        teslim_tarihi: teslim,
-        miktar: miktar,
-        notlar: notlar,
-        kargo: kargo
-      }).eq('id', editingSatisId).then(function (res) {
-        if (res.error) {
-          openModalUyari('Satış güncellenemedi: ' + supabaseErrorMsg(res.error));
-          return;
-        }
-        var oldS = editingSatisSnap || {};
-        logIslem('Satış değiştir', joinLogDetay([
-          stokLogLabel(oldS.fide_id),
-          musteri,
-          logOk(oldS.miktar, miktar),
-          logOkMetin(formatDate(oldS.teslim_tarihi), formatDate(teslim)),
-          logOkMetin(oldS.musteri_adi, musteri)
-        ]));
-        closeModalSatisDegistir();
-        refreshKimeSatildiList();
-        refreshTeslimModalIfOpen();
-        loadStok();
-      }).finally(unlock);
+      var oldS = editingSatisSnap || {};
+      var eskiMiktar = Number(oldS.miktar) || 0;
+      function kaydetSatisDegistir() {
+        var unlock = submitLock(btnSatisDegistirOnay);
+        satisVeExtraGuncelle(oldS.id ? oldS : { id: editingSatisId, miktar: eskiMiktar, fide_id: oldS.fide_id }, {
+          musteri_adi: musteri,
+          teslim_tarihi: teslim,
+          miktar: miktar,
+          notlar: notlar,
+          kargo: kargo
+        }).then(function (extraSonuc) {
+          logIslem('Satış değiştir', joinLogDetay([
+            stokLogLabel(oldS.fide_id),
+            musteri,
+            logOk(eskiMiktar, miktar),
+            extraSonuc && extraSonuc.extraOnce != null ? logOk(extraSonuc.extraOnce, extraSonuc.extraSonra) : '',
+            logOkMetin(formatDate(oldS.teslim_tarihi), formatDate(teslim)),
+            logOkMetin(oldS.musteri_adi, musteri)
+          ]));
+          closeModalSatisDegistir();
+          refreshKimeSatildiList();
+          refreshTeslimModalIfOpen();
+          loadStok();
+        }).catch(function (err) {
+          openModalUyari(err && err.message ? err.message : 'Satış güncellenemedi.');
+          loadStok();
+        }).then(unlock, unlock);
+      }
+      var artis = miktar - eskiMiktar;
+      if (artis > 0 && oldS.fide_id) {
+        supabase.from('fide_stok').select('extra_fide').eq('id', oldS.fide_id).maybeSingle().then(function (stokRes) {
+          var extra = (stokRes.data && stokRes.data.extra_fide != null) ? Number(stokRes.data.extra_fide) : 0;
+          if (isNaN(extra)) extra = 0;
+          if (artis > extra) {
+            openModalOnay(
+              'Bu grupta sattığınız miktar kadar extra fide yok. Yine de satmak istiyor musunuz?',
+              kaydetSatisDegistir,
+              { confirmText: 'Evet', cancelText: 'Hayır' }
+            );
+            return;
+          }
+          kaydetSatisDegistir();
+        });
+        return;
+      }
+      kaydetSatisDegistir();
     });
   }
 
@@ -5457,6 +7963,12 @@
   if (stokTbody) {
     stokTbody.addEventListener('click', function (e) {
       var id;
+      var cesitCell = e.target.closest('td.col-cesit');
+      if (cesitCell) {
+        var cesitAd = (cesitCell.textContent || '').trim();
+        if (cesitAd && cesitAd !== '—') openModalYetistirme(cesitAd);
+        return;
+      }
       var btnSat = e.target.closest('.btn-sat');
       if (btnSat) {
         id = btnSat.getAttribute('data-id');
@@ -5580,7 +8092,9 @@
   function startMeldusApp() {
     loadCesitTanimlari();
     renderCesitFilters();
+    loadYetistirmeKartlari();
     loadStok();
+    kontrolSiparisEkimAcilis();
   }
   if (window.meldusAuth && typeof window.meldusAuth.whenReady === 'function') {
     window.meldusAuth.whenReady(startMeldusApp);
