@@ -345,14 +345,25 @@
     border-collapse: collapse;
     font-size: 11px;
   }
-  .mc-banka-preview th,
-  .mc-banka-preview td {
+  .mc-banka-preview table:not(.mc-banka-ozet) th,
+  .mc-banka-preview table:not(.mc-banka-ozet) td {
     border: 1px solid #94a3b8;
     padding: 4px 6px;
+    text-align: center;
+    vertical-align: middle;
   }
-  .mc-banka-preview th {
+  .mc-banka-preview table:not(.mc-banka-ozet) th {
     background: #f1f5f9;
     font-weight: 800;
+  }
+  .mc-banka-preview table:not(.mc-banka-ozet) .mc-num {
+    text-align: center;
+  }
+  .mc-banka-preview .mc-banka-ozet td {
+    border: 1px solid #000;
+    padding: 3px 6px;
+    background: #fff;
+    font-weight: 400;
   }
   .mc-banka-preview .mc-num {
     text-align: right;
@@ -360,8 +371,57 @@
   }
   .mc-banka-preview .mc-banka-foot {
     margin-top: 10px;
-    font-weight: 700;
-    line-height: 1.55;
+    color: #000;
+    font-weight: 400;
+    line-height: 1.35;
+  }
+  .mc-banka-foot p {
+    margin: 0 0 2px;
+    font-weight: 400;
+  }
+  .mc-banka-ozet {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 12px;
+  }
+  .mc-banka-ozet td {
+    border: 1px solid #000;
+    padding: 3px 6px;
+    font-weight: 400;
+    background: #fff;
+  }
+  .mc-banka-ozet td:first-child { width: 42%; }
+  .mc-banka-ozet .mc-banka-ozet-center { text-align: center; }
+  .mc-banka-imza-row {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 8px;
+  }
+  .mc-banka-imza-row > span:first-child {
+    display: flex;
+    align-items: center;
+    padding: 2px 6px 2px 0;
+    white-space: nowrap;
+  }
+  .mc-banka-kutu {
+    display: block;
+    border: 1px solid #000;
+    background: #fff;
+    min-height: 22px;
+    box-sizing: border-box;
+  }
+  .mc-banka-kutu-ad { width: 240px; }
+  .mc-banka-kutu-imza-label {
+    border: 1px solid #000;
+    min-width: 72px;
+    padding: 2px 8px !important;
+    justify-content: flex-start;
+  }
+  .mc-banka-kutu-imza {
+    width: 150px;
+    min-height: 28px;
   }
   .mc-banka-yazi-wrap {
     display: flex;
@@ -614,7 +674,7 @@
     white-space: nowrap;
   }
   .mc-th-miktar {
-    text-align: right !important;
+    text-align: center !important;
     min-width: 120px;
   }
   .mc-table-wrap {
@@ -652,7 +712,7 @@
   }
   .mc-table td {
     background: #fff;
-    text-align: left;
+    text-align: center;
   }
   .mc-table tr:hover td {
     background: #f8fafc;
@@ -751,7 +811,7 @@
     position: relative;
   }
   .mc-table .mc-num {
-    text-align: right;
+    text-align: center;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
@@ -4250,8 +4310,9 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-modal-cancel" onclick="closeMcBankaGonderModal()">Vazgeç</button>
-        <button type="button" class="btn-modal-save" id="mcBankaGonderPdfBtn" onclick="confirmMcBankaGonder('pdf')">Onayla ve PDF</button>
-        <button type="button" class="btn-modal-save" id="mcBankaGonderPrintBtn" onclick="confirmMcBankaGonder('print')">Onayla ve yazdır</button>
+        <button type="button" class="btn-modal-save" id="mcBankaGonderPdfBtn" onclick="openMcBankaGonderPdf()">PDF aç</button>
+        <button type="button" class="btn-modal-save" id="mcBankaGonderPrintBtn" onclick="printMcBankaGonder()">Yazdır</button>
+        <button type="button" class="btn-modal-save" id="mcBankaGonderOnayBtn" onclick="confirmMcBankaGonder()">Onayla</button>
       </div>
     </div>
   </div>
@@ -9657,15 +9718,17 @@
     if (!wrap) return;
     var counts = { all: musteriCekleriRows.length, portfoy: 0, senet: 0 };
     var ayCounts = {};
+    // Tümü seçili değilken durum/senet adetleri yalnızca portföydeki çeklerden
+    var portfoyOnly = !!musteriCekleriFilters.portfoy;
     musteriCekleriRows.forEach(function (r) {
       var raw = String(r.durum || "").trim();
       var label = mcDurumLabel(r.durum);
+      var isPortfoy = !raw || label === "PORTFÖYDE";
+      if (isPortfoy) counts.portfoy++;
+      if (portfoyOnly && !isPortfoy) return;
       if (mcIsSenet(r)) counts.senet++;
       // Boş / PORTFÖYDE tek chip (çift filtre oluşmasın)
-      if (!raw || label === "PORTFÖYDE") {
-        counts.portfoy++;
-        return;
-      }
+      if (isPortfoy) return;
       counts[label] = (counts[label] || 0) + 1;
     });
     var yilCounts = {};
@@ -9696,11 +9759,18 @@
     var extras = Object.keys(counts).filter(function (k) {
       return k !== "all" && k !== "portfoy" && k !== "senet" && k !== "PORTFÖYDE" && order.indexOf(k) < 0;
     }).sort();
-    var known = { all: 1, portfoy: 1, senet: 1, "PORTFÖYDE": 1 };
-    order.concat(extras).forEach(function (id) { known[id] = 1; });
+    var known = { all: 1, "PORTFÖYDE": 1 };
+    if (counts.portfoy) known.portfoy = 1;
+    if (counts.senet) known.senet = 1;
+    order.concat(extras).forEach(function (id) {
+      if (id === "portfoy" || id === "senet" || id === "PORTFÖYDE") return;
+      if (counts[id]) known[id] = 1;
+    });
     ayKeys.forEach(function (ym) { known["ay-" + ym] = 1; });
     yilKeys.forEach(function (y) { known["yil-" + y] = 1; });
-    MC_KIME_CHIPS.forEach(function (k) { known[mcKimeFilterId(k)] = 1; });
+    MC_KIME_CHIPS.forEach(function (k) {
+      if (kimeCounts[k]) known[mcKimeFilterId(k)] = 1;
+    });
     Object.keys(musteriCekleriFilters).forEach(function (id) {
       if (id === "PORTFÖYDE") {
         musteriCekleriFilters.portfoy = true;
@@ -9715,8 +9785,8 @@
       if (!known[id] || id === "all") delete musteriCekleriFilters[id];
     });
     var buttons = [{ id: "all", label: "TÜMÜ (" + counts.all + ")" }];
-    buttons.push({ id: "portfoy", label: "PORTFÖYDE (" + (counts.portfoy || 0) + ")" });
-    buttons.push({ id: "senet", label: "SENET (" + (counts.senet || 0) + ")" });
+    if (counts.portfoy) buttons.push({ id: "portfoy", label: "PORTFÖYDE (" + counts.portfoy + ")" });
+    if (counts.senet) buttons.push({ id: "senet", label: "SENET (" + counts.senet + ")" });
     order.concat(extras).forEach(function (id) {
       if (id === "portfoy" || id === "senet" || id === "PORTFÖYDE") return;
       if (!counts[id]) return;
@@ -9724,9 +9794,11 @@
     });
     // Kime: KASA / ZİRAAT ayrı chip (açılır menü değil)
     MC_KIME_CHIPS.forEach(function (k) {
+      var n = kimeCounts[k] || 0;
+      if (!n) return;
       buttons.push({
         id: mcKimeFilterId(k),
-        label: k + " (" + (kimeCounts[k] || 0) + ")"
+        label: k + " (" + n + ")"
       });
     });
     var selectedAylar = [];
@@ -9750,9 +9822,11 @@
     });
     listKeys.sort(function (a, b) { return mcYmSortVal(a) - mcYmSortVal(b); });
     listKeys.forEach(function (ym) {
+      var n = ayCounts[ym] || 0;
+      if (!n) return;
       var checked = musteriCekleriFilters["ay-" + ym] ? " checked" : "";
       ayOpts += '<label><input type="checkbox" data-mc-ay="' + escapeHTML(ym) + '"' + checked + " />" +
-        escapeHTML(mcYmLabel(ym)) + " (" + (ayCounts[ym] || 0) + ")</label>";
+        escapeHTML(mcYmLabel(ym)) + " (" + n + ")</label>";
     });
     if (!ayOpts) {
       ayOpts = '<div style="padding:6px;font-size:11px;color:#64748b;">AY VERİSİ YOK</div>';
@@ -9779,9 +9853,11 @@
     });
     yilList.sort(function (a, b) { return a - b; });
     yilList.forEach(function (y) {
+      var n = yilCounts[y] || 0;
+      if (!n) return;
       var checked = musteriCekleriFilters["yil-" + y] ? " checked" : "";
       yilOpts += '<label><input type="checkbox" data-mc-yil="' + y + '"' + checked + " />" +
-        y + " (" + (yilCounts[y] || 0) + ")</label>";
+        y + " (" + n + ")</label>";
     });
     if (!yilOpts) {
       yilOpts = '<div style="padding:6px;font-size:11px;color:#64748b;">YIL VERİSİ YOK</div>';
@@ -10965,11 +11041,22 @@
       "<table><thead><tr>" +
         "<th>#</th><th>BANKA ADI</th><th>ŞUBESİ</th><th>HESAP NO</th><th>ÇEK NO</th><th>ÇEK TARİHİ</th><th>ÇEK TUTARI</th>" +
       "</tr></thead><tbody>" + rowsHtml + "</tbody></table>" +
-      '<div class="mc-banka-foot">' +
-        "<div>YAZI İLE MEBLAĞ: #" + escapeHTML(m.yazi) + "#</div>" +
-        "<div>ÇEK ADEDİ: " + m.cekRows.length + " · SENET ADEDİ: " + m.senetRows.length + "</div>" +
-        "<div>ÇEK VE SENET TUTARI TOPLAMI: " + escapeHTML(formatTutarTR(m.total) || "0,00") + " TL</div>" +
-      "</div>";
+      mcBankaBordroFootHtml(m);
+  }
+
+  function mcBankaBordroFootHtml(m) {
+    var toplam = escapeHTML(formatTutarTR(m.total) || "0,00") + " TL";
+    return '<div class="mc-banka-foot foot">' +
+      "<p>İşbu bordro ekinde bulunan çeklerin takas odası aracılığı ibraz edilmesi, karşılığı yok ise karşılıksız işlemine tabi tutulması ve karşılıksız şerhinin altını 5941 sayılı Çek Kanunu'nun 3. maddesinin 4. bendi gereğince adıma Bankanız tarafından imzalanmasına muvafakat ederim.</p>" +
+      "<p>Yapılan tevdiat genel işlem şartlarımıza tabidir.</p>" +
+      "<p>Lütfen tüm çekleri cirolayınız</p>" +
+      '<table class="mc-banka-ozet">' +
+        "<tr><td>Çek Adedi : " + m.cekRows.length + '</td><td class="mc-banka-ozet-center">SENET ADEDİ: ' + m.senetRows.length + "</td></tr>" +
+        "<tr><td>Çek ve Senet Tutarı Toplamı</td><td>" + toplam + "</td></tr>" +
+      "</table>" +
+      '<div class="mc-banka-imza-row"><span>Çekleri Ciro ve Teknik Edenin Adı-Soyadı,Ticaret Ünvanı</span><span class="mc-banka-kutu mc-banka-kutu-ad"></span></div>' +
+      '<div class="mc-banka-imza-row"><span class="mc-banka-kutu mc-banka-kutu-imza-label">İMZA</span><span class="mc-banka-kutu mc-banka-kutu-imza"></span></div>' +
+    "</div>";
   }
 
   async function updateMcKimeForRows(rows, kimeVal) {
@@ -11003,7 +11090,7 @@
         "<td>" + escapeHTML(r.hesapNo) + "</td>" +
         "<td>" + escapeHTML(r.cekNo) + "</td>" +
         "<td>" + escapeHTML(r.vade) + "</td>" +
-        '<td style="text-align:right">' + escapeHTML(formatTutarTR(r.tutar) || "0,00") + "</td>" +
+        '<td style="text-align:center">' + escapeHTML(formatTutarTR(r.tutar) || "0,00") + "</td>" +
         "</tr>";
     }).join("");
     return "<h1>ÇEK VE SENET TEVDİ BORDROSU (TAHSİL)</h1>" +
@@ -11011,11 +11098,7 @@
       "<div style=\"font-weight:700;margin-bottom:8px\">HESAP NUMARASI: " + escapeHTML(m.opt.hesapNo) + "</div>" +
       "<table><thead><tr><th>#</th><th>BANKA ADI</th><th>ŞUBESİ</th><th>HESAP NO</th><th>ÇEK NO</th><th>ÇEK TARİHİ</th><th>ÇEK TUTARI</th></tr></thead>" +
       "<tbody>" + rowsHtml + "</tbody></table>" +
-      '<div class="foot">' +
-        "<div>YAZI İLE MEBLAĞ: #" + escapeHTML(m.yazi) + "#</div>" +
-        "<div>ÇEK ADEDİ: " + m.cekRows.length + " · SENET ADEDİ: " + m.senetRows.length + "</div>" +
-        "<div>ÇEK VE SENET TUTARI TOPLAMI: " + escapeHTML(formatTutarTR(m.total) || "0,00") + " TL</div>" +
-      "</div>";
+      mcBankaBordroFootHtml(m);
   }
 
   function mcBankaBordroCss() {
@@ -11023,9 +11106,20 @@
       "h1{font-size:15px;text-align:center;margin:0 0 10px}" +
       ".meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;font-weight:700}" +
       "table{width:100%;border-collapse:collapse;font-size:11px}" +
-      "th,td{border:1px solid #000;padding:4px 5px}" +
+      "th,td{border:1px solid #000;padding:4px 5px;text-align:center;vertical-align:middle}" +
       "th{background:#eee}" +
-      ".foot{margin-top:10px;line-height:1.55;font-weight:700}";
+      ".foot{margin-top:10px;line-height:1.35;font-weight:400;color:#000}" +
+      ".foot p{margin:0 0 2px;font-weight:400}" +
+      ".mc-banka-ozet{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}" +
+      ".mc-banka-ozet td{border:1px solid #000;padding:3px 6px;font-weight:400;background:#fff;text-align:left}" +
+      ".mc-banka-ozet td:first-child{width:42%}" +
+      ".mc-banka-ozet .mc-banka-ozet-center{text-align:center}" +
+      ".mc-banka-imza-row{display:flex;align-items:stretch;margin-top:8px}" +
+      ".mc-banka-imza-row>span:first-child{display:flex;align-items:center;padding:2px 6px 2px 0;white-space:nowrap}" +
+      ".mc-banka-kutu{display:block;border:1px solid #000;background:#fff;min-height:22px;box-sizing:border-box}" +
+      ".mc-banka-kutu-ad{width:240px}" +
+      ".mc-banka-kutu-imza-label{border:1px solid #000;min-width:72px;padding:2px 8px;justify-content:flex-start}" +
+      ".mc-banka-kutu-imza{width:150px;min-height:28px}";
   }
 
   function mcBankaBordroFileName(m) {
@@ -11054,7 +11148,7 @@
     var host = document.createElement("div");
     host.setAttribute("aria-hidden", "true");
     host.style.cssText = "position:fixed;left:-12000px;top:0;width:190mm;background:#ffffff;z-index:-1;pointer-events:none;opacity:1;padding:10mm;box-sizing:border-box;";
-    host.innerHTML = "<style>" + mcBankaBordroCss() + "body,h1,.meta,table,.foot{margin:0}</style>" + mcBankaBordroBodyHtml(m);
+    host.innerHTML = "<style>" + mcBankaBordroCss() + "body,h1,.meta,table,.foot{margin:0}.mc-banka-ozet{margin-top:10px}</style>" + mcBankaBordroBodyHtml(m);
     // Reset nested body styles — content is already in host
     host.querySelectorAll("h1").forEach(function (el) { el.style.margin = "0 0 10px"; });
     document.body.appendChild(host);
@@ -11090,32 +11184,59 @@
   }
 
   function setMcBankaGonderBusy(busy) {
-    ["mcBankaGonderPdfBtn", "mcBankaGonderPrintBtn"].forEach(function (id) {
+    ["mcBankaGonderPdfBtn", "mcBankaGonderPrintBtn", "mcBankaGonderOnayBtn"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.disabled = !!busy;
     });
   }
 
-  async function confirmMcBankaGonder(output) {
-    output = output === "pdf" ? "pdf" : "print";
+  function mcBankaGonderModelOrWarn() {
     if (!mcBankaGonderRows.length) {
       showToast("Aktarılacak çek yok.");
-      return;
+      return null;
     }
     var m = buildMcBankaBordroModel();
     if (!m.yazi) {
       showToast("Yazı ile meblağ boş olamaz.");
       var yaziEl = document.getElementById("mcBankaGonderYazi");
       if (yaziEl) yaziEl.focus();
-      return;
+      return null;
     }
+    return m;
+  }
+
+  async function openMcBankaGonderPdf() {
+    var m = mcBankaGonderModelOrWarn();
+    if (!m) return;
+    setMcBankaGonderBusy(true);
+    try {
+      showToast("PDF hazırlanıyor…");
+      var blob = await buildMcBankaBordroPdfBlob(m);
+      openPdfBlob(blob, mcBankaBordroFileName(m));
+    } catch (err) {
+      console.error(err);
+      showToast((err && err.message) || "PDF açılamadı");
+    } finally {
+      setMcBankaGonderBusy(false);
+    }
+  }
+
+  function printMcBankaGonder() {
+    var m = mcBankaGonderModelOrWarn();
+    if (!m) return;
+    printMcBankaBordro(m);
+  }
+
+  async function confirmMcBankaGonder() {
+    var m = mcBankaGonderModelOrWarn();
+    if (!m) return;
     var msg =
-      "Yazı ile meblağ:\n#" + m.yazi + "#\n\n" +
+      "Banka onayı alındıysa çekler bankaya gönderilmiş sayılacak.\n\n" +
       "Banka: " + m.opt.label + "\n" +
       "Kime verildiği → " + m.opt.kime + "\n" +
       "Toplam: " + (formatTutarTR(m.total) || "0,00") + " TL\n" +
       "Adet: " + m.allRows.length + "\n\n" +
-      (output === "pdf" ? "Onaylayıp PDF oluşturulsun mu?" : "Onaylayıp yazdırılsın mı?");
+      "Onaylansın mı?";
     if (!window.confirm(msg)) return;
 
     setMcBankaGonderBusy(true);
@@ -11127,13 +11248,7 @@
       buildMusteriCekleriFilters();
       renderMusteriCekleri();
       closeMcBankaGonderModal();
-      if (output === "pdf") {
-        showToast("PDF hazırlanıyor…");
-        var blob = await buildMcBankaBordroPdfBlob(m);
-        openPdfBlob(blob, mcBankaBordroFileName(m));
-      } else {
-        printMcBankaBordro(m);
-      }
+      showToast("Çekler bankaya gönderildi olarak işaretlendi.");
     } catch (err) {
       console.error(err);
       showToast((err && err.message) || "İşlem tamamlanamadı");

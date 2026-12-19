@@ -1114,14 +1114,27 @@
     #modal-siparis #siparis-tarih,
     #modal-siparis #siparis-teslim-tarihi,
     #modal-siparis #siparis-ekim-tarihi { width: 10.25rem; }
+    #modal-siparis #siparis-teslim-tarihi::-webkit-calendar-picker-indicator {
+      display: none;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      margin: 0;
+      padding: 0;
+      pointer-events: none;
+    }
     #modal-siparis #siparis-gun { width: 4.8rem; }
     #modal-siparis #siparis-miktar,
     #modal-siparis #siparis-fiyat { width: 6.75rem; }
-    #modal-siparis .siparis-bayi-wrap {
+    #modal-siparis .siparis-bayi-wrap,
+    #modal-sat .siparis-bayi-wrap,
+    #modal-satis-degistir .siparis-bayi-wrap {
       position: relative;
       width: 100%;
     }
-    #modal-siparis .siparis-bayi-wrap input { width: 100%; }
+    #modal-siparis .siparis-bayi-wrap input,
+    #modal-sat .siparis-bayi-wrap input,
+    #modal-satis-degistir .siparis-bayi-wrap input { width: 100%; }
     .siparis-bayi-dd {
       position: fixed;
       z-index: 1200;
@@ -2688,8 +2701,11 @@
   <div id="modal-sat" class="modal-backdrop" aria-hidden="true">
     <div class="modal-box modal-sat-box">
       <h3 style="color: #1e3a8a;">SATIŞ YAP</h3>
-      <label>Müşteri ismi *</label>
-      <input type="text" id="sat-musteri" placeholder="İsim Giriniz" required />
+      <label for="sat-musteri">Müşteri ismi *</label>
+      <div class="siparis-bayi-wrap">
+        <input type="text" id="sat-musteri" placeholder="Cari seçiniz" autocomplete="off" required />
+        <div class="siparis-bayi-dd" id="sat-musteri-dd" hidden></div>
+      </div>
       <label>Teslim tarihi *</label>
       <input type="date" id="sat-teslim-tarihi" required />
       <label>Kaç adet *</label>
@@ -3049,8 +3065,11 @@
   <div id="modal-satis-degistir" class="modal-backdrop" aria-hidden="true">
     <div class="modal-box modal-yeni-box">
       <h3 style="color: #ea580c;">Satış değiştir</h3>
-      <label>Müşteri ismi *</label>
-      <input type="text" id="satis-degistir-musteri" required />
+      <label for="satis-degistir-musteri">Müşteri ismi *</label>
+      <div class="siparis-bayi-wrap">
+        <input type="text" id="satis-degistir-musteri" autocomplete="off" required />
+        <div class="siparis-bayi-dd" id="satis-degistir-musteri-dd" hidden></div>
+      </div>
       <label>Teslim tarihi *</label>
       <input type="date" id="satis-degistir-teslim" required />
       <label>Kaç adet *</label>
